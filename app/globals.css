@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
 :root {
+  /* ZAHI Brand Colours */
+  --color-primary: #0f74bc;
+  --color-secondary: #f4801c;
+  --color-black: #000000;
+  --color-grey: #808080;
+  --color-white: #ffffff;
+  
+  /* UI Colours */
   --background: #ffffff;
   --foreground: #171717;
+  --muted: #f5f7fa;
+  --border: #e5e7eb;
+  
+  /* Typography */
+  --font-primary: var(--font-montserrat), Arial, Helvetica, sans-serif;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  
+  --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
+  --color-brand-black: var(--color-black);
+  --color-brand-grey: var(--color-grey);
+  --color-brand-white: var(--color-white);
+  
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  
+  --font-sans: var(--font-primary);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-primary);
+  margin: 0;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
