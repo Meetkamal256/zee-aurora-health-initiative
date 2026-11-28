@@ -2,11 +2,11 @@
 
 :root {
   /* ZAHI Brand Colours */
-  --color-primary: #0f74bc;
-  --color-secondary: #f4801c;
-  --color-black: #000000;
-  --color-grey: #808080;
-  --color-white: #ffffff;
+  --brand-primary: #0f74bc;
+  --brand-secondary: #f4801c;
+  --brand-black: #000000;
+  --brand-grey: #808080;
+  --brand-white: #ffffff;
   
   /* UI Colours */
   --background: #ffffff;
@@ -22,11 +22,11 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   
-  --color-primary: var(--color-primary);
-  --color-secondary: var(--color-secondary);
-  --color-brand-black: var(--color-black);
-  --color-brand-grey: var(--color-grey);
-  --color-brand-white: var(--color-white);
+  --color-primary: var(--brand-primary);
+  --color-secondary: var(--brand-secondary);
+  --color-brand-black: var(--brand-black);
+  --color-brand-grey: var(--brand-grey);
+  --color-brand-white: var(--brand-white);
   
   --color-muted: var(--muted);
   --color-border: var(--border);
