@@ -3,23 +3,23 @@ import { defaultStatements, adminAc } from "better-auth/plugins/admin/access";
 
 const statement = {
   ...defaultStatements,
-
+  
   appointments: ["create", "read", "update", "cancel", "assign"],
-
+  
   availability: ["read", "create", "update", "delete"],
-
+  
   professionals: ["read", "create", "update", "delete"],
-
+  
   services: ["read", "create", "update", "delete"],
-
+  
   enquiries: ["read", "update", "delete"],
-
+  
   content: ["read", "create", "update", "delete", "publish"],
-
+  
   resources: ["read", "create", "update", "delete", "publish"],
-
+  
   settings: ["read", "update"],
-
+  
   auditLogs: ["read"],
 } as const;
 
@@ -28,7 +28,7 @@ export const ac = createAccessControl(statement);
 // Full access to all defined permissions.
 export const superadmin = ac.newRole({
   ...adminAc.statements,
-
+  
   appointments: statement.appointments,
   availability: statement.availability,
   professionals: statement.professionals,
@@ -44,7 +44,7 @@ export const superadmin = ac.newRole({
 export const admin = ac.newRole({
   user: ["list", "get", "create", "update"],
   session: ["list", "revoke"],
-
+  
   appointments: statement.appointments,
   availability: statement.availability,
   professionals: statement.professionals,
