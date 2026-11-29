@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
-import LogoutButton from "./components/logout-button";
 import { requireAdminSession } from "@/lib/auth/session";
+import LogoutButton from "../components/logout-button";
 
 async function AdminDashboardContent() {
   const session = await requireAdminSession();
@@ -9,9 +9,9 @@ async function AdminDashboardContent() {
   return (
     <main className="min-h-screen p-8">
       <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-
+      
       <p className="mt-4 text-gray-600">Welcome, {session.user.name}.</p>
-
+      
       <p className="mt-2 text-sm text-gray-500">Role: {session.user.role}</p>
       <LogoutButton />
     </main>

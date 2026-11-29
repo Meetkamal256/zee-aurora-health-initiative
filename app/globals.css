@@ -7,7 +7,7 @@
   --brand-black: #000000;
   --brand-grey: #808080;
   --brand-white: #ffffff;
-
+  
   /* UI Colours */
   --background: #ffffff;
   --foreground: #171717;
@@ -61,7 +61,7 @@
 
   --color-info: var(--info);
   --color-info-muted: var(--info-muted);
-
+  
   --color-admin-sidebar: var(--admin-sidebar);
   --color-admin-sidebar-hover: var(--admin-sidebar-hover);
 }
