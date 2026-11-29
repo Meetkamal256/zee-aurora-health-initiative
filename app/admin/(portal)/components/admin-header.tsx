@@ -1,73 +1,59 @@
 import Link from "next/link";
-import { FiBell, FiChevronDown, FiMenu } from "react-icons/fi";
+import { FiBell } from "react-icons/fi";
 
-import { getAdminSession } from "@/lib/auth/session";
-import LogoutButton from "./logout-button";
+import AdminHeaderActions from "./admin-header-actions";
+import AdminMenuButton from "./admin-menu-button";
 
 interface AdminHeaderProps {
   title: string;
   breadcrumb?: string;
+  user: {
+    name: string;
+    role: string;
+  };
 }
 
-export default async function AdminHeader({
+export default function AdminHeader({
   title,
   breadcrumb = "Administration",
+  user,
 }: AdminHeaderProps) {
-  const session = await getAdminSession();
-  
-  if (!session) {
-    return null;
-  }
-  
   return (
-    <header className="flex h-20 items-center justify-between border-b border-border bg-brand-white px-6">
-      {/* Page title */}
-      <div>
-        <div className="mb-1 flex items-center gap-2 text-xs text-brand-grey">
-          <Link href="/admin/dashboard" className="hover:text-primary">
-            {breadcrumb}
-          </Link>
-          <span>/</span>
-          <span className="text-foreground">{title}</span>
+    <header className="flex h-20 items-center justify-between border-b border-border bg-brand-white px-4 sm:px-6">
+      {/* Page title and mobile menu */}
+      <div className="flex min-w-0 items-center gap-3">
+        <AdminMenuButton />
+
+        <div className="min-w-0">
+          <div className="mb-1 flex items-center gap-2 text-xs text-brand-grey">
+            <Link href="/admin/dashboard" className="hover:text-primary">
+              {breadcrumb}
+            </Link>
+            <span>/</span>
+            <span className="truncate text-foreground">{title}</span>
+          </div>
+
+          <h1 className="truncate text-lg font-semibold text-foreground sm:text-xl">
+            {title}
+          </h1>
         </div>
-        
-        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
       </div>
 
       {/* Header actions */}
-      <div className="flex items-center gap-5">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-5">
         <button
           type="button"
           aria-label="Notifications"
           className="relative rounded-lg p-2 text-brand-grey transition hover:bg-muted hover:text-primary"
         >
           <FiBell size={20} />
-          
+
           <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-secondary" />
         </button>
-        
-        {/* Administrator profile */}
-        <div className="flex items-center gap-3 border-l border-border pl-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
-            {session.user.name.charAt(0).toUpperCase()}
-          </div>
 
-          <div className="hidden sm:block">
-            <p className="text-sm font-semibold text-foreground">
-              {session.user.name}
-            </p>
-            <p className="text-xs capitalize text-brand-grey">
-              {session.user.role}
-            </p>
-          </div>
-
-          <FiChevronDown
-            size={16}
-            className="hidden text-brand-grey sm:block"
-          />
+        <div className="border-l border-border pl-2 sm:pl-5">
+          <AdminHeaderActions name={user.name} role={user.role} />
         </div>
-
-        <LogoutButton />
       </div>
     </header>
   );

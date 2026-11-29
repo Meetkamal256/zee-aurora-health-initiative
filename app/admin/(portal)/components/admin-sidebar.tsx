@@ -12,97 +12,102 @@ import {
   FiAward,
   FiUsers,
   FiSettings,
+  FiX,
 } from "react-icons/fi";
 
+import { useAdminSidebar } from "./admin-sidebar-provider";
+
 const navigationItems = [
-  {
-    label: "Dashboard",
-    href: "/admin/dashboard",
-    icon: FiGrid,
-  },
-  {
-    label: "Appointments",
-    href: "/admin/appointments",
-    icon: FiCalendar,
-  },
-  {
-    label: "Services",
-    href: "/admin/services",
-    icon: FiBriefcase,
-  },
-  {
-    label: "Enquiries",
-    href: "/admin/enquiries",
-    icon: FiMessageSquare,
-  },
-  {
-    label: "Health Resources",
-    href: "/admin/resources",
-    icon: FiBookOpen,
-  },
-  {
-    label: "Training",
-    href: "/admin/training",
-    icon: FiAward,
-  },
-  {
-    label: "Users",
-    href: "/admin/users",
-    icon: FiUsers,
-  },
-  {
-    label: "Settings",
-    href: "/admin/settings",
-    icon: FiSettings,
-  },
+  { label: "Dashboard", href: "/admin/dashboard", icon: FiGrid },
+  { label: "Appointments", href: "/admin/appointments", icon: FiCalendar },
+  { label: "Services", href: "/admin/services", icon: FiBriefcase },
+  { label: "Enquiries", href: "/admin/enquiries", icon: FiMessageSquare },
+  { label: "Health Resources", href: "/admin/resources", icon: FiBookOpen },
+  { label: "Training", href: "/admin/training", icon: FiAward },
+  { label: "Users", href: "/admin/users", icon: FiUsers },
+  { label: "Settings", href: "/admin/settings", icon: FiSettings },
 ];
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const { isSidebarOpen, closeSidebar } = useAdminSidebar();
 
   return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-y-auto bg-admin-sidebar text-brand-white">
-      {/* Branding */}
-      <div className="border-b border-brand-white/10 px-6 py-6">
-        <Image
-          src="/brand/logo-white-horizontal-1.png"
-          alt="Zee Aurora Health Initiative"
-          width={180}
-          height={60}
-          priority
-          className="h-auto w-40 object-contain"
+    <>
+      {/* Mobile backdrop */}
+      {isSidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={closeSidebar}
+          className="fixed inset-0 z-40 bg-brand-black/50 md:hidden"
         />
+      )}
 
-        <p className="mt-3 text-xs tracking-wide text-brand-white/60">
-          Administration Portal
-        </p>
-      </div>
+      {/* Sidebar */}
+      <aside
+        id="admin-sidebar"
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 flex-col overflow-y-auto bg-admin-sidebar text-brand-white transition-transform duration-300 md:sticky md:top-0 md:translate-x-0 ${
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {/* Branding */}
+        <div className="flex items-center justify-between border-b border-brand-white/10 px-6 py-6">
+          <div>
+            <Image
+              src="/brand/logo-white-horizontal-1.png"
+              alt="Zee Aurora Health Initiative"
+              width={180}
+              height={60}
+              priority
+              className="h-auto w-40 object-contain"
+            />
 
-      {/* Navigation */}
-      <nav aria-label="Admin navigation" className="flex-1 space-y-1 px-3 py-6">
-        {navigationItems.map((item) => {
-          const Icon = item.icon;
+            <p className="mt-3 text-xs tracking-wide text-brand-white/60">
+              Administration Portal
+            </p>
+          </div>
 
-          const isActive =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          <button
+            type="button"
+            onClick={closeSidebar}
+            aria-label="Close navigation menu"
+            className="rounded-lg p-2 text-brand-white hover:bg-admin-sidebar-hover md:hidden"
+          >
+            <FiX size={20} />
+          </button>
+        </div>
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg border-l-2 px-4 py-3 text-sm transition-colors ${
-                isActive
-                  ? "border-secondary bg-primary font-medium text-brand-white"
-                  : "border-transparent text-brand-white/75 hover:bg-admin-sidebar-hover hover:text-brand-white"
-              }`}
-            >
-              <Icon size={18} />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </aside>
+        {/* Navigation */}
+        <nav
+          aria-label="Admin navigation"
+          className="flex-1 space-y-1 px-3 py-6"
+        >
+          {navigationItems.map((item) => {
+            const Icon = item.icon;
+
+            const isActive =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={closeSidebar}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-lg border-l-2 px-4 py-3 text-sm transition-colors ${
+                  isActive
+                    ? "border-secondary bg-primary font-medium text-brand-white"
+                    : "border-transparent text-brand-white/75 hover:bg-admin-sidebar-hover hover:text-brand-white"
+                }`}
+              >
+                <Icon size={18} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+    </>
   );
 }

@@ -9,7 +9,13 @@ async function AdminDashboardContent() {
   
   return (
     <main className="min-h-screen bg-muted">
-      <AdminHeader title="Dashboard" />
+      <AdminHeader
+        title="Dashboard"
+        user={{
+          name: session.user.name,
+          role: session.user.role ?? "user",
+        }}
+      />
       
       <div className="p-6 lg:p-8">
         <section className="mb-8">
