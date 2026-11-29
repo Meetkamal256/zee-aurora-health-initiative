@@ -1,5 +1,9 @@
-import LoginForm from "./login-form";
+import { Suspense } from "react";
 import Image from "next/image";
+import { redirect } from "next/navigation";
+
+import LoginForm from "./login-form";
+import { getAdminSession } from "@/lib/auth/session";
 
 const features = [
   "Manage appointments",
@@ -8,7 +12,13 @@ const features = [
   "Manage authorised users",
 ];
 
-export default function AdminLoginPage() {
+async function AdminLoginContent() {
+  const session = await getAdminSession();
+  
+  if (session) {
+    redirect("/admin/dashboard");
+  }
+  
   return (
     <main className="flex min-h-screen bg-white">
       {/* Left branding panel */}
@@ -17,7 +27,7 @@ export default function AdminLoginPage() {
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
         <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
         <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-[#F4801C]" />
-
+        
         <div className="relative z-10">
           <Image
             src="/brand/logo-white-horizontal-1.png"
@@ -27,7 +37,7 @@ export default function AdminLoginPage() {
             priority
             className="h-auto w-64 object-contain object-left"
           />
-
+          
           <div className="mt-12 inline-flex rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-medium">
             Admin Portal
           </div>
@@ -41,7 +51,7 @@ export default function AdminLoginPage() {
             healthcare services and more.
           </p>
         </div>
-
+        
         <div className="relative z-10 space-y-6">
           {features.map((feature) => (
             <div key={feature} className="flex items-center gap-4">
@@ -86,7 +96,7 @@ export default function AdminLoginPage() {
             <h2 className="text-3xl font-bold tracking-tight text-[#14243A] sm:text-4xl">
               Admin Login
             </h2>
-
+            
             <p className="mt-3 text-sm leading-6 text-gray-600 sm:text-base">
               Access the ZAHI admin dashboard.
             </p>
@@ -103,5 +113,19 @@ export default function AdminLoginPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-white">
+          <p className="text-sm text-gray-500">Checking your session...</p>
+        </main>
+      }
+    >
+      <AdminLoginContent />
+    </Suspense>
   );
 }

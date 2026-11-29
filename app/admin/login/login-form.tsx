@@ -10,35 +10,35 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    
+
     setErrorMessage("");
     setIsLoading(true);
-    
+
     try {
       const { error } = await authClient.signIn.email({
         email,
         password,
         rememberMe,
       });
-      
+
       if (error) {
         setErrorMessage(
           error.message || "Unable to sign in. Please try again.",
         );
         return;
       }
-      
-      window.location.assign("/admin");
+
+      window.location.assign("/admin/dashboard");
     } catch {
       setErrorMessage("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
   }
-  
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Email */}
@@ -49,7 +49,7 @@ export default function LoginForm() {
         >
           Email Address <span className="text-red-500">*</span>
         </label>
-        
+
         <input
           id="email"
           name="email"
@@ -63,7 +63,7 @@ export default function LoginForm() {
           className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-[#14243A] outline-none transition placeholder:text-gray-400 focus:border-[#0F74BC] focus:ring-2 focus:ring-[#0F74BC]/15 disabled:opacity-60"
         />
       </div>
-      
+
       {/* Password */}
       <div>
         <label
@@ -72,7 +72,7 @@ export default function LoginForm() {
         >
           Password <span className="text-red-500">*</span>
         </label>
-        
+
         <div className="relative">
           <input
             id="password"
@@ -86,7 +86,7 @@ export default function LoginForm() {
             disabled={isLoading}
             className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 pr-16 text-sm text-[#14243A] outline-none transition placeholder:text-gray-400 focus:border-[#0F74BC] focus:ring-2 focus:ring-[#0F74BC]/15 disabled:opacity-60"
           />
-          
+
           <button
             type="button"
             onClick={() => setShowPassword((current) => !current)}
@@ -97,7 +97,7 @@ export default function LoginForm() {
           </button>
         </div>
       </div>
-      
+
       {/* Remember me and forgot password */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
         <label className="flex cursor-pointer items-center gap-2 text-gray-700">
@@ -111,7 +111,7 @@ export default function LoginForm() {
           />
           Remember me
         </label>
-        
+
         <a
           href="/admin/forgot-password"
           className="font-medium text-[#0F74BC] transition hover:text-[#F4801C]"
@@ -119,7 +119,7 @@ export default function LoginForm() {
           Forgot password?
         </a>
       </div>
-      
+
       {/* Error message */}
       {errorMessage && (
         <div
@@ -129,7 +129,7 @@ export default function LoginForm() {
           {errorMessage}
         </div>
       )}
-      
+
       {/* Sign in button */}
       <button
         type="submit"

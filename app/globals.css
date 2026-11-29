@@ -7,13 +7,29 @@
   --brand-black: #000000;
   --brand-grey: #808080;
   --brand-white: #ffffff;
-  
+
   /* UI Colours */
   --background: #ffffff;
   --foreground: #171717;
   --muted: #f5f7fa;
   --border: #e5e7eb;
-  
+
+  /* Semantic Status Colours */
+  --success: #16a34a;
+  --success-muted: #dcfce7;
+
+  --warning: #f59e0b;
+  --warning-muted: #fef3c7;
+
+  --danger: #dc2626;
+  --danger-muted: #fee2e2;
+
+  --info: #2563eb;
+  --info-muted: #dbeafe;
+
+  --admin-sidebar: #14243a;
+  --admin-sidebar-hover: #1e3a5f;
+
   /* Typography */
   --font-primary: var(--font-montserrat), Arial, Helvetica, sans-serif;
 }
@@ -21,17 +37,33 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  
+
   --color-primary: var(--brand-primary);
   --color-secondary: var(--brand-secondary);
   --color-brand-black: var(--brand-black);
   --color-brand-grey: var(--brand-grey);
   --color-brand-white: var(--brand-white);
-  
+
   --color-muted: var(--muted);
   --color-border: var(--border);
-  
+
   --font-sans: var(--font-primary);
+
+  /* Semantic Status Colours */
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+
+  --color-danger: var(--danger);
+  --color-danger-muted: var(--danger-muted);
+
+  --color-info: var(--info);
+  --color-info-muted: var(--info-muted);
+
+  --color-admin-sidebar: var(--admin-sidebar);
+  --color-admin-sidebar-hover: var(--admin-sidebar-hover);
 }
 
 * {
