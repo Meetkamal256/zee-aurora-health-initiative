@@ -1,32 +1,34 @@
 import { Suspense } from "react";
 
 import { requireAdminSession } from "@/lib/auth/session";
-import LogoutButton from "../components/logout-button";
+import AdminHeader from "../components/admin-header";
+import AdminLoading from "../components/admin-loading";
 
 async function AdminDashboardContent() {
   const session = await requireAdminSession();
   
   return (
-    <main className="min-h-screen p-8">
-      <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+    <main className="min-h-screen bg-muted">
+      <AdminHeader title="Dashboard" />
       
-      <p className="mt-4 text-gray-600">Welcome, {session.user.name}.</p>
-      
-      <p className="mt-2 text-sm text-gray-500">Role: {session.user.role}</p>
-      <LogoutButton />
+      <div className="p-6 lg:p-8">
+        <section className="mb-8">
+          <h2 className="text-2xl font-semibold text-foreground">
+            Welcome back, {session.user.name}
+          </h2>
+          
+          <p className="mt-2 text-sm text-brand-grey">
+            Here's an overview of your healthcare administration activities.
+          </p>
+        </section>
+      </div>
     </main>
   );
 }
 
 export default function AdminDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center bg-white">
-          <p className="text-sm text-gray-500">Loading admin dashboard...</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<AdminLoading />}>
       <AdminDashboardContent />
     </Suspense>
   );

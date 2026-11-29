@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { requireAdminSession } from "@/lib/auth/session";
 import AdminSidebar from "./components/admin-sidebar";
+import AdminLoading from "./components/admin-loading";
 
 interface AdminPortalLayoutProps {
   children: React.ReactNode;
@@ -23,15 +24,7 @@ export default function AdminPortalLayout({
   children,
 }: AdminPortalLayoutProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center">
-          <p className="text-sm text-brand-grey">
-            Loading administration portal...
-          </p>
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminLoading />}>
       <ProtectedAdminContent>{children}</ProtectedAdminContent>
     </Suspense>
   );
