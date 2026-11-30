@@ -5,6 +5,7 @@ import { requireAdminSession } from "@/lib/auth/session";
 import AdminHeader from "../components/admin-header";
 import AdminLoading from "../components/admin-loading";
 import StatCard from "./components/stat-card";
+import AppointmentActivityChart from "./components/appointment-activity-chart";
 
 const dashboardStats = [
   {
@@ -79,6 +80,10 @@ async function AdminDashboardContent() {
               />
             ))}
           </div>
+        </section>
+
+        <section className="mt-8">
+          <AppointmentActivityChart />
         </section>
       </div>
     </main>
