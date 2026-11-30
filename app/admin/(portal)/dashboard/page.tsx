@@ -8,6 +8,7 @@ import StatCard from "./components/stat-card";
 import AppointmentActivityChart from "./components/appointment-activity-chart";
 import RequestsByServiceChart from "./components/requests-by-service-chart";
 import RecentAppointmentsTable from "./components/recent-appointments-table";
+import RecentEnquiries from "./components/recent-enquiries";
 
 const dashboardStats = [
   {
@@ -91,6 +92,10 @@ async function AdminDashboardContent() {
 
         <section className="mt-8">
           <RecentAppointmentsTable />
+        </section>
+
+        <section className="mt-8">
+          <RecentEnquiries />
         </section>
       </div>
     </main>
