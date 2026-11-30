@@ -9,8 +9,7 @@ import AdminHeader from "../components/admin-header";
 import AdminLoading from "../components/admin-loading";
 import AppointmentStatusTabs from "./components/appointment-status-tabs";
 import AppointmentFilters from "./components/appointment-filters";
-import AppointmentsTable from "./components/appointments-table";
-import { sampleAppointments } from "./components/data/data";
+import AppointmentsList from "./components/appointments-list";
 
 const appointmentStats = [
   {
@@ -93,8 +92,9 @@ async function AppointmentsContent() {
         <section className="mt-6">
           <AppointmentFilters />
         </section>
+
         <section className="mt-6">
-          <AppointmentsTable appointments={sampleAppointments} />
+          <AppointmentsList />
         </section>
       </div>
     </main>
