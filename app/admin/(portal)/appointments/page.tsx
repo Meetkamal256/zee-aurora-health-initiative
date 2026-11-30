@@ -7,8 +7,6 @@ import StatCard from "../dashboard/components/stat-card";
 import { requireAdminSession } from "@/lib/auth/session";
 import AdminHeader from "../components/admin-header";
 import AdminLoading from "../components/admin-loading";
-import AppointmentStatusTabs from "./components/appointment-status-tabs";
-import AppointmentFilters from "./components/appointment-filters";
 import AppointmentsList from "./components/appointments-list";
 
 const appointmentStats = [
@@ -83,14 +81,6 @@ async function AppointmentsContent() {
               />
             ))}
           </div>
-        </section>
-
-        <section className="mt-8">
-          <AppointmentStatusTabs />
-        </section>
-
-        <section className="mt-6">
-          <AppointmentFilters />
         </section>
 
         <section className="mt-6">

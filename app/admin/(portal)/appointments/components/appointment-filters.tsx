@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { FiCalendar, FiSearch, FiX } from "react-icons/fi";
 
 const services = [
@@ -11,17 +10,25 @@ const services = [
   "Cancer Care",
 ];
 
-export default function AppointmentFilters() {
-  const [search, setSearch] = useState("");
-  const [service, setService] = useState("");
-  const [date, setDate] = useState("");
+interface AppointmentFiltersProps {
+  search: string;
+  service: string;
+  date: string;
+  onSearchChange: (value: string) => void;
+  onServiceChange: (value: string) => void;
+  onDateChange: (value: string) => void;
+  onClear: () => void;
+}
 
-  function clearFilters() {
-    setSearch("");
-    setService("");
-    setDate("");
-  }
-
+export default function AppointmentFilters({
+  search,
+  service,
+  date,
+  onSearchChange,
+  onServiceChange,
+  onDateChange,
+  onClear,
+}: AppointmentFiltersProps) {
   const hasFilters = search !== "" || service !== "" || date !== "";
 
   return (
@@ -44,9 +51,9 @@ export default function AppointmentFilters() {
             <input
               id="appointment-search"
               type="search"
-              placeholder="Search by reference or patient name..."
+              placeholder="Search by name, reference, email or phone..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => onSearchChange(event.target.value)}
               className="w-full rounded-lg border border-border bg-brand-white py-3 pl-10 pr-4 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
@@ -63,7 +70,7 @@ export default function AppointmentFilters() {
           <select
             id="appointment-service"
             value={service}
-            onChange={(event) => setService(event.target.value)}
+            onChange={(event) => onServiceChange(event.target.value)}
             className="w-full rounded-lg border border-border bg-brand-white px-3 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
           >
             <option value="">All Services</option>
@@ -94,7 +101,7 @@ export default function AppointmentFilters() {
               id="appointment-date"
               type="date"
               value={date}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={(event) => onDateChange(event.target.value)}
               className="w-full rounded-lg border border-border bg-brand-white py-3 pl-10 pr-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
@@ -102,7 +109,7 @@ export default function AppointmentFilters() {
 
         <button
           type="button"
-          onClick={clearFilters}
+          onClick={onClear}
           disabled={!hasFilters}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-3 text-sm font-medium text-brand-grey transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >

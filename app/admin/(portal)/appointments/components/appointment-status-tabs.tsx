@@ -1,17 +1,26 @@
 "use client";
 
-import { useState } from "react";
-
 const statuses = [
   { label: "All", value: "all" },
-  { label: "Pending", value: "pending" },
-  { label: "Confirmed", value: "confirmed" },
-  { label: "Cancelled", value: "cancelled" },
+  { label: "Pending", value: "Pending" },
+  { label: "Under Review", value: "Under Review" },
+  { label: "Confirmed", value: "Confirmed" },
+  { label: "Rescheduled", value: "Rescheduled" },
+  { label: "Cancelled", value: "Cancelled" },
+  { label: "Completed", value: "Completed" },
 ] as const;
 
-export default function AppointmentStatusTabs() {
-  const [activeStatus, setActiveStatus] = useState("all");
-  
+export type AppointmentStatusFilter = (typeof statuses)[number]["value"];
+
+interface AppointmentStatusTabsProps {
+  activeStatus: AppointmentStatusFilter;
+  onStatusChange: (status: AppointmentStatusFilter) => void;
+}
+
+export default function AppointmentStatusTabs({
+  activeStatus,
+  onStatusChange,
+}: AppointmentStatusTabsProps) {
   return (
     <div
       className="flex gap-6 overflow-x-auto border-b border-border"
@@ -27,7 +36,7 @@ export default function AppointmentStatusTabs() {
             type="button"
             role="tab"
             aria-selected={isActive}
-            onClick={() => setActiveStatus(status.value)}
+            onClick={() => onStatusChange(status.value)}
             className={`shrink-0 border-b-2 px-1 py-3 text-sm font-medium transition-colors ${
               isActive
                 ? "border-primary text-primary"
