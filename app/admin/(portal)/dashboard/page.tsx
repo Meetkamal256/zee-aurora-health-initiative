@@ -6,6 +6,8 @@ import AdminHeader from "../components/admin-header";
 import AdminLoading from "../components/admin-loading";
 import StatCard from "./components/stat-card";
 import AppointmentActivityChart from "./components/appointment-activity-chart";
+import RequestsByServiceChart from "./components/requests-by-service-chart";
+import RecentAppointmentsTable from "./components/recent-appointments-table";
 
 const dashboardStats = [
   {
@@ -82,8 +84,13 @@ async function AdminDashboardContent() {
           </div>
         </section>
 
-        <section className="mt-8">
+        <section className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
           <AppointmentActivityChart />
+          <RequestsByServiceChart />
+        </section>
+
+        <section className="mt-8">
+          <RecentAppointmentsTable />
         </section>
       </div>
     </main>
