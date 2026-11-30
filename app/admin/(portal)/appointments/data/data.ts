@@ -1,4 +1,4 @@
-import type { Appointment } from "../appointments-table";
+import type { Appointment } from "../components/appointments-table";
 
 // Fictional demonstration records — not real patient information.
 export const sampleAppointments: Appointment[] = [
