@@ -19,21 +19,19 @@ export default function LoginForm() {
 
     try {
       const { error } = await authClient.signIn.email({
-        email,
+        email: email.trim(),
         password,
         rememberMe,
       });
 
       if (error) {
-        setErrorMessage(
-          error.message || "Unable to sign in. Please try again.",
-        );
+        setErrorMessage("Invalid email address or password.");
         return;
       }
 
       window.location.assign("/admin/dashboard");
     } catch {
-      setErrorMessage("Something went wrong. Please try again.");
+      setErrorMessage("Unable to sign in. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -45,9 +43,9 @@ export default function LoginForm() {
       <div>
         <label
           htmlFor="email"
-          className="mb-2 block text-sm font-semibold text-[#14243A]"
+          className="mb-2 block text-sm font-semibold text-foreground"
         >
-          Email Address <span className="text-red-500">*</span>
+          Email Address <span className="text-danger">*</span>
         </label>
 
         <input
@@ -60,7 +58,7 @@ export default function LoginForm() {
           onChange={(event) => setEmail(event.target.value)}
           required
           disabled={isLoading}
-          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-[#14243A] outline-none transition placeholder:text-gray-400 focus:border-[#0F74BC] focus:ring-2 focus:ring-[#0F74BC]/15 disabled:opacity-60"
+          className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-brand-grey focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
         />
       </div>
 
@@ -68,9 +66,9 @@ export default function LoginForm() {
       <div>
         <label
           htmlFor="password"
-          className="mb-2 block text-sm font-semibold text-[#14243A]"
+          className="mb-2 block text-sm font-semibold text-foreground"
         >
-          Password <span className="text-red-500">*</span>
+          Password <span className="text-danger">*</span>
         </label>
 
         <div className="relative">
@@ -84,47 +82,43 @@ export default function LoginForm() {
             onChange={(event) => setPassword(event.target.value)}
             required
             disabled={isLoading}
-            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 pr-16 text-sm text-[#14243A] outline-none transition placeholder:text-gray-400 focus:border-[#0F74BC] focus:ring-2 focus:ring-[#0F74BC]/15 disabled:opacity-60"
+            className="w-full rounded-lg border border-border bg-background px-4 py-3 pr-16 text-sm text-foreground outline-none transition placeholder:text-brand-grey focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
           />
 
           <button
             type="button"
             onClick={() => setShowPassword((current) => !current)}
             disabled={isLoading}
-            className="absolute inset-y-0 right-3 text-xs font-medium text-[#0F74BC] hover:text-[#F4801C]"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            className="absolute inset-y-0 right-3 text-xs font-medium text-primary transition hover:text-secondary disabled:opacity-60"
           >
             {showPassword ? "Hide" : "Show"}
           </button>
         </div>
       </div>
 
-      {/* Remember me and forgot password */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <label className="flex cursor-pointer items-center gap-2 text-gray-700">
+      {/* Remember me */}
+      <div>
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
           <input
             type="checkbox"
             name="rememberMe"
             checked={rememberMe}
             onChange={(event) => setRememberMe(event.target.checked)}
             disabled={isLoading}
-            className="h-4 w-4 rounded border-gray-300 accent-[#0F74BC]"
+            className="h-4 w-4 rounded border-border accent-primary"
           />
           Remember me
         </label>
-
-        <a
-          href="/admin/forgot-password"
-          className="font-medium text-[#0F74BC] transition hover:text-[#F4801C]"
-        >
-          Forgot password?
-        </a>
       </div>
 
       {/* Error message */}
       {errorMessage && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          aria-live="polite"
+          className="rounded-lg border border-danger-muted bg-danger-muted px-4 py-3 text-sm text-danger"
         >
           {errorMessage}
         </div>
@@ -134,7 +128,7 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={isLoading}
-        className="flex w-full items-center justify-center rounded-lg bg-[#0F74BC] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0C609D] focus:outline-none focus:ring-2 focus:ring-[#0F74BC] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center justify-center rounded-lg bg-primary px-5 py-3.5 text-sm font-semibold text-brand-white shadow-sm transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isLoading ? "Signing in..." : "Sign In"}
       </button>

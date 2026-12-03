@@ -10,13 +10,13 @@ interface AdminPortalLayoutProps {
 }
 
 async function ProtectedAdminContent({ children }: AdminPortalLayoutProps) {
-  await requireAdminSession();
-  
+  const session = await requireAdminSession();
+
   return (
     <AdminSidebarProvider>
       <div className="flex min-h-screen">
-        <AdminSidebar />
-        
+        <AdminSidebar role={session.user.role ?? "user"} />
+
         <div className="min-w-0 flex-1">{children}</div>
       </div>
     </AdminSidebarProvider>

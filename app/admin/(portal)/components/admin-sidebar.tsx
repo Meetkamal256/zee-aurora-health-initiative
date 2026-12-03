@@ -17,20 +17,68 @@ import {
 
 import { useAdminSidebar } from "./admin-sidebar-provider";
 
+interface AdminSidebarProps {
+  role: string;
+}
+
 const navigationItems = [
-  { label: "Dashboard", href: "/admin/dashboard", icon: FiGrid },
-  { label: "Appointments", href: "/admin/appointments", icon: FiCalendar },
-  { label: "Services", href: "/admin/services", icon: FiBriefcase },
-  { label: "Enquiries", href: "/admin/enquiries", icon: FiMessageSquare },
-  { label: "Health Resources", href: "/admin/resources", icon: FiBookOpen },
-  { label: "Training", href: "/admin/training", icon: FiAward },
-  { label: "Users", href: "/admin/users", icon: FiUsers },
-  { label: "Settings", href: "/admin/settings", icon: FiSettings },
+  {
+    label: "Dashboard",
+    href: "/admin/dashboard",
+    icon: FiGrid,
+    roles: ["superadmin", "admin", "appointmentManager", "contentManager"],
+  },
+  {
+    label: "Appointments",
+    href: "/admin/appointments",
+    icon: FiCalendar,
+    roles: ["superadmin", "admin", "appointmentManager"],
+  },
+  {
+    label: "Services",
+    href: "/admin/services",
+    icon: FiBriefcase,
+    roles: ["superadmin", "admin", "appointmentManager"],
+  },
+  {
+    label: "Enquiries",
+    href: "/admin/enquiries",
+    icon: FiMessageSquare,
+    roles: ["superadmin", "admin", "appointmentManager"],
+  },
+  {
+    label: "Health Resources",
+    href: "/admin/resources",
+    icon: FiBookOpen,
+    roles: ["superadmin", "admin", "contentManager"],
+  },
+  {
+    label: "Training",
+    href: "/admin/training",
+    icon: FiAward,
+    roles: ["superadmin", "admin", "appointmentManager"],
+  },
+  {
+    label: "Users",
+    href: "/admin/users",
+    icon: FiUsers,
+    roles: ["superadmin", "admin"],
+  },
+  {
+    label: "Settings",
+    href: "/admin/settings",
+    icon: FiSettings,
+    roles: ["superadmin", "admin"],
+  },
 ];
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ role }: AdminSidebarProps) {
   const pathname = usePathname();
   const { isSidebarOpen, closeSidebar } = useAdminSidebar();
+
+  const visibleNavigationItems = navigationItems.filter((item) =>
+    item.roles.includes(role),
+  );
 
   return (
     <>
@@ -83,7 +131,7 @@ export default function AdminSidebar() {
           aria-label="Admin navigation"
           className="flex-1 space-y-1 px-3 py-6"
         >
-          {navigationItems.map((item) => {
+          {visibleNavigationItems.map((item) => {
             const Icon = item.icon;
 
             const isActive =

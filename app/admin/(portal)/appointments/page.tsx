@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 
 import { FiCalendar, FiClock, FiCheckCircle, FiXCircle } from "react-icons/fi";
 
 import StatCard from "../dashboard/components/stat-card";
 
-import { requireAdminSession } from "@/lib/auth/session";
+import { requireAdminSession, hasAdminPermission } from "@/lib/auth/session";
+
 import AdminHeader from "../components/admin-header";
 import AdminLoading from "../components/admin-loading";
 import AppointmentsList from "./components/appointments-list";
@@ -38,6 +40,14 @@ const appointmentStats = [
 
 async function AppointmentsContent() {
   const session = await requireAdminSession();
+
+  const canReadAppointments = await hasAdminPermission({
+    appointments: ["read"],
+  });
+
+  if (!canReadAppointments) {
+    notFound();
+  }
 
   return (
     <main className="min-h-screen bg-muted">
