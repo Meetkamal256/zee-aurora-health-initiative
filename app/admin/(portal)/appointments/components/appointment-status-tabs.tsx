@@ -29,7 +29,7 @@ export default function AppointmentStatusTabs({
     >
       {statuses.map((status) => {
         const isActive = activeStatus === status.value;
-        
+
         return (
           <button
             key={status.value}

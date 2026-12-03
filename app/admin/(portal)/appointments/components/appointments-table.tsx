@@ -42,18 +42,18 @@ export default function AppointmentsTable({
           <h3 className="text-lg font-semibold text-foreground">
             Appointment Requests
           </h3>
-          
+
           <p className="mt-1 text-sm text-brand-grey">
             Review and manage submitted appointment requests.
           </p>
         </div>
-        
+
         <p className="text-sm text-brand-grey">
           {appointments.length}{" "}
           {appointments.length === 1 ? "record" : "records"}
         </p>
       </div>
-      
+
       <div className="overflow-x-auto">
         <table className="w-full min-w-262.5 text-left text-sm">
           <thead className="bg-muted text-xs uppercase text-brand-grey">
@@ -67,7 +67,7 @@ export default function AppointmentsTable({
               <th className="px-5 py-4 font-medium">Action</th>
             </tr>
           </thead>
-          
+
           <tbody className="divide-y divide-border">
             {appointments.length > 0 ? (
               appointments.map((appointment) => (
@@ -78,7 +78,7 @@ export default function AppointmentsTable({
                   <td className="whitespace-nowrap px-5 py-4 font-medium text-primary">
                     {appointment.reference}
                   </td>
-                  
+
                   <td className="px-5 py-4">
                     <p className="whitespace-nowrap font-medium text-foreground">
                       {appointment.patientName}
@@ -90,20 +90,20 @@ export default function AppointmentsTable({
                       {appointment.patientPhone}
                     </p>
                   </td>
-                  
+
                   <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
                     {appointment.service}
                   </td>
-                  
+
                   <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
                     <p>{appointment.requestedDate}</p>
                     <p className="mt-1 text-xs">{appointment.requestedTime}</p>
                   </td>
-                  
+
                   <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
                     {appointment.assignedProfessional ?? "Unassigned"}
                   </td>
-                  
+
                   <td className="px-5 py-4">
                     <span
                       className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${statusStyles[appointment.status]}`}
@@ -111,7 +111,7 @@ export default function AppointmentsTable({
                       {appointment.status}
                     </span>
                   </td>
-                  
+
                   <td className="px-5 py-4">
                     <button
                       type="button"
