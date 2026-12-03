@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -10,7 +7,23 @@ datasource db {
   provider = "postgresql"
 }
 
-// Better Auth models
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum AdminStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ActorType {
+  USER
+  SYSTEM
+}
+
+// ============================================================
+// BETTER AUTH MODELS
+// ============================================================
 
 model User {
   id            String    @id
@@ -28,21 +41,28 @@ model User {
   banReason  String?
   banExpires DateTime?
   
+  // ZAHI administration relationships
+  adminProfile             AdminProfile?
+  deactivatedAdminProfiles AdminProfile[]       @relation("AdminProfileDeactivatedBy")
+  sentAdminInvitations     AdminInvitation[]    @relation("AdminInvitationInviter")
+  acceptedAdminInvitations AdminInvitation[]    @relation("AdminInvitationAcceptedUser")
+  adminStatusChanges       AdminStatusHistory[] @relation("AdminStatusChangedBy")
+  auditLogs                AuditLog[]           @relation("AuditLogActor")
+  
   @@unique([email])
   @@map("user")
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   impersonatedBy String?
   
   @@unique([token])
@@ -80,4 +100,104 @@ model Verification {
   
   @@index([identifier])
   @@map("verification")
+}
+
+// ============================================================
+// ADMIN PROFILE
+// ============================================================
+
+model AdminProfile {
+  id                 String      @id @default(cuid())
+  userId             String      @unique
+  jobTitle           String?
+  department         String?
+  phone              String?
+  status             AdminStatus @default(ACTIVE)
+  deactivatedAt      DateTime?
+  deactivatedById    String?
+  deactivationReason String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  
+  user          User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deactivatedBy User?               @relation("AdminProfileDeactivatedBy", fields: [deactivatedById], references: [id], onDelete: SetNull)
+  statusHistory AdminStatusHistory[]
+  
+  @@index([status])
+  @@index([deactivatedById])
+  @@map("admin_profiles")
+}
+
+// ============================================================
+// ADMIN INVITATIONS
+// ============================================================
+
+model AdminInvitation {
+  id            String    @id @default(cuid())
+  email         String
+  role          String
+  tokenHash     String    @unique
+  invitedById   String
+  acceptedUserId String?
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  
+  invitedBy    User  @relation("AdminInvitationInviter", fields: [invitedById], references: [id], onDelete: Restrict)
+  acceptedUser User? @relation("AdminInvitationAcceptedUser", fields: [acceptedUserId], references: [id], onDelete: SetNull)
+  
+  @@index([email])
+  @@index([invitedById])
+  @@index([acceptedUserId])
+  @@index([expiresAt])
+  @@map("admin_invitations")
+}
+
+// ============================================================
+// ADMIN STATUS HISTORY
+// ============================================================
+
+model AdminStatusHistory {
+  id             String      @id @default(cuid())
+  adminProfileId String
+  previousStatus AdminStatus?
+  newStatus      AdminStatus
+  changedById    String?
+  actorType      ActorType   @default(USER)
+  reason         String
+  createdAt      DateTime    @default(now())
+  
+  adminProfile AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Restrict)
+  changedBy    User?        @relation("AdminStatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+  
+  @@index([adminProfileId, createdAt])
+  @@index([changedById])
+  @@map("admin_status_history")
+}
+
+// ============================================================
+// AUDIT LOG
+// ============================================================
+
+model AuditLog {
+  id             String    @id @default(cuid())
+  actorUserId    String?
+  actorType      ActorType @default(USER)
+  action         String
+  entityType     String
+  entityId       String
+  previousValues Json?
+  newValues      Json?
+  reason         String?
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime  @default(now())
+  
+  actorUser User? @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
 }
