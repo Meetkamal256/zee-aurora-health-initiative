@@ -8,35 +8,45 @@ import { authClient } from "@/lib/auth-client";
 export default function LogoutButton() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function handleLogout() {
     setIsLoading(true);
+    setErrorMessage("");
 
     try {
       const { error } = await authClient.signOut();
 
       if (error) {
-        console.error("Logout failed:", error.message);
+        setErrorMessage("Unable to sign out. Please try again.");
         setIsLoading(false);
         return;
       }
 
       router.replace("/admin/login");
       router.refresh();
-    } catch (error) {
-      console.error("An unexpected error occurred during logout:", error);
+    } catch {
+      setErrorMessage("Something went wrong. Please try again.");
       setIsLoading(false);
     }
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleLogout}
-      disabled={isLoading}
-      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      {isLoading ? "Signing out..." : "Sign Out"}
-    </button>
+    <div>
+      {errorMessage && (
+        <p role="alert" className="mb-2 text-sm text-danger">
+          {errorMessage}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        disabled={isLoading}
+        className="rounded-lg bg-danger px-4 py-2 text-sm font-medium text-brand-white transition hover:bg-danger/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {isLoading ? "Signing out..." : "Sign Out"}
+      </button>
+    </div>
   );
 }

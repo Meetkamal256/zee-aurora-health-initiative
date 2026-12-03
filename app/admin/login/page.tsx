@@ -14,20 +14,20 @@ const features = [
 
 async function AdminLoginContent() {
   const session = await getAdminSession();
-  
+
   if (session) {
     redirect("/admin/dashboard");
   }
-  
+
   return (
-    <main className="flex min-h-screen bg-white">
+    <main className="flex min-h-screen bg-background">
       {/* Left branding panel */}
-      <section className="relative hidden w-[44%] flex-col justify-between overflow-hidden bg-[#142F55] p-10 text-white lg:flex xl:p-14">
+      <section className="relative hidden w-[44%] flex-col justify-between overflow-hidden bg-admin-sidebar p-10 text-brand-white lg:flex xl:p-14">
         {/* Decorative background elements */}
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
-        <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-[#F4801C]" />
-        
+        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-brand-white/10" />
+        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full border border-brand-white/10" />
+        <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-secondary" />
+
         <div className="relative z-10">
           <Image
             src="/brand/logo-white-horizontal-1.png"
@@ -37,25 +37,25 @@ async function AdminLoginContent() {
             priority
             className="h-auto w-64 object-contain object-left"
           />
-          
-          <div className="mt-12 inline-flex rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-medium">
+
+          <div className="mt-12 inline-flex rounded-full border border-brand-white/40 bg-brand-white/10 px-4 py-2 text-sm font-medium">
             Admin Portal
           </div>
 
-          <h1 className="mt-8 text-3xl font-bold tracking-tight xl:text-4xl">
+          <h2 className="mt-8 text-3xl font-bold tracking-tight xl:text-4xl">
             Welcome Back
-          </h1>
+          </h2>
 
-          <p className="mt-4 max-w-sm text-base leading-7 text-white/85">
+          <p className="mt-4 max-w-sm text-base leading-7 text-brand-white/85">
             Sign in to the ZAHI admin portal to manage appointments, enquiries,
             healthcare services and more.
           </p>
         </div>
-        
+
         <div className="relative z-10 space-y-6">
           {features.map((feature) => (
             <div key={feature} className="flex items-center gap-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-lg">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-brand-white/20 bg-brand-white/10 text-lg">
                 ✓
               </span>
               <span className="text-sm font-medium sm:text-base">
@@ -64,7 +64,7 @@ async function AdminLoginContent() {
             </div>
           ))}
 
-          <p className="pt-8 text-xs text-white/60">
+          <p className="pt-8 text-xs text-brand-white/60">
             Zee Aurora Health Initiative · The Healing Dawn
           </p>
         </div>
@@ -73,7 +73,7 @@ async function AdminLoginContent() {
       {/* Right login panel */}
       <section className="relative flex min-h-screen flex-1 items-center justify-center overflow-hidden px-6 py-12 sm:px-10 lg:px-12">
         {/* Decorative corner accent */}
-        <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#0F74BC]/10" />
+        <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/10" />
 
         <div className="relative z-10 w-full max-w-md">
           {/* Mobile logo */}
@@ -89,23 +89,23 @@ async function AdminLoginContent() {
           </div>
 
           <div className="mb-9">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-[0.15em] text-[#0F74BC]">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-[0.15em] text-primary">
               Admin Portal
             </p>
 
-            <h2 className="text-3xl font-bold tracking-tight text-[#14243A] sm:text-4xl">
+            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
               Admin Login
-            </h2>
-            
-            <p className="mt-3 text-sm leading-6 text-gray-600 sm:text-base">
+            </h1>
+
+            <p className="mt-3 text-sm leading-6 text-brand-grey sm:text-base">
               Access the ZAHI admin dashboard.
             </p>
           </div>
-          
+
           <LoginForm />
-          
-          <div className="mt-8 border-t border-gray-200 pt-6 text-center">
-            <p className="text-xs leading-5 text-gray-500">
+
+          <div className="mt-8 border-t border-border pt-6 text-center">
+            <p className="text-xs leading-5 text-brand-grey">
               This portal is restricted to authorised ZAHI personnel.
               Unauthorised access is prohibited.
             </p>
@@ -120,8 +120,8 @@ export default function AdminLoginPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-screen items-center justify-center bg-white">
-          <p className="text-sm text-gray-500">Checking your session...</p>
+        <main className="flex min-h-screen items-center justify-center bg-background">
+          <p className="text-sm text-brand-grey">Checking your session...</p>
         </main>
       }
     >
