@@ -13,15 +13,15 @@ const statement = {
     "void",
     "export",
   ],
-
+  
   availability: ["read", "create", "update", "deactivate"],
-
+  
   professionals: ["read", "create", "update", "deactivate"],
-
+  
   credentials: ["read", "upload", "reviewDocuments", "verify"],
-
+  
   locations: ["read", "create", "update", "deactivate"],
-
+  
   services: [
     "read",
     "create",
@@ -31,9 +31,9 @@ const statement = {
     "manageModes",
     "managePricing",
   ],
-
+  
   enquiries: ["read", "update", "assign", "close", "markSpam", "export"],
-
+  
   training: [
     "read",
     "create",
@@ -44,7 +44,7 @@ const statement = {
     "cancelSessions",
     "export",
   ],
-
+  
   content: [
     "read",
     "create",
@@ -54,7 +54,7 @@ const statement = {
     "publish",
     "archive",
   ],
-
+  
   resources: [
     "read",
     "create",
@@ -64,15 +64,15 @@ const statement = {
     "publish",
     "archive",
   ],
-
+  
   media: ["read", "upload", "update", "deactivate"],
-
+  
   tasks: ["read", "create", "update", "assign", "complete", "cancel"],
-
+  
   settings: ["read", "update"],
-
+  
   auditLogs: ["read", "export"],
-
+  
   reports: ["read", "export"],
 } as const;
 
@@ -81,7 +81,7 @@ export const ac = createAccessControl(statement);
 export const superadmin = ac.newRole({
   user: ["list", "get", "set-role", "update"],
   session: ["list", "revoke"],
-
+  
   appointments: statement.appointments,
   availability: statement.availability,
   professionals: statement.professionals,
@@ -102,7 +102,7 @@ export const superadmin = ac.newRole({
 export const admin = ac.newRole({
   user: ["list", "get"],
   session: ["list", "revoke"],
-
+  
   appointments: statement.appointments,
   availability: statement.availability,
   professionals: statement.professionals,
@@ -122,16 +122,16 @@ export const admin = ac.newRole({
 
 export const appointmentManager = ac.newRole({
   appointments: ["create", "read", "update", "cancel", "assign"],
-
+  
   availability: statement.availability,
-
+  
   professionals: ["read"],
   credentials: ["read"],
   locations: ["read"],
   services: ["read"],
-
+  
   enquiries: ["read", "update", "assign", "close"],
-
+  
   training: [
     "read",
     "manageRegistrations",

@@ -21,6 +21,301 @@ enum ActorType {
   SYSTEM
 }
 
+enum ProfessionalProfileStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ProfessionalOperationalStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CredentialType {
+  DEGREE
+  PROFESSIONAL_LICENSE
+  SPECIALIST_CERTIFICATION
+  TRAINING_CERTIFICATE
+  OTHER
+}
+
+enum CredentialVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  REVOKED
+  SUSPENDED
+}
+
+enum CredentialVerificationMethod {
+  OFFICIAL_ONLINE_REGISTER
+  ISSUING_INSTITUTION
+  PROFESSIONAL_BODY
+  OTHER
+}
+
+enum CredentialDocumentReviewStatus {
+  PENDING_REVIEW
+  ACCEPTED
+  REJECTED
+  SUPERSEDED
+}
+
+enum AppointmentMode {
+  IN_PERSON
+  HOME_VISIT
+  VIRTUAL
+}
+
+enum ServicePricingType {
+  FIXED_PRICE
+  STARTING_PRICE
+  PRICE_ON_REQUEST
+  NO_PRICE_DISPLAY
+}
+
+enum ServiceCredentialMatchMode {
+  ALL_OF
+  ANY_OF
+}
+
+enum ServiceEligibilityStatus {
+  PENDING_REVIEW
+  APPROVED
+}
+
+enum HealthcareLocationType {
+  CLINIC
+  HOSPITAL
+  HEALTHCARE_CENTRE
+  OTHER
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum AvailabilityExceptionType {
+  ANNUAL_LEAVE
+  SICK_LEAVE
+  TRAINING
+  PERSONAL
+  ORGANISATION_CLOSURE
+  OTHER
+}
+
+enum TrainingSessionStatus {
+  DRAFT
+  SCHEDULED
+  FULL
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TrainingRegistrationStatus {
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  ATTENDED
+  NO_SHOW
+}
+
+enum TrainingWaitlistStatus {
+  WAITING
+  OFFERED
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  REMOVED
+}
+
+enum TrainingAttendanceStatus {
+  PRESENT
+  ABSENT
+  EXCUSED
+}
+
+enum HealthResourceType {
+  ARTICLE
+  DOWNLOADABLE_RESOURCE
+}
+
+enum HealthResourceStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContentReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum HealthResourceMediaRole {
+  FEATURED_IMAGE
+  INLINE_IMAGE
+  DOWNLOADABLE_ATTACHMENT
+}
+
+enum AppointmentSource {
+  WEBSITE
+  ADMIN
+  PHONE
+  EMAIL
+  WHATSAPP
+  OTHER
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  UNDER_REVIEW
+  PROPOSAL_SENT
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  DECLINED
+  NO_SHOW
+  VOIDED
+}
+
+enum AppointmentCancellationReason {
+  PATIENT_REQUEST
+  PROFESSIONAL_UNAVAILABLE
+  LOCATION_UNAVAILABLE
+  ORGANISATION_CLOSURE
+  SCHEDULING_CONFLICT
+  DUPLICATE_REQUEST
+  SERVICE_UNAVAILABLE
+  OTHER
+}
+
+enum AppointmentContactType {
+  PATIENT
+  REPRESENTATIVE
+}
+
+enum AppointmentProposalStatus {
+  DRAFT
+  AWAITING_RESPONSE
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  WITHDRAWN
+  SUPERSEDED
+}
+
+enum AppointmentResponseMethod {
+  SECURE_LINK
+  PHONE
+  EMAIL
+  WHATSAPP
+  IN_PERSON
+  OTHER
+}
+
+enum AppointmentReservationStatus {
+  HELD
+  CONFIRMED
+  RELEASED
+  EXPIRED
+}
+
+enum AppointmentAssignmentType {
+  ADMIN
+  PROFESSIONAL
+}
+
+enum AppointmentContactChangeReason {
+  PATIENT_REQUEST
+  REPRESENTATIVE_CHANGE
+  CONTACT_DETAILS_CORRECTION
+  OTHER
+}
+
+enum AppointmentCommunicationChannel {
+  EMAIL
+  PHONE
+  WHATSAPP
+  SMS
+  IN_PERSON
+  OTHER
+}
+
+enum AppointmentCommunicationDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum NotificationType {
+  APPOINTMENT_PROPOSAL
+  APPOINTMENT_CONFIRMATION
+  APPOINTMENT_CANCELLATION
+  APPOINTMENT_REMINDER
+  APPOINTMENT_RESCHEDULED
+  TRAINING_REGISTRATION
+  TRAINING_WAITLIST_OFFER
+  TRAINING_REMINDER
+  GENERAL
+}
+
+enum NotificationAttemptStatus {
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  AWAITING_RESPONSE
+  RESOLVED
+  CLOSED
+  SPAM
+}
+
+enum FollowUpTaskStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 // ============================================================
 // BETTER AUTH MODELS
 // ============================================================
@@ -35,20 +330,48 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
-  
+
   role       String?
   banned     Boolean?  @default(false)
   banReason  String?
   banExpires DateTime?
-  
+
   // ZAHI administration relationships
   adminProfile             AdminProfile?
-  deactivatedAdminProfiles AdminProfile[]       @relation("AdminProfileDeactivatedBy")
-  sentAdminInvitations     AdminInvitation[]    @relation("AdminInvitationInviter")
-  acceptedAdminInvitations AdminInvitation[]    @relation("AdminInvitationAcceptedUser")
-  adminStatusChanges       AdminStatusHistory[] @relation("AdminStatusChangedBy")
-  auditLogs                AuditLog[]           @relation("AuditLogActor")
-  
+  deactivatedAdminProfiles AdminProfile[]           @relation("AdminProfileDeactivatedBy")
+  sentAdminInvitations     AdminInvitation[]        @relation("AdminInvitationInviter")
+  acceptedAdminInvitations AdminInvitation[]        @relation("AdminInvitationAcceptedUser")
+  adminStatusChanges       AdminStatusHistory[]     @relation("AdminStatusChangedBy")
+  auditLogs                AuditLog[]               @relation("AuditLogActor")
+  credentialVerifications  CredentialVerification[]
+
+  // Credential document relationships
+  credentialDocumentsUploaded ProfessionalCredentialDocument[] @relation("CredentialDocumentUploader")
+  credentialDocumentsReviewed ProfessionalCredentialDocument[] @relation("CredentialDocumentReviewer")
+  credentialDocumentReviews   CredentialDocumentReview[]       @relation("CredentialDocumentReviewHistory")
+
+  availabilityExceptionsCreated     AvailabilityException[]
+  trainingAttendanceRecords         TrainingAttendance[]
+  healthResourcesCreated            HealthResource[]               @relation("HealthResourceCreator")
+  healthResourcesReviewed           HealthResource[]               @relation("HealthResourceReviewer")
+  healthResourceVersionsCreated     HealthResourceVersion[]        @relation("HealthResourceVersionCreator")
+  contentReviewsGiven               ContentReviewHistory[]         @relation("ContentReviewHistoryReviewer")
+  mediaAssetsUploaded               MediaAsset[]                   @relation("MediaAssetUploader")
+  appointmentsOwned                 Appointment[]                  @relation("AppointmentOwner")
+  appointmentsCreated               Appointment[]                  @relation("AppointmentCreator")
+  appointmentProposalsCreated       AppointmentProposal[]          @relation("AppointmentProposalCreator")
+  appointmentStatusChanges          AppointmentStatusHistory[]     @relation("AppointmentStatusChangedBy")
+  previousAdminAssignments          AppointmentAssignmentHistory[] @relation("AppointmentPreviousAdmin")
+  newAdminAssignments               AppointmentAssignmentHistory[] @relation("AppointmentNewAdmin")
+  assignmentChangesMade             AppointmentAssignmentHistory[] @relation("AppointmentAssignmentChangedBy")
+  appointmentContactChanges         AppointmentContactHistory[]    @relation("AppointmentContactChangedBy")
+  appointmentCommunicationsRecorded AppointmentCommunication[]     @relation("AppointmentCommunicationRecorder")
+  assignedEnquiries                 Enquiry[]                      @relation("EnquiryAssignee")
+  followUpTasksAssigned             FollowUpTask[]                 @relation("FollowUpTaskAssignee")
+  followUpTasksCreated              FollowUpTask[]                 @relation("FollowUpTaskCreator")
+  followUpTasksCompleted            FollowUpTask[]                 @relation("FollowUpTaskCompleter")
+  approvedHealthcareServices        HealthcareService[]            @relation("HealthcareServiceEligibilityApprover")
+
   @@unique([email])
   @@map("user")
 }
@@ -64,7 +387,7 @@ model Session {
   userId         String
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   impersonatedBy String?
-  
+
   @@unique([token])
   @@index([userId])
   @@map("session")
@@ -85,7 +408,7 @@ model Account {
   password              String?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
-  
+
   @@index([userId])
   @@map("account")
 }
@@ -97,7 +420,7 @@ model Verification {
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
-  
+
   @@index([identifier])
   @@map("verification")
 }
@@ -118,11 +441,11 @@ model AdminProfile {
   deactivationReason String?
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
-  
-  user          User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  deactivatedBy User?               @relation("AdminProfileDeactivatedBy", fields: [deactivatedById], references: [id], onDelete: SetNull)
+
+  deactivatedBy User?                @relation("AdminProfileDeactivatedBy", fields: [deactivatedById], references: [id], onDelete: SetNull)
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
   statusHistory AdminStatusHistory[]
-  
+
   @@index([status])
   @@index([deactivatedById])
   @@map("admin_profiles")
@@ -133,20 +456,20 @@ model AdminProfile {
 // ============================================================
 
 model AdminInvitation {
-  id            String    @id @default(cuid())
-  email         String
-  role          String
-  tokenHash     String    @unique
-  invitedById   String
+  id             String    @id @default(cuid())
+  email          String
+  role           String
+  tokenHash      String    @unique
+  invitedById    String
   acceptedUserId String?
-  expiresAt     DateTime
-  acceptedAt    DateTime?
-  revokedAt     DateTime?
-  createdAt     DateTime  @default(now())
-  
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
   invitedBy    User  @relation("AdminInvitationInviter", fields: [invitedById], references: [id], onDelete: Restrict)
   acceptedUser User? @relation("AdminInvitationAcceptedUser", fields: [acceptedUserId], references: [id], onDelete: SetNull)
-  
+
   @@index([email])
   @@index([invitedById])
   @@index([acceptedUserId])
@@ -159,18 +482,18 @@ model AdminInvitation {
 // ============================================================
 
 model AdminStatusHistory {
-  id             String      @id @default(cuid())
+  id             String       @id @default(cuid())
   adminProfileId String
   previousStatus AdminStatus?
   newStatus      AdminStatus
   changedById    String?
-  actorType      ActorType   @default(USER)
+  actorType      ActorType    @default(USER)
   reason         String
-  createdAt      DateTime    @default(now())
-  
+  createdAt      DateTime     @default(now())
+
   adminProfile AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Restrict)
   changedBy    User?        @relation("AdminStatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
-  
+
   @@index([adminProfileId, createdAt])
   @@index([changedById])
   @@map("admin_status_history")
@@ -193,11 +516,974 @@ model AuditLog {
   ipAddress      String?
   userAgent      String?
   createdAt      DateTime  @default(now())
-  
+
   actorUser User? @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
-  
+
   @@index([actorUserId, createdAt])
   @@index([entityType, entityId])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// ============================================================
+// HEALTHCARE PROFESSIONALS
+// ============================================================
+
+model HealthcareProfessional {
+  id                String                        @id @default(cuid())
+  firstName         String
+  lastName          String
+  email             String?
+  phone             String?
+  jobTitle          String
+  specialty         String?
+  bio               String?
+  image             String?
+  showOnWebsite     Boolean                       @default(false)
+  profileStatus     ProfessionalProfileStatus     @default(PENDING)
+  operationalStatus ProfessionalOperationalStatus @default(INACTIVE)
+  createdAt         DateTime                      @default(now())
+  updatedAt         DateTime                      @updatedAt
+
+  credentials                     ProfessionalCredential[]
+  services                        ProfessionalService[]
+  locations                       ProfessionalLocation[]
+  availability                    ProfessionalAvailability[]
+  availabilityExceptions          AvailabilityException[]
+  appointments                    Appointment[]
+  appointmentProposals            AppointmentProposal[]
+  appointmentReservations         AppointmentReservation[]
+  previousProfessionalAssignments AppointmentAssignmentHistory[] @relation("AppointmentPreviousProfessional")
+  newProfessionalAssignments      AppointmentAssignmentHistory[] @relation("AppointmentNewProfessional")
+
+  @@index([profileStatus])
+  @@index([operationalStatus])
+  @@index([showOnWebsite])
+  @@map("healthcare_professionals")
+}
+
+// ============================================================
+// PROFESSIONAL CREDENTIALS
+// ============================================================
+
+model ProfessionalCredential {
+  id                 String                       @id @default(cuid())
+  professionalId     String
+  credentialName     String
+  credentialType     CredentialType
+  issuingBody        String
+  registrationNumber String?
+  issueDate          DateTime?                    @db.Date
+  expiryDate         DateTime?                    @db.Date
+  verificationStatus CredentialVerificationStatus @default(PENDING)
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+
+  professional  HealthcareProfessional           @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  verifications CredentialVerification[]
+  documents     ProfessionalCredentialDocument[]
+
+  @@index([professionalId])
+  @@index([verificationStatus])
+  @@index([credentialType])
+  @@index([expiryDate])
+  @@map("professional_credentials")
+}
+
+// ============================================================
+// CREDENTIAL VERIFICATION HISTORY
+// ============================================================
+
+model CredentialVerification {
+  id                    String                       @id @default(cuid())
+  credentialId          String
+  reviewedById          String
+  status                CredentialVerificationStatus
+  verificationMethod    CredentialVerificationMethod
+  verificationReference String?
+  notes                 String?
+  createdAt             DateTime                     @default(now())
+
+  credential ProfessionalCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
+  reviewedBy User                   @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([credentialId, createdAt])
+  @@index([reviewedById])
+  @@map("credential_verifications")
+}
+
+// ============================================================
+// PROFESSIONAL CREDENTIAL DOCUMENTS
+// ============================================================
+
+model ProfessionalCredentialDocument {
+  id           String                         @id @default(cuid())
+  credentialId String
+  fileName     String
+  storageKey   String                         @unique
+  mimeType     String
+  fileSize     Int
+  reviewStatus CredentialDocumentReviewStatus @default(PENDING_REVIEW)
+  uploadedById String
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNotes  String?
+  createdAt    DateTime                       @default(now())
+  updatedAt    DateTime                       @updatedAt
+
+  credential ProfessionalCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
+  uploadedBy User                   @relation("CredentialDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  reviewedBy User?                  @relation("CredentialDocumentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  reviews CredentialDocumentReview[]
+
+  @@index([credentialId])
+  @@index([reviewStatus])
+  @@index([uploadedById])
+  @@index([reviewedById])
+  @@map("professional_credential_documents")
+}
+
+// ============================================================
+// CREDENTIAL DOCUMENT REVIEW HISTORY
+// ============================================================
+
+model CredentialDocumentReview {
+  id           String                         @id @default(cuid())
+  documentId   String
+  reviewedById String
+  status       CredentialDocumentReviewStatus
+  notes        String?
+  createdAt    DateTime                       @default(now())
+
+  document ProfessionalCredentialDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  reviewer User                           @relation("CredentialDocumentReviewHistory", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([documentId, createdAt])
+  @@index([reviewedById])
+  @@map("credential_document_reviews")
+}
+
+// ============================================================
+// HEALTHCARE SERVICE CATEGORIES
+// ============================================================
+
+model HealthcareServiceCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  image       String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  services HealthcareService[]
+
+  @@index([isActive, sortOrder])
+  @@map("healthcare_service_categories")
+}
+
+model HealthcareService {
+  id                         String                   @id @default(cuid())
+  categoryId                 String
+  name                       String
+  slug                       String                   @unique
+  shortDescription           String?
+  description                String?
+  defaultDurationMinutes     Int
+  bufferMinutes              Int                      @default(0)
+  preAppointmentInstructions String?
+  pricingType                ServicePricingType       @default(NO_PRICE_DISPLAY)
+  priceAmount                Decimal?                 @db.Decimal(10, 2)
+  currency                   String                   @default("NGN")
+  eligibilityStatus          ServiceEligibilityStatus @default(PENDING_REVIEW)
+  eligibilityApprovedById    String?
+  eligibilityApprovedAt      DateTime?
+  isActive                   Boolean                  @default(false)
+  acceptsAppointments        Boolean                  @default(false)
+  sortOrder                  Int                      @default(0)
+  createdAt                  DateTime                 @default(now())
+  updatedAt                  DateTime                 @updatedAt
+
+  category                    HealthcareServiceCategory           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  appointmentModes            ServiceAppointmentMode[]
+  professionals               ProfessionalService[]
+  credentialRequirementGroups ServiceCredentialRequirementGroup[]
+  appointments                Appointment[]
+  eligibilityApprovedBy       User?                               @relation("HealthcareServiceEligibilityApprover", fields: [eligibilityApprovedById], references: [id], onDelete: Restrict)
+
+  @@index([categoryId, isActive, sortOrder])
+  @@index([isActive, acceptsAppointments])
+  @@index([eligibilityStatus])
+  @@map("healthcare_services")
+}
+
+model ServiceAppointmentMode {
+  id        String          @id @default(cuid())
+  serviceId String
+  mode      AppointmentMode
+  createdAt DateTime        @default(now())
+
+  service HealthcareService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, mode])
+  @@map("service_appointment_modes")
+}
+
+// ============================================================
+// PROFESSIONAL SERVICE ASSIGNMENTS
+// ============================================================
+
+model ProfessionalService {
+  id             String   @id @default(cuid())
+  professionalId String
+  serviceId      String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  professional HealthcareProfessional    @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  service      HealthcareService         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  modes        ProfessionalServiceMode[]
+
+  @@unique([professionalId, serviceId])
+  @@index([serviceId, isActive])
+  @@map("professional_services")
+}
+
+model ProfessionalServiceMode {
+  id                    String          @id @default(cuid())
+  professionalServiceId String
+  mode                  AppointmentMode
+  createdAt             DateTime        @default(now())
+
+  professionalService ProfessionalService @relation(fields: [professionalServiceId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalServiceId, mode])
+  @@map("professional_service_modes")
+}
+
+model ServiceCredentialRequirementGroup {
+  id          String                     @id @default(cuid())
+  serviceId   String
+  name        String
+  description String?
+  matchMode   ServiceCredentialMatchMode
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+
+  service      HealthcareService              @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  requirements ServiceCredentialRequirement[]
+
+  @@index([serviceId])
+  @@map("service_credential_requirement_groups")
+}
+
+model ServiceCredentialRequirement {
+  id             String         @id @default(cuid())
+  groupId        String
+  credentialType CredentialType
+  credentialName String?
+  issuingBody    String?
+  createdAt      DateTime       @default(now())
+
+  group ServiceCredentialRequirementGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@map("service_credential_requirements")
+}
+
+model HealthcareLocation {
+  id                     String                  @id @default(cuid())
+  name                   String
+  slug                   String                  @unique
+  description            String?
+  type                   HealthcareLocationType  @default(OTHER)
+  addressLine1           String
+  addressLine2           String?
+  city                   String
+  state                  String
+  country                String
+  postalCode             String?
+  latitude               Decimal?                @db.Decimal(10, 7)
+  longitude              Decimal?                @db.Decimal(10, 7)
+  phone                  String?
+  email                  String?
+  isActive               Boolean                 @default(false)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  professionals          ProfessionalLocation[]
+  availabilityExceptions AvailabilityException[]
+  trainingSessions       TrainingSession[]
+  appointments           Appointment[]
+  appointmentProposals   AppointmentProposal[]
+
+  @@index([isActive])
+  @@index([city, state])
+  @@map("healthcare_locations")
+}
+
+model ProfessionalLocation {
+  id             String   @id @default(cuid())
+  professionalId String
+  locationId     String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  professional HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  location     HealthcareLocation     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  availability ProfessionalAvailability[]
+
+  @@unique([professionalId, locationId])
+  @@index([locationId, isActive])
+  @@map("professional_locations")
+}
+
+model ProfessionalAvailability {
+  id                     String          @id @default(cuid())
+  professionalId         String
+  professionalLocationId String?
+  mode                   AppointmentMode
+  dayOfWeek              DayOfWeek
+  startTime              DateTime        @db.Time(0)
+  endTime                DateTime        @db.Time(0)
+  effectiveFrom          DateTime?       @db.Date
+  effectiveUntil         DateTime?       @db.Date
+  isActive               Boolean         @default(true)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  professional         HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  professionalLocation ProfessionalLocation?  @relation(fields: [professionalLocationId], references: [id], onDelete: Restrict)
+
+  @@index([professionalId, dayOfWeek, mode, isActive])
+  @@index([professionalLocationId])
+  @@map("professional_availabilities")
+}
+
+model AvailabilityException {
+  id             String                    @id @default(cuid())
+  professionalId String?
+  locationId     String?
+  type           AvailabilityExceptionType
+  startAt        DateTime
+  endAt          DateTime
+  isAllDay       Boolean                   @default(false)
+  notes          String?
+  createdById    String
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  professional HealthcareProfessional? @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  location     HealthcareLocation?     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  createdBy    User                    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([professionalId, startAt, endAt])
+  @@index([locationId, startAt, endAt])
+  @@index([createdById])
+  @@map("availability_exceptions")
+}
+
+model TrainingProgramme {
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  description      String?
+  shortDescription String?
+  image            String?
+  isActive         Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sessions TrainingSession[]
+
+  @@index([isActive])
+  @@map("training_programmes")
+}
+
+model TrainingSession {
+  id                   String                @id @default(cuid())
+  programmeId          String
+  title                String
+  description          String?
+  startAt              DateTime
+  endAt                DateTime
+  locationId           String?
+  capacity             Int
+  registrationDeadline DateTime?
+  status               TrainingSessionStatus @default(DRAFT)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  programme TrainingProgramme   @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  location  HealthcareLocation? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  registrations TrainingRegistration[]
+
+  @@index([programmeId, status])
+  @@index([locationId])
+  @@index([startAt, endAt])
+  @@map("training_sessions")
+}
+
+model TrainingRegistration {
+  id           String                     @id @default(cuid())
+  reference    String                     @unique @default(cuid())
+  sessionId    String
+  fullName     String
+  email        String
+  phone        String
+  organisation String?
+  status       TrainingRegistrationStatus @default(CONFIRMED)
+  registeredAt DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  waitlistEntry TrainingWaitlistEntry?
+  attendance    TrainingAttendance?
+  notifications NotificationOutbox[]
+  followUpTasks FollowUpTask[]
+
+  @@index([sessionId, status])
+  @@index([email])
+  @@index([phone])
+  @@map("training_registrations")
+}
+
+model TrainingWaitlistEntry {
+  id             String                 @id @default(cuid())
+  registrationId String                 @unique
+  position       Int
+  status         TrainingWaitlistStatus @default(WAITING)
+  offeredAt      DateTime?
+  offerExpiresAt DateTime?
+  respondedAt    DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  registration TrainingRegistration @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+
+  @@index([status, position])
+  @@index([offerExpiresAt])
+  @@map("training_waitlist_entries")
+}
+
+model TrainingAttendance {
+  id             String                   @id @default(cuid())
+  registrationId String                   @unique
+  status         TrainingAttendanceStatus
+  markedById     String
+  markedAt       DateTime                 @default(now())
+  notes          String?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  registration TrainingRegistration @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  markedBy     User                 @relation(fields: [markedById], references: [id], onDelete: Restrict)
+
+  @@index([markedById])
+  @@map("training_attendance")
+}
+
+model HealthResourceCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  resources HealthResource[]
+
+  @@index([isActive, sortOrder])
+  @@map("health_resource_categories")
+}
+
+model HealthResource {
+  id           String               @id @default(cuid())
+  categoryId   String
+  resourceType HealthResourceType
+  title        String
+  slug         String               @unique
+  excerpt      String?
+  content      String
+  status       HealthResourceStatus @default(DRAFT)
+  createdById  String
+  reviewedById String?
+  publishedAt  DateTime?
+  scheduledAt  DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  category   HealthResourceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy  User                   @relation("HealthResourceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy User?                  @relation("HealthResourceReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  versions    HealthResourceVersion[]
+  mediaAssets HealthResourceMedia[]
+
+  @@index([categoryId, status])
+  @@index([status, publishedAt])
+  @@index([createdById])
+  @@index([reviewedById])
+  @@map("health_resources")
+}
+
+model HealthResourceVersion {
+  id            String   @id @default(cuid())
+  resourceId    String
+  versionNumber Int
+  title         String
+  excerpt       String?
+  content       String
+  createdById   String
+  createdAt     DateTime @default(now())
+
+  resource  HealthResource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  createdBy User           @relation("HealthResourceVersionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  reviews ContentReviewHistory[]
+
+  @@unique([resourceId, versionNumber])
+  @@index([createdById])
+  @@map("health_resource_versions")
+}
+
+model ContentReviewHistory {
+  id         String                @id @default(cuid())
+  versionId  String
+  reviewerId String
+  decision   ContentReviewDecision
+  comments   String?
+  createdAt  DateTime              @default(now())
+
+  version  HealthResourceVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  reviewer User                  @relation("ContentReviewHistoryReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([versionId, createdAt])
+  @@index([reviewerId])
+  @@map("content_review_history")
+}
+
+model MediaAsset {
+  id           String          @id @default(cuid())
+  fileName     String
+  storageKey   String          @unique
+  mimeType     String
+  fileSize     Int
+  altText      String?
+  visibility   MediaVisibility @default(PRIVATE)
+  uploadedById String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  uploadedBy User @relation("MediaAssetUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  healthResources HealthResourceMedia[]
+
+  @@index([visibility])
+  @@index([uploadedById])
+  @@map("media_assets")
+}
+
+model HealthResourceMedia {
+  id         String                  @id @default(cuid())
+  resourceId String
+  mediaId    String
+  role       HealthResourceMediaRole
+  sortOrder  Int                     @default(0)
+  createdAt  DateTime                @default(now())
+
+  resource HealthResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  media    MediaAsset     @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([resourceId, mediaId, role])
+  @@index([resourceId, role, sortOrder])
+  @@index([mediaId])
+  @@map("health_resource_media")
+}
+
+model Appointment {
+  id        String            @id @default(cuid())
+  reference String            @unique @default(cuid())
+  source    AppointmentSource
+  status    AppointmentStatus @default(REQUESTED)
+
+  // Patient information
+  patientName  String
+  patientEmail String?
+  patientPhone String
+
+  // Designated contact information
+  contactType  AppointmentContactType @default(PATIENT)
+  contactName  String
+  contactEmail String?
+  contactPhone String
+
+  // Requested service and appointment details
+  serviceId        String
+  professionalId   String?
+  locationId       String?
+  mode             AppointmentMode?
+  preferredStartAt DateTime?
+  preferredEndAt   DateTime?
+
+  // Service details snapshot
+  serviceNameSnapshot            String?
+  serviceDurationMinutesSnapshot Int?
+  servicePriceAmountSnapshot     Decimal?            @db.Decimal(10, 2)
+  serviceCurrencySnapshot        String?
+  serviceInstructionsSnapshot    String?
+  servicePricingTypeSnapshot     ServicePricingType?
+
+  // Professional and location snapshots
+  professionalNameSnapshot String?
+  locationNameSnapshot     String?
+  locationAddressSnapshot  String?
+  appointmentModeSnapshot  AppointmentMode?
+
+  // Administrative ownership
+  ownerAdminId String?
+  createdById  String?
+
+  // Privacy acknowledgement
+  privacyAcknowledged   Boolean   @default(false)
+  privacyAcknowledgedAt DateTime?
+
+  requestNotes       String?
+  cancellationReason AppointmentCancellationReason?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  service      HealthcareService       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  professional HealthcareProfessional? @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  location     HealthcareLocation?     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  ownerAdmin User? @relation("AppointmentOwner", fields: [ownerAdminId], references: [id], onDelete: Restrict)
+  createdBy  User? @relation("AppointmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  proposals AppointmentProposal[]
+
+  reservations      AppointmentReservation[]
+  statusHistory     AppointmentStatusHistory[]
+  assignmentHistory AppointmentAssignmentHistory[]
+  contactHistory    AppointmentContactHistory[]
+  communications    AppointmentCommunication[]
+  notifications     NotificationOutbox[]
+  followUpTasks     FollowUpTask[]
+
+  @@index([status, createdAt])
+  @@index([ownerAdminId, status])
+  @@index([serviceId])
+  @@index([professionalId])
+  @@index([locationId])
+  @@index([preferredStartAt])
+  @@index([source])
+  @@map("appointments")
+}
+
+model AppointmentProposal {
+  id              String          @id @default(cuid())
+  appointmentId   String
+  professionalId  String
+  locationId      String?
+  mode            AppointmentMode
+  startAt         DateTime
+  endAt           DateTime
+  durationMinutes Int
+  bufferMinutes   Int             @default(0)
+
+  // Service details snapshot
+  serviceNameSnapshot         String
+  servicePricingTypeSnapshot  ServicePricingType
+  servicePriceAmountSnapshot  Decimal?           @db.Decimal(10, 2)
+  serviceCurrencySnapshot     String
+  serviceInstructionsSnapshot String?
+
+  // Professional and location snapshots
+  professionalNameSnapshot String
+  locationNameSnapshot     String?
+  locationAddressSnapshot  String?
+
+  status           AppointmentProposalStatus  @default(DRAFT)
+  expiresAt        DateTime?
+  createdById      String
+  sentAt           DateTime?
+  respondedAt      DateTime?
+  responseMethod   AppointmentResponseMethod?
+  withdrawalReason String?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+
+  appointment  Appointment            @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  professional HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  location     HealthcareLocation?    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  createdBy    User                   @relation("AppointmentProposalCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  responseTokens AppointmentResponseToken[]
+  reservations   AppointmentReservation[]
+
+  @@index([appointmentId, status])
+  @@index([professionalId, startAt, endAt])
+  @@index([expiresAt])
+  @@index([createdById])
+  @@map("appointment_proposals")
+}
+
+model AppointmentResponseToken {
+  id         String    @id @default(cuid())
+  proposalId String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  proposal AppointmentProposal @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+
+  @@index([proposalId])
+  @@index([expiresAt])
+  @@map("appointment_response_tokens")
+}
+
+model AppointmentReservation {
+  id              String                       @id @default(cuid())
+  appointmentId   String
+  proposalId      String?
+  professionalId  String
+  startAt         DateTime
+  endAt           DateTime
+  reservedStartAt DateTime
+  reservedEndAt   DateTime
+  status          AppointmentReservationStatus @default(HELD)
+  expiresAt       DateTime?
+  createdAt       DateTime                     @default(now())
+  updatedAt       DateTime                     @updatedAt
+
+  appointment  Appointment            @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  proposal     AppointmentProposal?   @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  professional HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+
+  @@index([professionalId, reservedStartAt, reservedEndAt, status])
+  @@index([appointmentId, status])
+  @@index([proposalId])
+  @@index([expiresAt])
+  @@map("appointment_reservations")
+}
+
+model AppointmentStatusHistory {
+  id             String             @id @default(cuid())
+  appointmentId  String
+  previousStatus AppointmentStatus?
+  newStatus      AppointmentStatus
+  changedById    String?
+  actorType      ActorType          @default(USER)
+  reason         String?
+  createdAt      DateTime           @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  changedBy   User?       @relation("AppointmentStatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([appointmentId, createdAt])
+  @@index([changedById])
+  @@map("appointment_status_history")
+}
+
+model AppointmentAssignmentHistory {
+  id             String                    @id @default(cuid())
+  appointmentId  String
+  assignmentType AppointmentAssignmentType
+
+  previousAdminId String?
+  newAdminId      String?
+
+  previousProfessionalId String?
+  newProfessionalId      String?
+
+  changedById String?
+  actorType   ActorType @default(USER)
+  reason      String?
+  createdAt   DateTime  @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  previousAdmin User? @relation("AppointmentPreviousAdmin", fields: [previousAdminId], references: [id], onDelete: SetNull)
+  newAdmin      User? @relation("AppointmentNewAdmin", fields: [newAdminId], references: [id], onDelete: SetNull)
+
+  previousProfessional HealthcareProfessional? @relation("AppointmentPreviousProfessional", fields: [previousProfessionalId], references: [id], onDelete: SetNull)
+  newProfessional      HealthcareProfessional? @relation("AppointmentNewProfessional", fields: [newProfessionalId], references: [id], onDelete: SetNull)
+
+  changedBy User? @relation("AppointmentAssignmentChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([appointmentId, createdAt])
+  @@index([assignmentType, createdAt])
+  @@index([previousAdminId])
+  @@index([newAdminId])
+  @@index([previousProfessionalId])
+  @@index([newProfessionalId])
+  @@index([changedById])
+  @@map("appointment_assignment_history")
+}
+
+model AppointmentContactHistory {
+  id            String                         @id @default(cuid())
+  appointmentId String
+  previousType  AppointmentContactType?
+  newType       AppointmentContactType
+  previousName  String?
+  newName       String
+  previousEmail String?
+  newEmail      String?
+  previousPhone String?
+  newPhone      String
+  reason        AppointmentContactChangeReason
+  changedById   String?
+  createdAt     DateTime                       @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  changedBy   User?       @relation("AppointmentContactChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([appointmentId, createdAt])
+  @@index([changedById])
+  @@map("appointment_contact_history")
+}
+
+model AppointmentCommunication {
+  id            String                            @id @default(cuid())
+  appointmentId String
+  channel       AppointmentCommunicationChannel
+  direction     AppointmentCommunicationDirection
+  contactName   String
+  contactEmail  String?
+  contactPhone  String?
+  summary       String
+  outcome       String?
+  recordedById  String?
+  createdAt     DateTime                          @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  recordedBy  User?       @relation("AppointmentCommunicationRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([appointmentId, createdAt])
+  @@index([channel, direction])
+  @@index([recordedById])
+  @@map("appointment_communications")
+}
+
+model NotificationOutbox {
+  id                     String              @id @default(cuid())
+  type                   NotificationType
+  channel                NotificationChannel
+  status                 NotificationStatus  @default(PENDING)
+  appointmentId          String?
+  trainingRegistrationId String?
+  recipientName          String?
+  recipientEmail         String?
+  recipientPhone         String?
+  templateKey            String
+  payload                Json?
+  idempotencyKey         String              @unique
+  scheduledAt            DateTime
+  processedAt            DateTime?
+  sentAt                 DateTime?
+  cancelledAt            DateTime?
+  lastError              String?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  appointment          Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  trainingRegistration TrainingRegistration? @relation(fields: [trainingRegistrationId], references: [id], onDelete: Restrict)
+
+  attempts NotificationAttempt[]
+
+  @@index([status, scheduledAt])
+  @@index([appointmentId])
+  @@index([trainingRegistrationId])
+  @@map("notification_outbox")
+}
+
+model NotificationAttempt {
+  id                String                    @id @default(cuid())
+  outboxId          String
+  attemptNumber     Int
+  status            NotificationAttemptStatus
+  attemptedAt       DateTime                  @default(now())
+  completedAt       DateTime?
+  providerMessageId String?
+  errorMessage      String?
+  createdAt         DateTime                  @default(now())
+
+  outbox NotificationOutbox @relation(fields: [outboxId], references: [id], onDelete: Restrict)
+
+  @@unique([outboxId, attemptNumber])
+  @@index([outboxId, attemptedAt])
+  @@index([status, attemptedAt])
+  @@map("notification_attempts")
+}
+
+model Enquiry {
+  id           String            @id @default(cuid())
+  reference    String            @unique @default(cuid())
+  fullName     String
+  email        String
+  phone        String?
+  subject      String
+  message      String
+  source       AppointmentSource @default(WEBSITE)
+  status       EnquiryStatus     @default(NEW)
+  assignedToId String?
+  resolvedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  assignedTo User? @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  followUpTasks FollowUpTask[]
+
+  @@index([status, createdAt])
+  @@index([assignedToId, status])
+  @@index([email])
+  @@map("enquiries")
+}
+
+model FollowUpTask {
+  id                     String             @id @default(cuid())
+  title                  String
+  description            String?
+  status                 FollowUpTaskStatus @default(OPEN)
+  priority               TaskPriority       @default(NORMAL)
+  appointmentId          String?
+  enquiryId              String?
+  trainingRegistrationId String?
+  dueAt                  DateTime?
+  assignedToId           String?
+  createdById            String
+  completedAt            DateTime?
+  completedById          String?
+  completionNotes        String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  appointment          Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  enquiry              Enquiry?              @relation(fields: [enquiryId], references: [id], onDelete: Restrict)
+  trainingRegistration TrainingRegistration? @relation(fields: [trainingRegistrationId], references: [id], onDelete: Restrict)
+  assignedTo           User?                 @relation("FollowUpTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy            User                  @relation("FollowUpTaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  completedBy          User?                 @relation("FollowUpTaskCompleter", fields: [completedById], references: [id], onDelete: SetNull)
+
+  @@index([status, dueAt])
+  @@index([assignedToId, status])
+  @@index([appointmentId])
+  @@index([enquiryId])
+  @@index([trainingRegistrationId])
+  @@index([createdById])
+  @@map("follow_up_tasks")
 }
