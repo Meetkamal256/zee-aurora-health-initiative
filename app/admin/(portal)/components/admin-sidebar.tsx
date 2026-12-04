@@ -13,6 +13,7 @@ import {
   FiUsers,
   FiSettings,
   FiX,
+  FiUserCheck,
 } from "react-icons/fi";
 
 import { useAdminSidebar } from "./admin-sidebar-provider";
@@ -33,6 +34,12 @@ const navigationItems = [
     href: "/admin/appointments",
     icon: FiCalendar,
     roles: ["superadmin", "admin", "appointmentManager"],
+  },
+  {
+    label: "Healthcare Professionals",
+    href: "/admin/healthcare-professionals",
+    icon: FiUserCheck,
+    roles: ["superadmin", "admin"],
   },
   {
     label: "Services",

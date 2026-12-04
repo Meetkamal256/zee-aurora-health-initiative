@@ -16,7 +16,7 @@ async function ProtectedAdminContent({ children }: AdminPortalLayoutProps) {
     <AdminSidebarProvider>
       <div className="flex min-h-screen">
         <AdminSidebar role={session.user.role ?? "user"} />
-
+        
         <div className="min-w-0 flex-1">{children}</div>
       </div>
     </AdminSidebarProvider>

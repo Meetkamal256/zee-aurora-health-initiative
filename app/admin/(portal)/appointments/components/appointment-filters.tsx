@@ -30,7 +30,7 @@ export default function AppointmentFilters({
   onClear,
 }: AppointmentFiltersProps) {
   const hasFilters = search !== "" || service !== "" || date !== "";
-
+  
   return (
     <section className="rounded-xl border border-border bg-brand-white p-5 shadow-sm">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
@@ -41,7 +41,7 @@ export default function AppointmentFilters({
           >
             Search appointments
           </label>
-
+          
           <div className="relative">
             <FiSearch
               className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-grey"
