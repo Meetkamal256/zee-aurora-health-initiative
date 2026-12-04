@@ -1,0 +1,96 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+
+import { hasAdminPermission } from "@/lib/auth/session";
+import { r2 } from "@/lib/storage/r2";
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+const ALLOWED_IMAGE_TYPES = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+} as const;
+
+export async function POST(request: Request) {
+  const canUpload = await hasAdminPermission({
+    professionals: ["create"],
+    media: ["upload"],
+  });
+
+  if (!canUpload) {
+    return NextResponse.json(
+      { error: "You are not authorised to upload professional images." },
+      { status: 403 },
+    );
+  }
+
+  const formData = await request.formData();
+  const file = formData.get("file");
+
+  if (!(file instanceof File)) {
+    return NextResponse.json(
+      { error: "Please provide an image file." },
+      { status: 400 },
+    );
+  }
+
+  if (!Object.hasOwn(ALLOWED_IMAGE_TYPES, file.type)) {
+    return NextResponse.json(
+      { error: "Only JPEG, PNG and WebP images are allowed." },
+      { status: 400 },
+    );
+  }
+
+  if (file.size === 0 || file.size > MAX_FILE_SIZE) {
+    return NextResponse.json(
+      { error: "Image must be greater than 0 bytes and no larger than 5 MB." },
+      { status: 400 },
+    );
+  }
+
+  const bucket = process.env.R2_BUCKET_NAME;
+  const publicUrl = process.env.R2_PUBLIC_URL;
+
+  if (!bucket || !publicUrl) {
+    console.error("R2 bucket or public URL configuration is missing.");
+
+    return NextResponse.json(
+      { error: "Image storage is not configured." },
+      { status: 500 },
+    );
+  }
+
+  const extension =
+    ALLOWED_IMAGE_TYPES[file.type as keyof typeof ALLOWED_IMAGE_TYPES];
+
+  const key = `healthcare-professionals/${randomUUID()}.${extension}`;
+
+  try {
+    await r2.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: Buffer.from(await file.arrayBuffer()),
+        ContentType: file.type,
+        CacheControl: "public, max-age=31536000, immutable",
+      }),
+    );
+
+    const url = `${publicUrl.replace(/\/$/, "")}/${key}`;
+
+    return NextResponse.json({
+      message: "Image uploaded successfully.",
+      key,
+      url,
+    });
+  } catch (error) {
+    console.error("R2 image upload failed:", error);
+
+    return NextResponse.json(
+      { error: "Unable to upload image. Please try again." },
+      { status: 500 },
+    );
+  }
+}
