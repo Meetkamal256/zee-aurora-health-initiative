@@ -13,27 +13,27 @@ export default function ProfessionalForm() {
   const [phone, setPhone] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [bio, setBio] = useState("");
-
+  
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState("");
-
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formMessage, setFormMessage] = useState("");
   const [messageType, setMessageType] = useState<MessageType>("success");
-
+  
   const imageInputRef = useRef<HTMLInputElement>(null);
-
+  
   function clearImage() {
     setSelectedImage(null);
     setImagePreview(null);
     setImageError("");
-
+    
     if (imageInputRef.current) {
       imageInputRef.current.value = "";
     }
   }
-
+  
   function resetForm() {
     setFirstName("");
     setLastName("");
@@ -42,17 +42,17 @@ export default function ProfessionalForm() {
     setPhone("");
     setSpecialty("");
     setBio("");
-
+    
     clearImage();
   }
-
+  
   function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-
+    
     if (!file) return;
-
+    
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
+    
     if (!allowedTypes.includes(file.type)) {
       setImageError("Only JPEG, PNG and WebP images are allowed.");
       setSelectedImage(null);
@@ -60,7 +60,7 @@ export default function ProfessionalForm() {
       event.target.value = "";
       return;
     }
-
+    
     if (file.size === 0 || file.size > 5 * 1024 * 1024) {
       setImageError(
         "Image must be greater than 0 bytes and no larger than 5 MB.",
@@ -70,34 +70,48 @@ export default function ProfessionalForm() {
       event.target.value = "";
       return;
     }
-
+    
     setImageError("");
     setSelectedImage(file);
     setImagePreview(URL.createObjectURL(file));
   }
-
+  
   useEffect(() => {
     if (!imagePreview) return;
-
+    
     return () => {
       URL.revokeObjectURL(imagePreview);
     };
   }, [imagePreview]);
-
+  
+  // Automatically dismiss success messages after five seconds.
+  // Error messages remain visible until the next submission attempt.
+  useEffect(() => {
+    if (!formMessage || messageType !== "success") return;
+    
+    const timeoutId = window.setTimeout(() => {
+      setFormMessage("");
+    }, 5000);
+    
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [formMessage, messageType]);
+  
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
+    
     setIsSubmitting(true);
     setFormMessage("");
-
+    
     try {
       let imageKey: string | null = null;
-
+      
       // Upload the selected image to Cloudflare R2.
       if (selectedImage) {
         const formData = new FormData();
         formData.append("file", selectedImage);
-
+        
         const uploadResponse = await fetch(
           "/api/admin/healthcare-professionals/image",
           {
@@ -105,16 +119,16 @@ export default function ProfessionalForm() {
             body: formData,
           },
         );
-
+        
         const uploadResult = await uploadResponse.json();
-
+        
         if (!uploadResponse.ok) {
           throw new Error(uploadResult.error || "Image upload failed.");
         }
-
+        
         imageKey = uploadResult.key;
       }
-
+      
       // Save the professional's information in the database.
       const result = await createProfessional({
         firstName,
@@ -126,7 +140,7 @@ export default function ProfessionalForm() {
         bio,
         imageKey,
       });
-
+      
       if (!result.success) {
         throw new Error(result.message);
       }
