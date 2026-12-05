@@ -126,7 +126,6 @@ export const appointmentManager = ac.newRole({
   availability: statement.availability,
   
   professionals: ["read"],
-  credentials: ["read"],
   locations: ["read"],
   services: ["read"],
   
@@ -138,7 +137,7 @@ export const appointmentManager = ac.newRole({
     "manageAttendance",
     "manageWaitlist",
   ],
-
+  
   tasks: ["read", "create", "update", "complete"],
 });
 
