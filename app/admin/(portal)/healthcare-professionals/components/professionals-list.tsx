@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import ProfessionalStatusTabs from "./professional-status-tabs";
@@ -87,6 +88,16 @@ export default function ProfessionalsList({
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <Link
+          href="/admin/healthcare-professionals/new"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-brand-white! transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <span aria-hidden="true">+</span>
+          Add Healthcare Professional
+        </Link>
+      </div>
+
       <ProfessionalStatusTabs
         activeStatus={activeStatus}
         onStatusChange={handleStatusChange}

@@ -16,15 +16,15 @@ export default function AppointmentsList() {
 
   const [activeStatus, setActiveStatus] =
     useState<AppointmentStatusFilter>("all");
-
+  
   const [search, setSearch] = useState("");
   const [service, setService] = useState("");
   const [date, setDate] = useState("");
-
+  
   // Convert the date input value into the sample data format.
   function formatDate(dateValue: string) {
     const [year, month, day] = dateValue.split("-");
-
+    
     const months = [
       "Jan",
       "Feb",
@@ -39,7 +39,7 @@ export default function AppointmentsList() {
       "Nov",
       "Dec",
     ];
-
+    
     return `${day} ${months[Number(month) - 1]} ${year}`;
   }
 

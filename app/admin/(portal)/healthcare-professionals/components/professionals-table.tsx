@@ -57,7 +57,7 @@ export default function ProfessionalsTable({
             </th>
           </tr>
         </thead>
-
+        
         <tbody className="divide-y divide-border">
           {professionals.map((professional) => (
             <tr
@@ -78,29 +78,29 @@ export default function ProfessionalsTable({
                       {professional.lastName.charAt(0)}
                     </div>
                   )}
-
+                  
                   <span className="font-medium text-foreground">
                     {professional.firstName} {professional.lastName}
                   </span>
                 </div>
               </td>
-
+              
               <td className="px-5 py-4 text-brand-grey">
                 {professional.jobTitle}
               </td>
-
+              
               <td className="px-5 py-4 text-brand-grey">
                 {professional.specialty || "—"}
               </td>
-
+              
               <td className="px-5 py-4">{professional.profileStatus}</td>
-
+              
               <td className="px-5 py-4">{professional.operationalStatus}</td>
-
+              
               <td className="px-5 py-4">
                 {professional.showOnWebsite ? "Published" : "Hidden"}
               </td>
-
+              
               <td className="px-5 py-4 text-right">
                 <Link
                   href={`/admin/healthcare-professionals/${professional.id}`}

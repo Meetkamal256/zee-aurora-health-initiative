@@ -7,11 +7,11 @@ export async function getProfessionals() {
   const canReadProfessionals = await hasAdminPermission({
     professionals: ["read"],
   });
-  
+
   if (!canReadProfessionals) {
     return null;
   }
-  
+
   const professionals = await prisma.healthcareProfessional.findMany({
     select: {
       id: true,
@@ -27,6 +27,16 @@ export async function getProfessionals() {
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
-  
-  return professionals;
+
+  const publicUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
+
+  return professionals.map((professional) => ({
+    ...professional,
+    image:
+      professional.image && !professional.image.startsWith("http")
+        ? publicUrl
+          ? `${publicUrl}/${professional.image.replace(/^\/+/, "")}`
+          : null
+        : professional.image,
+  }));
 }
