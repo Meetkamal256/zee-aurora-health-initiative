@@ -17,6 +17,47 @@ export async function getProfessionalById(id: string) {
     include: {
       credentials: {
         orderBy: { createdAt: "desc" },
+        include: {
+          documents: {
+            orderBy: { createdAt: "desc" },
+            include: {
+              uploadedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              reviewedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              reviews: {
+                orderBy: { createdAt: "desc" },
+                include: {
+                  reviewer: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          verifications: {
+            orderBy: { createdAt: "desc" },
+            include: {
+              reviewedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+        },
       },
       services: {
         include: {
