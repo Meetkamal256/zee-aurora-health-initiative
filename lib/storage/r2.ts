@@ -21,3 +21,5 @@ export const r2Private = new S3Client({
     secretAccessKey: process.env.R2_PRIVATE_SECRET_ACCESS_KEY!,
   },
 });
+
+export const PRIVATE_CREDENTIALS_BUCKET = process.env.R2_PRIVATE_BUCKET_NAME!;
