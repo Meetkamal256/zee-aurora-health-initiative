@@ -15,14 +15,14 @@ export function CredentialDocumentReviewForm({
   documentId,
 }: CredentialDocumentReviewFormProps) {
   const router = useRouter();
-
+  
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error" | null>(
     null,
   );
-
+  
   async function handleReview(status: ReviewStatus) {
     // Rejection requires an explanation.
     if (status === "REJECTED" && !notes.trim()) {
@@ -30,24 +30,24 @@ export function CredentialDocumentReviewForm({
       setMessageType("error");
       return;
     }
-
+    
     setIsSubmitting(true);
     setMessage("");
     setMessageType(null);
-
+    
     try {
       const result = await reviewCredentialDocument({
         documentId,
         status,
         notes: notes.trim() || undefined,
       });
-
+      
       if (!result.success) {
         setMessage(result.message);
         setMessageType("error");
         return;
       }
-
+      
       setMessage(result.message);
       setMessageType("success");
       setNotes("");

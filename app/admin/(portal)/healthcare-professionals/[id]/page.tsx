@@ -10,6 +10,7 @@ import {
 import CredentialForm from "../components/credential-form";
 import { CredentialDocumentUploadForm } from "../components/credential-document-upload-form";
 import { CredentialDocumentReviewForm } from "../components/credential-document-review-form";
+import { CredentialEditSection } from "../components/credential-edit-section";
 
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
@@ -73,6 +74,13 @@ async function ProfessionalDetailsContent({
   const canReviewCredentialDocuments = professional.canReadCredentials
     ? await hasAdminPermissionForRole(session.user.role as AdminRole, {
         credentials: ["reviewDocuments"],
+      })
+    : false;
+
+  // Check whether the administrator can edit credentials.
+  const canUpdateCredentials = professional.canReadCredentials
+    ? await hasAdminPermissionForRole(session.user.role as AdminRole, {
+        credentials: ["update"],
       })
     : false;
 
@@ -297,6 +305,11 @@ async function ProfessionalDetailsContent({
                         </p>
                       </div>
                     </div>
+                    <CredentialEditSection
+                      professionalId={professional.id}
+                      credential={credential}
+                      canEdit={canUpdateCredentials}
+                    />
 
                     {/* Supporting Documents */}
                     <div className="mt-5">

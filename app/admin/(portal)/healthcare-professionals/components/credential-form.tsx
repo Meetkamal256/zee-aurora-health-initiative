@@ -3,10 +3,22 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { createCredential } from "../actions";
+import { createCredential, updateCredential } from "../actions";
+
+type Credential = {
+  id: string;
+  credentialName: string;
+  credentialType: string;
+  issuingBody: string;
+  registrationNumber: string | null;
+  issueDate: Date | string | null;
+  expiryDate: Date | string | null;
+};
 
 type CredentialFormProps = {
   professionalId: string;
+  credential?: Credential;
+  onCancel?: () => void;
 };
 
 type MessageType = "success" | "error";
@@ -19,22 +31,46 @@ const credentialTypes = [
   { value: "OTHER", label: "Other" },
 ];
 
+function formatDateForInput(date: Date | string | null | undefined) {
+  if (!date) return "";
+
+  const value = new Date(date);
+
+  if (Number.isNaN(value.getTime())) return "";
+
+  return value.toISOString().slice(0, 10);
+}
+
 export default function CredentialForm({
   professionalId,
+  credential,
+  onCancel,
 }: CredentialFormProps) {
   const router = useRouter();
-  
-  const [credentialName, setCredentialName] = useState("");
-  const [credentialType, setCredentialType] = useState("DEGREE");
-  const [issuingBody, setIssuingBody] = useState("");
-  const [registrationNumber, setRegistrationNumber] = useState("");
-  const [issueDate, setIssueDate] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
-  
+
+  const isEditMode = Boolean(credential);
+
+  const [credentialName, setCredentialName] = useState(
+    credential?.credentialName ?? "",
+  );
+  const [credentialType, setCredentialType] = useState(
+    credential?.credentialType ?? "DEGREE",
+  );
+  const [issuingBody, setIssuingBody] = useState(credential?.issuingBody ?? "");
+  const [registrationNumber, setRegistrationNumber] = useState(
+    credential?.registrationNumber ?? "",
+  );
+  const [issueDate, setIssueDate] = useState(
+    formatDateForInput(credential?.issueDate),
+  );
+  const [expiryDate, setExpiryDate] = useState(
+    formatDateForInput(credential?.expiryDate),
+  );
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formMessage, setFormMessage] = useState("");
   const [messageType, setMessageType] = useState<MessageType>("success");
-  
+
   function resetForm() {
     setCredentialName("");
     setCredentialType("DEGREE");
@@ -43,34 +79,46 @@ export default function CredentialForm({
     setIssueDate("");
     setExpiryDate("");
   }
-  
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    
+
     setIsSubmitting(true);
     setFormMessage("");
-    
+
     try {
-      const result = await createCredential({
-        professionalId,
-        credentialName,
-        credentialType,
-        issuingBody,
-        registrationNumber,
-        issueDate,
-        expiryDate,
-      });
-      
+      const result =
+        isEditMode && credential
+          ? await updateCredential({
+              credentialId: credential.id,
+              credentialName,
+              credentialType,
+              issuingBody,
+              registrationNumber,
+              issueDate,
+              expiryDate,
+            })
+          : await createCredential({
+              professionalId,
+              credentialName,
+              credentialType,
+              issuingBody,
+              registrationNumber,
+              issueDate,
+              expiryDate,
+            });
+
       if (!result.success) {
         throw new Error(result.message);
       }
-      
+
       setMessageType("success");
       setFormMessage(result.message);
-      
-      resetForm();
-      
-      // Refresh the page so the new credential appears.
+
+      if (!isEditMode) {
+        resetForm();
+      }
+
       router.refresh();
     } catch (error) {
       setMessageType("error");
@@ -83,7 +131,7 @@ export default function CredentialForm({
       setIsSubmitting(false);
     }
   }
-  
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -94,7 +142,7 @@ export default function CredentialForm({
           >
             Credential Name *
           </label>
-          
+
           <input
             id="credentialName"
             name="credentialName"
@@ -107,7 +155,7 @@ export default function CredentialForm({
             className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
           />
         </div>
-        
+
         <div>
           <label
             htmlFor="credentialType"
@@ -228,13 +276,28 @@ export default function CredentialForm({
         </div>
       )}
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-3">
+        {isEditMode && onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            className="rounded-lg border border-border px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+          >
+            Cancel
+          </button>
+        )}
+
         <button
           type="submit"
           disabled={isSubmitting}
           className="rounded-lg bg-primary px-6 py-3 text-sm font-medium text-brand-white! transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting ? "Saving..." : "Add Credential"}
+          {isSubmitting
+            ? "Saving..."
+            : isEditMode
+              ? "Save Changes"
+              : "Add Credential"}
         </button>
       </div>
     </form>

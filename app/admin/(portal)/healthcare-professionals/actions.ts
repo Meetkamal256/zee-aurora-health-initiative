@@ -336,6 +336,231 @@ export async function createCredential(
   }
 }
 
+type UpdateCredentialInput = {
+  credentialId: string;
+  credentialName: string;
+  credentialType: string;
+  issuingBody: string;
+  registrationNumber?: string;
+  issueDate?: string;
+  expiryDate?: string;
+};
+
+type UpdateCredentialResult = {
+  success: boolean;
+  message: string;
+};
+
+export async function updateCredential(
+  input: UpdateCredentialInput,
+): Promise<UpdateCredentialResult> {
+  // 1. Authenticate the administrator.
+  const session = await getAdminSession();
+  
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be logged in to update credentials.",
+    };
+  }
+  
+  // 2. Check credential update permission.
+  const canUpdate = await hasAdminPermission({
+    credentials: ["update"],
+  });
+  
+  if (!canUpdate) {
+    return {
+      success: false,
+      message: "You are not authorised to update credentials.",
+    };
+  }
+  
+  // 3. Clean the submitted information.
+  const credentialId =
+    typeof input?.credentialId === "string" ? input.credentialId.trim() : "";
+  
+  const credentialName =
+    typeof input?.credentialName === "string"
+      ? input.credentialName.trim()
+      : "";
+  
+  const issuingBody =
+    typeof input?.issuingBody === "string" ? input.issuingBody.trim() : "";
+  
+  const registrationNumber =
+    typeof input?.registrationNumber === "string"
+      ? input.registrationNumber.trim()
+      : "";
+  
+  // 4. Validate required fields.
+  if (!credentialId || !credentialName || !issuingBody) {
+    return {
+      success: false,
+      message: "Credential name and issuing body are required.",
+    };
+  }
+  
+  if (
+    typeof input.credentialType !== "string" ||
+    !credentialTypes.some((type) => type === input.credentialType)
+  ) {
+    return {
+      success: false,
+      message: "Please select a valid credential type.",
+    };
+  }
+  
+  // 5. Validate the dates.
+  const issueDate = parseDateOnly(input.issueDate);
+  const expiryDate = parseDateOnly(input.expiryDate);
+  
+  if (input.issueDate && !issueDate) {
+    return {
+      success: false,
+      message: "Please provide a valid issue date.",
+    };
+  }
+  
+  if (input.expiryDate && !expiryDate) {
+    return {
+      success: false,
+      message: "Please provide a valid expiry date.",
+    };
+  }
+  
+  if (issueDate && expiryDate && expiryDate < issueDate) {
+    return {
+      success: false,
+      message: "Expiry date cannot be earlier than the issue date.",
+    };
+  }
+  
+  try {
+    // 6. Find the credential and perform the update.
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.professionalCredential.findUnique({
+        where: { id: credentialId },
+      });
+      
+      if (!existing) {
+        return { kind: "not-found" as const };
+      }
+      
+      // 7. Prevent editing revoked or suspended credentials.
+      if (
+        existing.verificationStatus === "REVOKED" ||
+        existing.verificationStatus === "SUSPENDED"
+      ) {
+        return { kind: "locked" as const };
+      }
+      
+      // 8. Check whether any credential information actually changed.
+      const hasChanged =
+        existing.credentialName !== credentialName ||
+        existing.credentialType !== input.credentialType ||
+        existing.issuingBody !== issuingBody ||
+        existing.registrationNumber !== (registrationNumber || null) ||
+        existing.issueDate?.getTime() !== issueDate?.getTime() ||
+        existing.expiryDate?.getTime() !== expiryDate?.getTime();
+      
+      if (!hasChanged) {
+        return { kind: "unchanged" as const };
+      }
+      
+      // 9. Reset VERIFIED credentials to PENDING after an edit.
+      const newVerificationStatus =
+        existing.verificationStatus === "VERIFIED"
+          ? "PENDING"
+          : existing.verificationStatus;
+      
+      const updated = await tx.professionalCredential.update({
+        where: { id: credentialId },
+        data: {
+          credentialName,
+          credentialType:
+            input.credentialType as (typeof credentialTypes)[number],
+          issuingBody,
+          registrationNumber: registrationNumber || null,
+          issueDate,
+          expiryDate,
+          verificationStatus: newVerificationStatus,
+        },
+      });
+      
+      // 10. Record the changes in the audit log.
+      await tx.auditLog.create({
+        data: {
+          actorUserId: session.user.id,
+          action: "CREDENTIAL_UPDATED",
+          entityType: "ProfessionalCredential",
+          entityId: credentialId,
+          previousValues: {
+            credentialName: existing.credentialName,
+            credentialType: existing.credentialType,
+            issuingBody: existing.issuingBody,
+            registrationNumber: existing.registrationNumber,
+            issueDate: existing.issueDate?.toISOString() ?? null,
+            expiryDate: existing.expiryDate?.toISOString() ?? null,
+            verificationStatus: existing.verificationStatus,
+          },
+          newValues: {
+            credentialName: updated.credentialName,
+            credentialType: updated.credentialType,
+            issuingBody: updated.issuingBody,
+            registrationNumber: updated.registrationNumber,
+            issueDate: updated.issueDate?.toISOString() ?? null,
+            expiryDate: updated.expiryDate?.toISOString() ?? null,
+            verificationStatus: updated.verificationStatus,
+          },
+        },
+      });
+      
+      return {
+        kind: "updated" as const,
+        professionalId: existing.professionalId,
+      };
+    });
+    
+    // 11. Handle the transaction result.
+    if (result.kind === "not-found") {
+      return {
+        success: false,
+        message: "The credential was not found.",
+      };
+    }
+    
+    if (result.kind === "locked") {
+      return {
+        success: false,
+        message: "Revoked and suspended credentials cannot be edited.",
+      };
+    }
+    
+    if (result.kind === "unchanged") {
+      return {
+        success: true,
+        message: "No changes were made to the credential.",
+      };
+    }
+    
+    // 12. Refresh the professional's details page.
+    revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
+    
+    return {
+      success: true,
+      message: "Credential updated successfully.",
+    };
+  } catch (error) {
+    console.error("Failed to update credential:", error);
+
+    return {
+      success: false,
+      message: "Unable to update the credential. Please try again.",
+    };
+  }
+}
+
 export async function uploadCredentialDocument(
   formData: FormData,
 ): Promise<UploadCredentialDocumentResult> {
@@ -506,7 +731,6 @@ export async function uploadCredentialDocument(
   }
 }
 
-
 type ReviewCredentialDocumentResult = {
   success: boolean;
   message: string;
@@ -519,67 +743,67 @@ export async function reviewCredentialDocument(input: {
 }): Promise<ReviewCredentialDocumentResult> {
   // 1. Authenticate the administrator.
   const session = await getAdminSession();
-  
+
   if (!session) {
     return {
       success: false,
       message: "You must be logged in to review documents.",
     };
   }
-  
+
   // 2. Check document review permission.
   const role = session.user.role as
     | "superadmin"
     | "admin"
     | "appointmentManager"
     | "contentManager";
-  
+
   const canReview = await hasAdminPermissionForRole(role, {
     credentials: ["reviewDocuments"],
   });
-  
+
   if (!canReview) {
     return {
       success: false,
       message: "You are not authorised to review credential documents.",
     };
   }
-  
+
   // 3. Validate the submitted information.
   const documentId =
     typeof input?.documentId === "string" ? input.documentId.trim() : "";
-  
+
   const status = input?.status;
   const notes = typeof input?.notes === "string" ? input.notes.trim() : "";
-  
+
   if (!documentId) {
     return {
       success: false,
       message: "A valid document ID is required.",
     };
   }
-  
+
   if (status !== "ACCEPTED" && status !== "REJECTED") {
     return {
       success: false,
       message: "Please select a valid review decision.",
     };
   }
-  
+
   if (status === "REJECTED" && !notes) {
     return {
       success: false,
       message: "Please provide a reason for rejecting the document.",
     };
   }
-  
+
   if (notes.length > 2000) {
     return {
       success: false,
       message: "Review notes must not exceed 2,000 characters.",
     };
   }
-  
+
   try {
     // 4. Find the document and its uploader.
     const document = await prisma.professionalCredentialDocument.findUnique({
@@ -595,14 +819,14 @@ export async function reviewCredentialDocument(input: {
         },
       },
     });
-    
+
     if (!document) {
       return {
         success: false,
         message: "The credential document was not found.",
       };
     }
-    
+
     // 5. Prevent administrators from reviewing their own uploads.
     if (document.uploadedById === session.user.id) {
       return {
@@ -610,7 +834,7 @@ export async function reviewCredentialDocument(input: {
         message: "You cannot review a document you uploaded.",
       };
     }
-    
+
     // 6. Prevent review of superseded documents.
     if (document.reviewStatus === "SUPERSEDED") {
       return {
@@ -618,7 +842,7 @@ export async function reviewCredentialDocument(input: {
         message: "Superseded documents cannot be reviewed.",
       };
     }
-    
+
     // 7. Update the document and record its review history.
     await prisma.$transaction([
       prisma.professionalCredentialDocument.update({
@@ -630,7 +854,7 @@ export async function reviewCredentialDocument(input: {
           reviewNotes: notes || null,
         },
       }),
-      
+
       prisma.credentialDocumentReview.create({
         data: {
           documentId: document.id,
@@ -640,12 +864,12 @@ export async function reviewCredentialDocument(input: {
         },
       }),
     ]);
-    
+
     // 8. Refresh the professional's details page.
     revalidatePath(
       `/admin/healthcare-professionals/${document.credential.professionalId}`,
     );
-    
+
     return {
       success: true,
       message:
@@ -655,7 +879,7 @@ export async function reviewCredentialDocument(input: {
     };
   } catch (error) {
     console.error("Failed to review credential document:", error);
-    
+
     return {
       success: false,
       message: "Unable to review the document. Please try again.",

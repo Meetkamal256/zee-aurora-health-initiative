@@ -144,13 +144,13 @@ export default function ProfessionalForm() {
       if (!result.success) {
         throw new Error(result.message);
       }
-
+      
       // Show success feedback before clearing the form fields.
       setMessageType("success");
       setFormMessage(
         result.message || "Healthcare professional created successfully.",
       );
-
+      
       resetForm();
     } catch (error) {
       setMessageType("error");
@@ -163,19 +163,19 @@ export default function ProfessionalForm() {
       setIsSubmitting(false);
     }
   }
-
+  
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
         <h2 className="text-xl font-semibold text-foreground">
           Professional Information
         </h2>
-
+        
         <p className="mt-1 text-sm text-brand-grey">
           Enter the professional&apos;s basic profile information.
         </p>
       </div>
-
+      
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div>
           <label
@@ -184,7 +184,7 @@ export default function ProfessionalForm() {
           >
             First Name *
           </label>
-
+          
           <input
             id="firstName"
             name="firstName"
@@ -195,7 +195,7 @@ export default function ProfessionalForm() {
             className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
-
+        
         <div>
           <label
             htmlFor="lastName"
@@ -203,7 +203,7 @@ export default function ProfessionalForm() {
           >
             Last Name *
           </label>
-
+          
           <input
             id="lastName"
             name="lastName"
@@ -214,7 +214,7 @@ export default function ProfessionalForm() {
             className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
-
+        
         <div>
           <label
             htmlFor="jobTitle"
@@ -222,7 +222,7 @@ export default function ProfessionalForm() {
           >
             Job Title *
           </label>
-
+          
           <input
             id="jobTitle"
             name="jobTitle"
