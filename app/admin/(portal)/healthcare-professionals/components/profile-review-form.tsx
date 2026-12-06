@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { reviewProfessionalProfile } from "./actions";
+import { reviewProfessionalProfile } from "../actions";
 
 interface ProfileReviewFormProps {
   professionalId: string;

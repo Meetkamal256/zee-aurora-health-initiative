@@ -12,6 +12,7 @@ import { CredentialDocumentUploadForm } from "../components/credential-document-
 import { CredentialDocumentReviewForm } from "../components/credential-document-review-form";
 import { CredentialEditSection } from "../components/credential-edit-section";
 import { CredentialVerificationForm } from "../components/credential-verification-form";
+import { ProfileReviewForm } from "../components/profile-review-form";
 
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
@@ -91,6 +92,14 @@ async function ProfessionalDetailsContent({
         credentials: ["verify"],
       })
     : false;
+
+  // Check whether the administrator can review professional profiles.
+  const canReviewProfessionalProfile = await hasAdminPermissionForRole(
+    session.user.role as AdminRole,
+    {
+      professionals: ["update"],
+    },
+  );
 
   const fullName = `${professional.firstName} ${professional.lastName}`;
 
@@ -211,6 +220,24 @@ async function ProfessionalDetailsContent({
             </p>
           </div>
         </section>
+        
+        {/* Profile Review */}
+        {canReviewProfessionalProfile && (
+          <section className="mt-6 rounded-xl border border-border bg-background p-6">
+            <div className="mb-5">
+              <h3 className="text-lg font-semibold text-foreground">
+                Profile Review
+              </h3>
+
+              <p className="mt-1 text-sm text-brand-grey">
+                Review and approve or reject this healthcare professional&apos;s
+                profile.
+              </p>
+            </div>
+
+            <ProfileReviewForm professionalId={professional.id} />
+          </section>
+        )}
 
         {/* Professional Credentials */}
         {professional.canReadCredentials && (
