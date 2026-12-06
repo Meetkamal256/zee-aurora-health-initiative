@@ -1251,7 +1251,7 @@ export async function reviewProfessionalProfile(
 
       return { kind: "success" as const };
     });
-    
+
     // 11. Handle the transaction result.
     if (result.kind === "not-found") {
       return {
@@ -1259,18 +1259,18 @@ export async function reviewProfessionalProfile(
         message: "The healthcare professional was not found.",
       };
     }
-    
+
     if (result.kind === "unchanged") {
       return {
         success: true,
         message: `This profile is already ${status.toLowerCase()}.`,
       };
     }
-    
+
     // 12. Refresh the professional list and details page.
     revalidatePath("/admin/healthcare-professionals");
     revalidatePath(`/admin/healthcare-professionals/${professionalId}`);
-    
+
     return {
       success: true,
       message:
@@ -1284,6 +1284,183 @@ export async function reviewProfessionalProfile(
     return {
       success: false,
       message: "Unable to review the profile. Please try again.",
+    };
+  }
+}
+
+type UpdateProfessionalOperationalStatusInput = {
+  professionalId: string;
+  status: "ACTIVE" | "INACTIVE";
+  reason?: string;
+};
+
+type UpdateProfessionalOperationalStatusResult = {
+  success: boolean;
+  message: string;
+};
+
+export async function updateProfessionalOperationalStatus(
+  input: UpdateProfessionalOperationalStatusInput,
+): Promise<UpdateProfessionalOperationalStatusResult> {
+  // 1. Authenticate the administrator.
+  const session = await getAdminSession();
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be logged in to update professional status.",
+    };
+  }
+
+  // 2. Check permission.
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  const canUpdate = await hasAdminPermissionForRole(role, {
+    professionals: ["update"],
+  });
+
+  if (!canUpdate) {
+    return {
+      success: false,
+      message: "You are not authorised to update professional status.",
+    };
+  }
+
+  // 3. Clean and validate the submitted information.
+  const professionalId =
+    typeof input?.professionalId === "string"
+      ? input.professionalId.trim()
+      : "";
+
+  const status = input?.status;
+  const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+
+  if (!professionalId) {
+    return {
+      success: false,
+      message: "A valid professional ID is required.",
+    };
+  }
+
+  if (status !== "ACTIVE" && status !== "INACTIVE") {
+    return {
+      success: false,
+      message: "Please select a valid operational status.",
+    };
+  }
+
+  if (status === "INACTIVE" && !reason) {
+    return {
+      success: false,
+      message: "Please provide a reason for deactivation.",
+    };
+  }
+
+  if (reason.length > 2000) {
+    return {
+      success: false,
+      message: "The reason must not exceed 2,000 characters.",
+    };
+  }
+
+  try {
+    // 4. Update the status and record the action atomically.
+    const result = await prisma.$transaction(async (tx) => {
+      const professional = await tx.healthcareProfessional.findUnique({
+        where: { id: professionalId },
+        select: {
+          id: true,
+          profileStatus: true,
+          operationalStatus: true,
+        },
+      });
+
+      if (!professional) {
+        return { kind: "not-found" as const };
+      }
+
+      // 5. Only approved professionals can be activated.
+      if (status === "ACTIVE" && professional.profileStatus !== "APPROVED") {
+        return { kind: "not-approved" as const };
+      }
+
+      // 6. Avoid duplicate updates.
+      if (professional.operationalStatus === status) {
+        return { kind: "unchanged" as const };
+      }
+
+      // 7. Update operational status.
+      await tx.healthcareProfessional.update({
+        where: { id: professional.id },
+        data: {
+          operationalStatus: status,
+        },
+      });
+
+      // 8. Record the change in the audit log.
+      await tx.auditLog.create({
+        data: {
+          actorUserId: session.user.id,
+          action: "PROFESSIONAL_OPERATIONAL_STATUS_UPDATED",
+          entityType: "HealthcareProfessional",
+          entityId: professional.id,
+          previousValues: {
+            operationalStatus: professional.operationalStatus,
+          },
+          newValues: {
+            operationalStatus: status,
+            reason: reason || null,
+          },
+        },
+      });
+
+      return { kind: "success" as const };
+    });
+
+    // 9. Handle transaction results.
+    if (result.kind === "not-found") {
+      return {
+        success: false,
+        message: "The healthcare professional was not found.",
+      };
+    }
+
+    if (result.kind === "not-approved") {
+      return {
+        success: false,
+        message:
+          "This professional's profile must be approved before activation.",
+      };
+    }
+
+    if (result.kind === "unchanged") {
+      return {
+        success: true,
+        message: `This professional is already ${status.toLowerCase()}.`,
+      };
+    }
+
+    // 10. Refresh the listing and details page.
+    revalidatePath("/admin/healthcare-professionals");
+    revalidatePath(`/admin/healthcare-professionals/${professionalId}`);
+
+    return {
+      success: true,
+      message:
+        status === "ACTIVE"
+          ? "Healthcare professional activated successfully."
+          : "Healthcare professional deactivated successfully.",
+    };
+  } catch (error) {
+    console.error("Failed to update professional operational status:", error);
+
+    return {
+      success: false,
+      message: "Unable to update professional status. Please try again.",
     };
   }
 }
