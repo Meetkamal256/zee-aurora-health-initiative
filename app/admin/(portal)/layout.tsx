@@ -11,7 +11,7 @@ interface AdminPortalLayoutProps {
 
 async function ProtectedAdminContent({ children }: AdminPortalLayoutProps) {
   const session = await requireAdminSession();
-
+  
   return (
     <AdminSidebarProvider>
       <div className="flex min-h-screen">

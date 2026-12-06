@@ -1,10 +1,24 @@
 import "server-only";
 
 import { prisma } from "@/lib/db/prisma";
-import { hasAdminPermission } from "@/lib/auth/session";
+import { getAdminSession, hasAdminPermissionForRole } from "@/lib/auth/session";
 
 export async function getProfessionalById(id: string) {
-  const canReadProfessionals = await hasAdminPermission({
+  // Authenticate the administrator once.
+  const session = await getAdminSession();
+
+  if (!session) {
+    return null;
+  }
+
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  // Check whether the administrator can read professional information.
+  const canReadProfessionals = await hasAdminPermissionForRole(role, {
     professionals: ["read"],
   });
 
@@ -12,10 +26,60 @@ export async function getProfessionalById(id: string) {
     return null;
   }
 
+  // Check credential permissions separately.
+  const canReadCredentials = await hasAdminPermissionForRole(role, {
+    credentials: ["read"],
+  });
+
   const professional = await prisma.healthcareProfessional.findUnique({
     where: { id },
     include: {
-      credentials: {
+      services: {
+        include: {
+          service: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              isActive: true,
+              acceptsAppointments: true,
+            },
+          },
+          modes: true,
+        },
+        orderBy: { createdAt: "desc" },
+      },
+      locations: {
+        include: {
+          location: true,
+        },
+        orderBy: { createdAt: "desc" },
+      },
+      availability: {
+        include: {
+          professionalLocation: {
+            include: {
+              location: true,
+            },
+          },
+        },
+        orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+      },
+      availabilityExceptions: {
+        orderBy: { startAt: "desc" },
+      },
+    },
+  });
+
+  if (!professional) {
+    return null;
+  }
+
+  // Only retrieve credentials and their records when the user
+  // has explicit permission to read credential information.
+  const credentials = canReadCredentials
+    ? await prisma.professionalCredential.findMany({
+        where: { professionalId: id },
         orderBy: { createdAt: "desc" },
         include: {
           documents: {
@@ -58,52 +122,15 @@ export async function getProfessionalById(id: string) {
             },
           },
         },
-      },
-      services: {
-        include: {
-          service: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-              isActive: true,
-              acceptsAppointments: true,
-            },
-          },
-          modes: true,
-        },
-        orderBy: { createdAt: "desc" },
-      },
-      locations: {
-        include: {
-          location: true,
-        },
-        orderBy: { createdAt: "desc" },
-      },
-      availability: {
-        include: {
-          professionalLocation: {
-            include: {
-              location: true,
-            },
-          },
-        },
-        orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
-      },
-      availabilityExceptions: {
-        orderBy: { startAt: "desc" },
-      },
-    },
-  });
-
-  if (!professional) {
-    return null;
-  }
+      })
+    : [];
 
   const publicUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
 
   return {
     ...professional,
+    credentials,
+    canReadCredentials,
     image:
       professional.image && !professional.image.startsWith("http")
         ? publicUrl

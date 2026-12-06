@@ -1,11 +1,17 @@
 "use server";
 
-import { DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { revalidatePath } from "next/cache";
 
-import { hasAdminPermission } from "@/lib/auth/session";
+import {
+  getAdminSession,
+  hasAdminPermission,
+  hasAdminPermissionForRole,
+} from "@/lib/auth/session";
+
 import { prisma } from "@/lib/db/prisma";
-import { r2 } from "@/lib/storage/r2";
+
+import { r2, r2Private, PRIVATE_CREDENTIALS_BUCKET } from "@/lib/storage/r2";
 
 type CreateProfessionalInput = {
   firstName: string;
@@ -22,6 +28,53 @@ type CreateProfessionalResult = {
   success: boolean;
   message: string;
 };
+
+type CreateCredentialInput = {
+  professionalId: string;
+  credentialName: string;
+  credentialType: string;
+  issuingBody: string;
+  registrationNumber?: string;
+  issueDate?: string;
+  expiryDate?: string;
+};
+
+type CreateCredentialResult = {
+  success: boolean;
+  message: string;
+  credentialId?: string;
+};
+
+type UploadCredentialDocumentResult = {
+  success: boolean;
+  message: string;
+  documentId?: string;
+};
+
+const credentialTypes = [
+  "DEGREE",
+  "PROFESSIONAL_LICENSE",
+  "SPECIALIST_CERTIFICATION",
+  "TRAINING_CERTIFICATE",
+  "OTHER",
+] as const;
+
+const MAX_CREDENTIAL_FILE_SIZE = 10 * 1024 * 1024;
+
+const allowedCredentialFiles = {
+  "application/pdf": {
+    extension: "pdf",
+    signature: [0x25, 0x50, 0x44, 0x46],
+  },
+  "image/jpeg": {
+    extension: "jpg",
+    signature: [0xff, 0xd8, 0xff],
+  },
+  "image/png": {
+    extension: "png",
+    signature: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  },
+} as const;
 
 async function deleteUploadedImage(imageKey?: string | null) {
   if (!imageKey) return;
@@ -50,6 +103,25 @@ async function deleteUploadedImage(imageKey?: string | null) {
   } catch (error) {
     console.error("Failed to clean up uploaded image:", error);
   }
+}
+
+function parseDateOnly(value?: string) {
+  if (!value) return null;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return null;
+  }
+
+  return date;
 }
 
 export async function createProfessional(
@@ -137,6 +209,299 @@ export async function createProfessional(
     return {
       success: false,
       message: "Unable to create the professional. Please try again.",
+    };
+  }
+}
+
+export async function createCredential(
+  input: CreateCredentialInput,
+): Promise<CreateCredentialResult> {
+  // 1. Check credential creation permission.
+  const canCreate = await hasAdminPermission({
+    credentials: ["create"],
+  });
+
+  if (!canCreate) {
+    return {
+      success: false,
+      message: "You are not authorised to create credentials.",
+    };
+  }
+
+  // 2. Clean the submitted information.
+  const professionalId =
+    typeof input?.professionalId === "string"
+      ? input.professionalId.trim()
+      : "";
+
+  const credentialName =
+    typeof input?.credentialName === "string"
+      ? input.credentialName.trim()
+      : "";
+
+  const issuingBody =
+    typeof input?.issuingBody === "string" ? input.issuingBody.trim() : "";
+
+  const registrationNumber =
+    typeof input?.registrationNumber === "string"
+      ? input.registrationNumber.trim()
+      : "";
+
+  // 3. Validate required fields.
+  if (!professionalId || !credentialName || !issuingBody) {
+    return {
+      success: false,
+      message: "Credential name and issuing body are required.",
+    };
+  }
+
+  if (
+    typeof input.credentialType !== "string" ||
+    !credentialTypes.some((type) => type === input.credentialType)
+  ) {
+    return {
+      success: false,
+      message: "Please select a valid credential type.",
+    };
+  }
+
+  // 4. Validate the dates.
+  const issueDate = parseDateOnly(input.issueDate);
+  const expiryDate = parseDateOnly(input.expiryDate);
+
+  if (input.issueDate && !issueDate) {
+    return {
+      success: false,
+      message: "Please provide a valid issue date.",
+    };
+  }
+
+  if (input.expiryDate && !expiryDate) {
+    return {
+      success: false,
+      message: "Please provide a valid expiry date.",
+    };
+  }
+
+  if (issueDate && expiryDate && expiryDate < issueDate) {
+    return {
+      success: false,
+      message: "Expiry date cannot be earlier than the issue date.",
+    };
+  }
+
+  try {
+    // 5. Confirm that the professional exists.
+    const professional = await prisma.healthcareProfessional.findUnique({
+      where: { id: professionalId },
+      select: { id: true },
+    });
+
+    if (!professional) {
+      return {
+        success: false,
+        message: "The selected healthcare professional was not found.",
+      };
+    }
+
+    // 6. Create the credential.
+    const credential = await prisma.professionalCredential.create({
+      data: {
+        professionalId,
+        credentialName,
+        credentialType:
+          input.credentialType as (typeof credentialTypes)[number],
+        issuingBody,
+        registrationNumber: registrationNumber || null,
+        issueDate,
+        expiryDate,
+      },
+    });
+
+    // 7. Refresh the professional's details page.
+    revalidatePath(`/admin/healthcare-professionals/${professionalId}`);
+
+    return {
+      success: true,
+      message: "Credential created successfully.",
+      credentialId: credential.id,
+    };
+  } catch (error) {
+    console.error("Failed to create credential:", error);
+
+    return {
+      success: false,
+      message: "Unable to create the credential. Please try again.",
+    };
+  }
+}
+
+export async function uploadCredentialDocument(
+  formData: FormData,
+): Promise<UploadCredentialDocumentResult> {
+  // 1. Authenticate the administrator.
+  const session = await getAdminSession();
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be logged in to upload documents.",
+    };
+  }
+
+  // 2. Check upload permission.
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  const canUpload = await hasAdminPermissionForRole(role, {
+    credentials: ["upload"],
+  });
+
+  if (!canUpload) {
+    return {
+      success: false,
+      message: "You are not authorised to upload credential documents.",
+    };
+  }
+
+  // 3. Retrieve submitted values.
+  const credentialId = formData.get("credentialId");
+  const file = formData.get("file");
+
+  if (
+    typeof credentialId !== "string" ||
+    !credentialId.trim() ||
+    !(file instanceof File) ||
+    file.size === 0
+  ) {
+    return {
+      success: false,
+      message: "Please select a document to upload.",
+    };
+  }
+
+  // 4. Validate file size.
+  if (file.size > MAX_CREDENTIAL_FILE_SIZE) {
+    return {
+      success: false,
+      message: "The document must not exceed 10 MB.",
+    };
+  }
+
+  // 5. Validate the declared file type.
+  const fileConfiguration =
+    allowedCredentialFiles[file.type as keyof typeof allowedCredentialFiles];
+
+  if (!fileConfiguration) {
+    return {
+      success: false,
+      message: "Only PDF, JPEG and PNG documents are allowed.",
+    };
+  }
+
+  // 6. Read the file and verify its actual signature.
+  const fileBuffer = Buffer.from(await file.arrayBuffer());
+
+  const hasValidSignature = fileConfiguration.signature.every(
+    (byte, index) => fileBuffer[index] === byte,
+  );
+
+  if (!hasValidSignature) {
+    return {
+      success: false,
+      message: "The file content does not match its declared file type.",
+    };
+  }
+
+  // 7. Check private storage configuration.
+  if (!PRIVATE_CREDENTIALS_BUCKET) {
+    console.error("Private credential storage is not configured.");
+
+    return {
+      success: false,
+      message: "Document storage is currently unavailable.",
+    };
+  }
+
+  let storageKey: string | null = null;
+
+  try {
+    // 8. Confirm that the credential exists.
+    const credential = await prisma.professionalCredential.findUnique({
+      where: { id: credentialId.trim() },
+      select: {
+        id: true,
+        professionalId: true,
+      },
+    });
+
+    if (!credential) {
+      return {
+        success: false,
+        message: "The selected credential was not found.",
+      };
+    }
+
+    // 9. Generate a unique private storage key.
+    storageKey = `credentials/${credential.id}/${crypto.randomUUID()}.${fileConfiguration.extension}`;
+
+    // 10. Upload the document to private R2 storage.
+    await r2Private.send(
+      new PutObjectCommand({
+        Bucket: PRIVATE_CREDENTIALS_BUCKET,
+        Key: storageKey,
+        Body: fileBuffer,
+        ContentType: file.type,
+      }),
+    );
+
+    // 11. Save document metadata in the database.
+    const document = await prisma.professionalCredentialDocument.create({
+      data: {
+        credentialId: credential.id,
+        fileName:
+          file.name.split(/[\\/]/).pop()?.slice(0, 255) ||
+          "credential-document",
+        storageKey,
+        mimeType: file.type,
+        fileSize: file.size,
+        uploadedById: session.user.id,
+      },
+    });
+
+    // 12. Refresh the professional's details page.
+    revalidatePath(
+      `/admin/healthcare-professionals/${credential.professionalId}`,
+    );
+
+    return {
+      success: true,
+      message: "Credential document uploaded successfully.",
+      documentId: document.id,
+    };
+  } catch (error) {
+    console.error("Failed to upload credential document:", error);
+
+    // Remove the R2 object if the database operation failed.
+    if (storageKey) {
+      try {
+        await r2Private.send(
+          new DeleteObjectCommand({
+            Bucket: PRIVATE_CREDENTIALS_BUCKET,
+            Key: storageKey,
+          }),
+        );
+      } catch (cleanupError) {
+        console.error("Failed to clean up credential document:", cleanupError);
+      }
+    }
+
+    return {
+      success: false,
+      message: "Unable to upload the document. Please try again.",
     };
   }
 }

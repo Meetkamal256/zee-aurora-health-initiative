@@ -3,7 +3,7 @@ import { defaultStatements } from "better-auth/plugins/admin/access";
 
 const statement = {
   ...defaultStatements,
-
+  
   appointments: [
     "create",
     "read",
@@ -18,7 +18,14 @@ const statement = {
   
   professionals: ["read", "create", "update", "deactivate"],
   
-  credentials: ["read", "upload", "reviewDocuments", "verify"],
+  credentials: [
+    "read",
+    "create",
+    "update",
+    "upload",
+    "reviewDocuments",
+    "verify",
+  ],
   
   locations: ["read", "create", "update", "deactivate"],
   
@@ -144,9 +151,9 @@ export const appointmentManager = ac.newRole({
 export const contentManager = ac.newRole({
   content: statement.content,
   resources: statement.resources,
-
+  
   media: ["read", "upload", "update"],
-
+  
   tasks: ["read", "create", "update", "complete"],
 });
 
