@@ -356,43 +356,43 @@ export async function updateCredential(
 ): Promise<UpdateCredentialResult> {
   // 1. Authenticate the administrator.
   const session = await getAdminSession();
-  
+
   if (!session) {
     return {
       success: false,
       message: "You must be logged in to update credentials.",
     };
   }
-  
+
   // 2. Check credential update permission.
   const canUpdate = await hasAdminPermission({
     credentials: ["update"],
   });
-  
+
   if (!canUpdate) {
     return {
       success: false,
       message: "You are not authorised to update credentials.",
     };
   }
-  
+
   // 3. Clean the submitted information.
   const credentialId =
     typeof input?.credentialId === "string" ? input.credentialId.trim() : "";
-  
+
   const credentialName =
     typeof input?.credentialName === "string"
       ? input.credentialName.trim()
       : "";
-  
+
   const issuingBody =
     typeof input?.issuingBody === "string" ? input.issuingBody.trim() : "";
-  
+
   const registrationNumber =
     typeof input?.registrationNumber === "string"
       ? input.registrationNumber.trim()
       : "";
-  
+
   // 4. Validate required fields.
   if (!credentialId || !credentialName || !issuingBody) {
     return {
@@ -400,7 +400,7 @@ export async function updateCredential(
       message: "Credential name and issuing body are required.",
     };
   }
-  
+
   if (
     typeof input.credentialType !== "string" ||
     !credentialTypes.some((type) => type === input.credentialType)
@@ -410,43 +410,43 @@ export async function updateCredential(
       message: "Please select a valid credential type.",
     };
   }
-  
+
   // 5. Validate the dates.
   const issueDate = parseDateOnly(input.issueDate);
   const expiryDate = parseDateOnly(input.expiryDate);
-  
+
   if (input.issueDate && !issueDate) {
     return {
       success: false,
       message: "Please provide a valid issue date.",
     };
   }
-  
+
   if (input.expiryDate && !expiryDate) {
     return {
       success: false,
       message: "Please provide a valid expiry date.",
     };
   }
-  
+
   if (issueDate && expiryDate && expiryDate < issueDate) {
     return {
       success: false,
       message: "Expiry date cannot be earlier than the issue date.",
     };
   }
-  
+
   try {
     // 6. Find the credential and perform the update.
     const result = await prisma.$transaction(async (tx) => {
       const existing = await tx.professionalCredential.findUnique({
         where: { id: credentialId },
       });
-      
+
       if (!existing) {
         return { kind: "not-found" as const };
       }
-      
+
       // 7. Prevent editing revoked or suspended credentials.
       if (
         existing.verificationStatus === "REVOKED" ||
@@ -454,7 +454,7 @@ export async function updateCredential(
       ) {
         return { kind: "locked" as const };
       }
-      
+
       // 8. Check whether any credential information actually changed.
       const hasChanged =
         existing.credentialName !== credentialName ||
@@ -463,17 +463,17 @@ export async function updateCredential(
         existing.registrationNumber !== (registrationNumber || null) ||
         existing.issueDate?.getTime() !== issueDate?.getTime() ||
         existing.expiryDate?.getTime() !== expiryDate?.getTime();
-      
+
       if (!hasChanged) {
         return { kind: "unchanged" as const };
       }
-      
+
       // 9. Reset VERIFIED credentials to PENDING after an edit.
       const newVerificationStatus =
         existing.verificationStatus === "VERIFIED"
           ? "PENDING"
           : existing.verificationStatus;
-      
+
       const updated = await tx.professionalCredential.update({
         where: { id: credentialId },
         data: {
@@ -487,7 +487,7 @@ export async function updateCredential(
           verificationStatus: newVerificationStatus,
         },
       });
-      
+
       // 10. Record the changes in the audit log.
       await tx.auditLog.create({
         data: {
@@ -515,13 +515,13 @@ export async function updateCredential(
           },
         },
       });
-      
+
       return {
         kind: "updated" as const,
         professionalId: existing.professionalId,
       };
     });
-    
+
     // 11. Handle the transaction result.
     if (result.kind === "not-found") {
       return {
@@ -529,24 +529,24 @@ export async function updateCredential(
         message: "The credential was not found.",
       };
     }
-    
+
     if (result.kind === "locked") {
       return {
         success: false,
         message: "Revoked and suspended credentials cannot be edited.",
       };
     }
-    
+
     if (result.kind === "unchanged") {
       return {
         success: true,
         message: "No changes were made to the credential.",
       };
     }
-    
+
     // 12. Refresh the professional's details page.
     revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
-    
+
     return {
       success: true,
       message: "Credential updated successfully.",
@@ -883,6 +883,241 @@ export async function reviewCredentialDocument(input: {
     return {
       success: false,
       message: "Unable to review the document. Please try again.",
+    };
+  }
+}
+
+type VerifyCredentialInput = {
+  credentialId: string;
+  status: "VERIFIED" | "REJECTED" | "REVOKED" | "SUSPENDED";
+  verificationMethod:
+    | "OFFICIAL_ONLINE_REGISTER"
+    | "ISSUING_INSTITUTION"
+    | "PROFESSIONAL_BODY"
+    | "OTHER";
+  verificationReference?: string;
+  notes?: string;
+};
+
+type VerifyCredentialResult = {
+  success: boolean;
+  message: string;
+};
+
+export async function verifyCredential(
+  input: VerifyCredentialInput,
+): Promise<VerifyCredentialResult> {
+  // 1. Authenticate the administrator.
+  const session = await getAdminSession();
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be logged in to verify credentials.",
+    };
+  }
+
+  // 2. Check credential verification permission.
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  const canVerify = await hasAdminPermissionForRole(role, {
+    credentials: ["verify"],
+  });
+
+  if (!canVerify) {
+    return {
+      success: false,
+      message: "You are not authorised to verify credentials.",
+    };
+  }
+
+  // 3. Clean the submitted information.
+  const credentialId =
+    typeof input?.credentialId === "string" ? input.credentialId.trim() : "";
+
+  const status = input?.status;
+  const verificationMethod = input?.verificationMethod;
+
+  const verificationReference =
+    typeof input?.verificationReference === "string"
+      ? input.verificationReference.trim()
+      : "";
+
+  const notes = typeof input?.notes === "string" ? input.notes.trim() : "";
+
+  // 4. Validate the credential ID.
+  if (!credentialId) {
+    return {
+      success: false,
+      message: "A valid credential ID is required.",
+    };
+  }
+
+  // 5. Validate the verification decision.
+  const validStatuses = [
+    "VERIFIED",
+    "REJECTED",
+    "REVOKED",
+    "SUSPENDED",
+  ] as const;
+  
+  if (!validStatuses.some((value) => value === status)) {
+    return {
+      success: false,
+      message: "Please select a valid verification decision.",
+    };
+  }
+
+  // 6. Validate the verification method.
+  const validMethods = [
+    "OFFICIAL_ONLINE_REGISTER",
+    "ISSUING_INSTITUTION",
+    "PROFESSIONAL_BODY",
+    "OTHER",
+  ] as const;
+
+  if (!validMethods.some((value) => value === verificationMethod)) {
+    return {
+      success: false,
+      message: "Please select a valid verification method.",
+    };
+  }
+
+  // 7. Require a reason for negative decisions.
+  if (
+    (status === "REJECTED" || status === "REVOKED" || status === "SUSPENDED") &&
+    !notes
+  ) {
+    return {
+      success: false,
+      message: "Please provide a reason for this decision.",
+    };
+  }
+  
+  // 8. Validate optional field lengths.
+  if (verificationReference.length > 500) {
+    return {
+      success: false,
+      message: "The verification reference must not exceed 500 characters.",
+    };
+  }
+  
+  if (notes.length > 2000) {
+    return {
+      success: false,
+      message: "Verification notes must not exceed 2,000 characters.",
+    };
+  }
+  
+  try {
+    // 9. Check the credential and record the decision atomically.
+    const result = await prisma.$transaction(async (tx) => {
+      const credential = await tx.professionalCredential.findUnique({
+        where: { id: credentialId },
+        select: {
+          id: true,
+          professionalId: true,
+          verificationStatus: true,
+          documents: {
+            select: {
+              uploadedById: true,
+            },
+          },
+        },
+      });
+      
+      if (!credential) {
+        return { kind: "not-found" as const };
+      }
+      
+      // 10. Prevent anyone who uploaded a supporting document
+      // from independently verifying this credential.
+      const uploadedByCurrentAdmin = credential.documents.some(
+        (document) => document.uploadedById === session.user.id,
+      );
+      
+      if (uploadedByCurrentAdmin) {
+        return { kind: "self-upload" as const };
+      }
+      
+      // 11. Update the current credential status.
+      await tx.professionalCredential.update({
+        where: { id: credential.id },
+        data: {
+          verificationStatus: status,
+        },
+      });
+      
+      // 12. Preserve the verification decision in history.
+      await tx.credentialVerification.create({
+        data: {
+          credentialId: credential.id,
+          reviewedById: session.user.id,
+          status,
+          verificationMethod,
+          verificationReference: verificationReference || null,
+          notes: notes || null,
+        },
+      });
+      
+      // 13. Record the action in the audit log.
+      await tx.auditLog.create({
+        data: {
+          actorUserId: session.user.id,
+          action: "CREDENTIAL_VERIFICATION_RECORDED",
+          entityType: "ProfessionalCredential",
+          entityId: credential.id,
+          previousValues: {
+            verificationStatus: credential.verificationStatus,
+          },
+          newValues: {
+            verificationStatus: status,
+            verificationMethod,
+            verificationReference: verificationReference || null,
+            notes: notes || null,
+          },
+        },
+      });
+      
+      return {
+        kind: "success" as const,
+        professionalId: credential.professionalId,
+      };
+    });
+    
+    // 14. Handle the transaction result.
+    if (result.kind === "not-found") {
+      return {
+        success: false,
+        message: "The credential was not found.",
+      };
+    }
+    
+    if (result.kind === "self-upload") {
+      return {
+        success: false,
+        message:
+          "You cannot verify a credential for which you uploaded supporting documents.",
+      };
+    }
+
+    // 15. Refresh the professional's details page.
+    revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
+
+    return {
+      success: true,
+      message: "Credential verification decision recorded successfully.",
+    };
+  } catch (error) {
+    console.error("Failed to verify credential:", error);
+
+    return {
+      success: false,
+      message: "Unable to record the verification decision. Please try again.",
     };
   }
 }

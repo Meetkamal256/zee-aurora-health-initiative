@@ -11,6 +11,7 @@ import CredentialForm from "../components/credential-form";
 import { CredentialDocumentUploadForm } from "../components/credential-document-upload-form";
 import { CredentialDocumentReviewForm } from "../components/credential-document-review-form";
 import { CredentialEditSection } from "../components/credential-edit-section";
+import { CredentialVerificationForm } from "../components/credential-verification-form";
 
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
@@ -81,6 +82,13 @@ async function ProfessionalDetailsContent({
   const canUpdateCredentials = professional.canReadCredentials
     ? await hasAdminPermissionForRole(session.user.role as AdminRole, {
         credentials: ["update"],
+      })
+    : false;
+
+  // Check whether the administrator can verify credentials.
+  const canVerifyCredentials = professional.canReadCredentials
+    ? await hasAdminPermissionForRole(session.user.role as AdminRole, {
+        credentials: ["verify"],
       })
     : false;
 
@@ -310,6 +318,14 @@ async function ProfessionalDetailsContent({
                       credential={credential}
                       canEdit={canUpdateCredentials}
                     />
+                    {/* Credential verification */}
+                    {canVerifyCredentials && (
+                      <div className="mt-5 rounded-lg border border-border bg-muted/30 p-4">
+                        <CredentialVerificationForm
+                          credentialId={credential.id}
+                        />
+                      </div>
+                    )}
 
                     {/* Supporting Documents */}
                     <div className="mt-5">
