@@ -9,6 +9,7 @@ import {
 
 import CredentialForm from "../components/credential-form";
 import { CredentialDocumentUploadForm } from "../components/credential-document-upload-form";
+import { CredentialDocumentReviewForm } from "../components/credential-document-review-form";
 
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
@@ -61,9 +62,17 @@ async function ProfessionalDetailsContent({
       })
     : false;
 
+  // Check whether the administrator can upload credential documents.
   const canUploadCredentialDocuments = professional.canReadCredentials
     ? await hasAdminPermissionForRole(session.user.role as AdminRole, {
         credentials: ["upload"],
+      })
+    : false;
+
+  // Check whether the administrator can review credential documents.
+  const canReviewCredentialDocuments = professional.canReadCredentials
+    ? await hasAdminPermissionForRole(session.user.role as AdminRole, {
+        credentials: ["reviewDocuments"],
       })
     : false;
 
@@ -331,12 +340,12 @@ async function ProfessionalDetailsContent({
                                     {formatDate(document.createdAt)}
                                   </p>
                                 </div>
-                                
+
                                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                                   <span className="w-fit rounded-full bg-info-muted px-3 py-1 text-xs font-medium text-info">
                                     {formatLabel(document.reviewStatus)}
                                   </span>
-                                  
+
                                   <a
                                     href={`/api/admin/healthcare-professionals/credentials/${document.id}`}
                                     target="_blank"
@@ -354,7 +363,17 @@ async function ProfessionalDetailsContent({
                                   </a>
                                 </div>
                               </div>
-                              
+
+                              {/* Document review controls */}
+                              {canReviewCredentialDocuments &&
+                                document.reviewStatus !== "SUPERSEDED" && (
+                                  <div className="mt-4 border-t border-border pt-4">
+                                    <CredentialDocumentReviewForm
+                                      documentId={document.id}
+                                    />
+                                  </div>
+                                )}
+
                               {/* Latest review information */}
                               {document.reviewedBy && (
                                 <div className="mt-4 border-t border-border pt-3">
@@ -363,7 +382,7 @@ async function ProfessionalDetailsContent({
                                     {document.reviewedAt &&
                                       ` · ${formatDate(document.reviewedAt)}`}
                                   </p>
-                                  
+
                                   {document.reviewNotes && (
                                     <p className="mt-2 text-sm text-foreground">
                                       {document.reviewNotes}
@@ -371,13 +390,13 @@ async function ProfessionalDetailsContent({
                                   )}
                                 </div>
                               )}
-                              
+
                               {/* Document review history */}
                               <div className="mt-4 border-t border-border pt-3">
                                 <p className="text-xs font-semibold text-foreground">
                                   Review History
                                 </p>
-                                
+
                                 {document.reviews.length === 0 ? (
                                   <p className="mt-2 text-xs text-brand-grey">
                                     No review history available.
@@ -424,7 +443,7 @@ async function ProfessionalDetailsContent({
                       <h5 className="text-sm font-semibold text-foreground">
                         Verification History
                       </h5>
-                      
+
                       {credential.verifications.length === 0 ? (
                         <p className="mt-3 text-sm text-brand-grey">
                           No verification records available.
@@ -441,19 +460,19 @@ async function ProfessionalDetailsContent({
                                   <p className="text-sm font-medium text-foreground">
                                     {formatLabel(verification.status)}
                                   </p>
-                                  
+
                                   <p className="mt-1 text-xs text-brand-grey">
                                     {formatLabel(
                                       verification.verificationMethod,
                                     )}
                                   </p>
                                 </div>
-                                
+
                                 <span className="text-xs text-brand-grey">
                                   {formatDate(verification.createdAt)}
                                 </span>
                               </div>
-                              
+
                               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div>
                                   <p className="text-xs font-medium text-brand-grey">
@@ -463,7 +482,7 @@ async function ProfessionalDetailsContent({
                                     {verification.reviewedBy.name}
                                   </p>
                                 </div>
-                                
+
                                 <div>
                                   <p className="text-xs font-medium text-brand-grey">
                                     Verification Reference
@@ -474,7 +493,7 @@ async function ProfessionalDetailsContent({
                                   </p>
                                 </div>
                               </div>
-                              
+
                               {verification.notes && (
                                 <div className="mt-3 border-t border-border pt-3">
                                   <p className="text-xs font-medium text-brand-grey">
