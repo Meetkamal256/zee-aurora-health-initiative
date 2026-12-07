@@ -18,6 +18,7 @@ type Credential = {
 type CredentialFormProps = {
   professionalId: string;
   credential?: Credential;
+  hasExistingCredentials?: boolean;
   onCancel?: () => void;
 };
 
@@ -44,6 +45,7 @@ function formatDateForInput(date: Date | string | null | undefined) {
 export default function CredentialForm({
   professionalId,
   credential,
+  hasExistingCredentials = false,
   onCancel,
 }: CredentialFormProps) {
   const router = useRouter();
@@ -134,6 +136,14 @@ export default function CredentialForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {!isEditMode && (
+        <p className="text-sm leading-6 text-brand-grey">
+          Add each qualification, professional licence, or certification
+          separately. Each credential will have its own supporting document and
+          document history.
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div>
           <label
@@ -297,7 +307,9 @@ export default function CredentialForm({
             ? "Saving..."
             : isEditMode
               ? "Save Changes"
-              : "Add Credential"}
+              : hasExistingCredentials
+                ? "Add Another Credential"
+                : "Add Credential"}
         </button>
       </div>
     </form>

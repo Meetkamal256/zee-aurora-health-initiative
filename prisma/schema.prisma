@@ -615,39 +615,43 @@ model CredentialVerification {
 // ============================================================
 // PROFESSIONAL CREDENTIAL DOCUMENTS
 // ============================================================
+// ============================================================
+// CREDENTIAL DOCUMENT REVIEW HISTORY
+// ============================================================
 
 model ProfessionalCredentialDocument {
-  id           String                         @id @default(cuid())
-  credentialId String
-  fileName     String
-  storageKey   String                         @unique
-  mimeType     String
-  fileSize     Int
-  reviewStatus CredentialDocumentReviewStatus @default(PENDING_REVIEW)
-  uploadedById String
-  reviewedById String?
-  reviewedAt   DateTime?
-  reviewNotes  String?
-  createdAt    DateTime                       @default(now())
-  updatedAt    DateTime                       @updatedAt
+  id                String                         @id @default(cuid())
+  credentialId      String
+  fileName          String
+  storageKey        String                         @unique
+  mimeType          String
+  fileSize          Int
+  versionNumber     Int                            @default(1)
+  previousVersionId String?                        @unique
+  reviewStatus      CredentialDocumentReviewStatus @default(PENDING_REVIEW)
+  uploadedById      String
+  reviewedById      String?
+  reviewedAt        DateTime?
+  reviewNotes       String?
+  createdAt         DateTime                       @default(now())
+  updatedAt         DateTime                       @updatedAt
 
-  credential ProfessionalCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
-  uploadedBy User                   @relation("CredentialDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
-  reviewedBy User?                  @relation("CredentialDocumentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  credential     ProfessionalCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
+  uploadedBy     User                   @relation("CredentialDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  reviewedBy     User?                  @relation("CredentialDocumentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  previousVersion ProfessionalCredentialDocument? @relation("CredentialDocumentVersions", fields: [previousVersionId], references: [id], onDelete: Restrict)
+  nextVersion     ProfessionalCredentialDocument? @relation("CredentialDocumentVersions")
 
   reviews CredentialDocumentReview[]
 
+  @@unique([credentialId, versionNumber])
   @@index([credentialId])
   @@index([reviewStatus])
   @@index([uploadedById])
   @@index([reviewedById])
   @@map("professional_credential_documents")
 }
-
-// ============================================================
-// CREDENTIAL DOCUMENT REVIEW HISTORY
-// ============================================================
-
 model CredentialDocumentReview {
   id           String                         @id @default(cuid())
   documentId   String

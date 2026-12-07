@@ -8,15 +8,21 @@ type MessageType = "success" | "error";
 
 type CredentialDocumentUploadFormProps = {
   credentialId: string;
+  hasExistingDocument?: boolean;
 };
 
 export function CredentialDocumentUploadForm({
   credentialId,
+  hasExistingDocument = false,
 }: CredentialDocumentUploadFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<MessageType>("success");
   const [isPending, startTransition] = useTransition();
+
+  const actionLabel = hasExistingDocument
+    ? "Replace supporting document"
+    : "Upload supporting document";
 
   // Automatically dismiss success messages after five seconds.
   // Error messages remain visible until the next submission attempt.
@@ -78,8 +84,16 @@ export function CredentialDocumentUploadForm({
           htmlFor={`credential-file-${credentialId}`}
           className="mb-2 block text-sm font-medium text-foreground"
         >
-          Upload supporting document
+          {actionLabel}
         </label>
+
+        {hasExistingDocument && (
+          <p className="mb-3 text-xs leading-5 text-brand-grey">
+            This uploads a new version for this credential. The previously
+            accepted document remains valid unless the replacement is accepted.
+            Previous versions are retained in the document history.
+          </p>
+        )}
 
         <label
           htmlFor={`credential-file-${credentialId}`}
@@ -138,7 +152,11 @@ export function CredentialDocumentUploadForm({
         disabled={isPending || !file}
         className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isPending ? "Uploading..." : "Upload document"}
+        {isPending
+          ? "Uploading..."
+          : hasExistingDocument
+            ? "Replace document"
+            : "Upload document"}
       </button>
     </form>
   );

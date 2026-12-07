@@ -653,6 +653,22 @@ export async function uploadCredentialDocument(
 
   let storageKey: string | null = null;
 
+  // Helper to clean up an uploaded R2 object if database creation fails.
+  async function cleanupUploadedDocument() {
+    if (!storageKey) return;
+
+    try {
+      await r2Private.send(
+        new DeleteObjectCommand({
+          Bucket: PRIVATE_CREDENTIALS_BUCKET,
+          Key: storageKey,
+        }),
+      );
+    } catch (cleanupError) {
+      console.error("Failed to clean up credential document:", cleanupError);
+    }
+  }
+
   try {
     // 8. Confirm that the credential exists.
     const credential = await prisma.professionalCredential.findUnique({
@@ -671,57 +687,126 @@ export async function uploadCredentialDocument(
     }
 
     // 9. Generate a unique private storage key.
-    storageKey = `credentials/${credential.id}/${crypto.randomUUID()}.${fileConfiguration.extension}`;
+    const uploadedStorageKey = `credentials/${credential.id}/${crypto.randomUUID()}.${fileConfiguration.extension}`;
+
+    storageKey = uploadedStorageKey;
 
     // 10. Upload the document to private R2 storage.
     await r2Private.send(
       new PutObjectCommand({
         Bucket: PRIVATE_CREDENTIALS_BUCKET,
-        Key: storageKey,
+        Key: uploadedStorageKey,
         Body: fileBuffer,
         ContentType: file.type,
       }),
     );
 
-    // 11. Save document metadata in the database.
-    const document = await prisma.professionalCredentialDocument.create({
-      data: {
-        credentialId: credential.id,
-        fileName:
-          file.name.split(/[\\/]/).pop()?.slice(0, 255) ||
-          "credential-document",
-        storageKey,
-        mimeType: file.type,
-        fileSize: file.size,
-        uploadedById: session.user.id,
-      },
+    // 11. Determine the next version and create the document.
+    const result = await prisma.$transaction(async (tx) => {
+      // Prevent multiple pending document uploads for one credential.
+      const pendingDocument = await tx.professionalCredentialDocument.findFirst(
+        {
+          where: {
+            credentialId: credential.id,
+            reviewStatus: "PENDING_REVIEW",
+          },
+          select: {
+            id: true,
+          },
+        },
+      );
+
+      if (pendingDocument) {
+        return {
+          kind: "pending" as const,
+        };
+      }
+
+      // Find the latest version, including previously rejected versions.
+      const latestDocument = await tx.professionalCredentialDocument.findFirst({
+        where: {
+          credentialId: credential.id,
+        },
+        orderBy: {
+          versionNumber: "desc",
+        },
+        select: {
+          id: true,
+          versionNumber: true,
+        },
+      });
+
+      const nextVersionNumber = latestDocument
+        ? latestDocument.versionNumber + 1
+        : 1;
+
+      // Create the new document version.
+      const document = await tx.professionalCredentialDocument.create({
+        data: {
+          credentialId: credential.id,
+          fileName:
+            file.name.split(/[\\/]/).pop()?.slice(0, 255) ||
+            "credential-document",
+          storageKey: uploadedStorageKey,
+          mimeType: file.type,
+          fileSize: file.size,
+          versionNumber: nextVersionNumber,
+          previousVersionId: latestDocument?.id ?? null,
+          uploadedById: session.user.id,
+          reviewStatus: "PENDING_REVIEW",
+        },
+        select: {
+          id: true,
+          versionNumber: true,
+        },
+      });
+
+      return {
+        kind: "created" as const,
+        document,
+      };
     });
 
-    // 12. Refresh the professional's details page.
+    // 12. Handle an existing pending replacement.
+    if (result.kind === "pending") {
+      await cleanupUploadedDocument();
+
+      return {
+        success: false,
+        message:
+          "A document is already awaiting review for this credential. Please wait until it has been reviewed before uploading another replacement.",
+      };
+    }
+
+    // 13. Refresh the professional's details page.
     revalidatePath(
       `/admin/healthcare-professionals/${credential.professionalId}`,
     );
 
     return {
       success: true,
-      message: "Credential document uploaded successfully.",
-      documentId: document.id,
+      message: `Credential document uploaded successfully as version ${result.document.versionNumber}.`,
+      documentId: result.document.id,
     };
   } catch (error) {
     console.error("Failed to upload credential document:", error);
 
-    // Remove the R2 object if the database operation failed.
-    if (storageKey) {
-      try {
-        await r2Private.send(
-          new DeleteObjectCommand({
-            Bucket: PRIVATE_CREDENTIALS_BUCKET,
-            Key: storageKey,
-          }),
-        );
-      } catch (cleanupError) {
-        console.error("Failed to clean up credential document:", cleanupError);
-      }
+    // Handle concurrent uploads or unique constraint conflicts.
+    const isUniqueConstraintError =
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002";
+
+    // 14. Remove the R2 object if database creation failed.
+    await cleanupUploadedDocument();
+
+    if (isUniqueConstraintError) {
+      return {
+        success: false,
+        message:
+          "Another document upload was completed while you were working. Please refresh and try again.",
+      };
     }
 
     return {
@@ -805,81 +890,140 @@ export async function reviewCredentialDocument(input: {
   }
 
   try {
-    // 4. Find the document and its uploader.
-    const document = await prisma.professionalCredentialDocument.findUnique({
-      where: { id: documentId },
-      select: {
-        id: true,
-        reviewStatus: true,
-        uploadedById: true,
-        credential: {
+    // 4. Perform the review inside a transaction.
+    const result = await prisma.$transaction(
+      async (tx) => {
+        // Find the document and its associated credential.
+        const document = await tx.professionalCredentialDocument.findUnique({
+          where: { id: documentId },
           select: {
-            professionalId: true,
+            id: true,
+            credentialId: true,
+            reviewStatus: true,
+            uploadedById: true,
+            credential: {
+              select: {
+                professionalId: true,
+              },
+            },
           },
-        },
-      },
-    });
+        });
 
-    if (!document) {
+        if (!document) {
+          return {
+            kind: "not-found" as const,
+          };
+        }
+
+        // Prevent administrators from reviewing their own uploads.
+        if (document.uploadedById === session.user.id) {
+          return {
+            kind: "self-review" as const,
+          };
+        }
+
+        // Only pending documents can receive a review decision.
+        if (document.reviewStatus !== "PENDING_REVIEW") {
+          return {
+            kind: "already-reviewed" as const,
+          };
+        }
+
+        // 5. Update the document only if it is still pending.
+        const updateResult = await tx.professionalCredentialDocument.updateMany(
+          {
+            where: {
+              id: document.id,
+              reviewStatus: "PENDING_REVIEW",
+            },
+            data: {
+              reviewStatus: status,
+              reviewedById: session.user.id,
+              reviewedAt: new Date(),
+              reviewNotes: notes || null,
+            },
+          },
+        );
+
+        // Protect against another administrator reviewing it first.
+        if (updateResult.count !== 1) {
+          return {
+            kind: "already-reviewed" as const,
+          };
+        }
+
+        // 6. If accepted, supersede all other accepted versions.
+        if (status === "ACCEPTED") {
+          await tx.professionalCredentialDocument.updateMany({
+            where: {
+              credentialId: document.credentialId,
+              id: {
+                not: document.id,
+              },
+              reviewStatus: "ACCEPTED",
+            },
+            data: {
+              reviewStatus: "SUPERSEDED",
+            },
+          });
+        }
+
+        // 7. Record the review history.
+        await tx.credentialDocumentReview.create({
+          data: {
+            documentId: document.id,
+            reviewedById: session.user.id,
+            status,
+            notes: notes || null,
+          },
+        });
+
+        return {
+          kind: "success" as const,
+          professionalId: document.credential.professionalId,
+        };
+      },
+      {
+        isolationLevel: "Serializable",
+      },
+    );
+    
+    // 8. Handle transaction outcomes.
+    if (result.kind === "not-found") {
       return {
         success: false,
         message: "The credential document was not found.",
       };
     }
-
-    // 5. Prevent administrators from reviewing their own uploads.
-    if (document.uploadedById === session.user.id) {
+    
+    if (result.kind === "self-review") {
       return {
         success: false,
         message: "You cannot review a document you uploaded.",
       };
     }
 
-    // 6. Prevent review of superseded documents.
-    if (document.reviewStatus === "SUPERSEDED") {
+    if (result.kind === "already-reviewed") {
       return {
         success: false,
-        message: "Superseded documents cannot be reviewed.",
+        message:
+          "This document has already been reviewed or is no longer awaiting review. Please refresh the page.",
       };
     }
 
-    // 7. Update the document and record its review history.
-    await prisma.$transaction([
-      prisma.professionalCredentialDocument.update({
-        where: { id: document.id },
-        data: {
-          reviewStatus: status,
-          reviewedById: session.user.id,
-          reviewedAt: new Date(),
-          reviewNotes: notes || null,
-        },
-      }),
-
-      prisma.credentialDocumentReview.create({
-        data: {
-          documentId: document.id,
-          reviewedById: session.user.id,
-          status,
-          notes: notes || null,
-        },
-      }),
-    ]);
-
-    // 8. Refresh the professional's details page.
-    revalidatePath(
-      `/admin/healthcare-professionals/${document.credential.professionalId}`,
-    );
-
+    // 9. Refresh the professional's details page.
+    revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
+    
     return {
       success: true,
       message:
         status === "ACCEPTED"
-          ? "Credential document accepted successfully."
-          : "Credential document rejected successfully.",
+          ? "Credential document accepted successfully. All previous accepted versions have been superseded."
+          : "Credential document rejected successfully. Previous accepted versions remain unchanged.",
     };
   } catch (error) {
     console.error("Failed to review credential document:", error);
-
+    
     return {
       success: false,
       message: "Unable to review the document. Please try again.",
