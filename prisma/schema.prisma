@@ -731,7 +731,7 @@ model ServiceAppointmentMode {
   createdAt DateTime        @default(now())
   
   service HealthcareService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-
+  
   @@unique([serviceId, mode])
   @@map("service_appointment_modes")
 }
