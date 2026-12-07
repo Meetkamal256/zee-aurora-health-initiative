@@ -688,7 +688,6 @@ model HealthcareServiceCategory {
   @@index([isActive, sortOrder])
   @@map("healthcare_service_categories")
 }
-
 model HealthcareService {
   id                         String                   @id @default(cuid())
   categoryId                 String
@@ -696,7 +695,8 @@ model HealthcareService {
   slug                       String                   @unique
   shortDescription           String?
   description                String?
-  defaultDurationMinutes     Int
+  image                      String?
+  defaultDurationMinutes     Int?
   bufferMinutes              Int                      @default(0)
   preAppointmentInstructions String?
   pricingType                ServicePricingType       @default(NO_PRICE_DISPLAY)
@@ -710,14 +710,14 @@ model HealthcareService {
   sortOrder                  Int                      @default(0)
   createdAt                  DateTime                 @default(now())
   updatedAt                  DateTime                 @updatedAt
-
+  
   category                    HealthcareServiceCategory           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   appointmentModes            ServiceAppointmentMode[]
   professionals               ProfessionalService[]
   credentialRequirementGroups ServiceCredentialRequirementGroup[]
   appointments                Appointment[]
   eligibilityApprovedBy       User?                               @relation("HealthcareServiceEligibilityApprover", fields: [eligibilityApprovedById], references: [id], onDelete: Restrict)
-
+  
   @@index([categoryId, isActive, sortOrder])
   @@index([isActive, acceptsAppointments])
   @@index([eligibilityStatus])
@@ -729,7 +729,7 @@ model ServiceAppointmentMode {
   serviceId String
   mode      AppointmentMode
   createdAt DateTime        @default(now())
-
+  
   service HealthcareService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   @@unique([serviceId, mode])
