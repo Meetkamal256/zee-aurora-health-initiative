@@ -1,0 +1,161 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import Pagination from "../../components/pagination";
+
+import HealthcareServicesTable from "./healthcare-services-table";
+
+type HealthcareService = {
+  id: string;
+  name: string;
+  slug: string;
+  shortDescription: string | null;
+  image: string | null;
+  defaultDurationMinutes: number | null;
+  pricingType:
+    | "FIXED_PRICE"
+    | "STARTING_PRICE"
+    | "PRICE_ON_REQUEST"
+    | "NO_PRICE_DISPLAY";
+  priceAmount: string | null;
+  currency: string;
+  eligibilityStatus: "PENDING_REVIEW" | "APPROVED";
+  isActive: boolean;
+  acceptsAppointments: boolean;
+  sortOrder: number;
+  category: {
+    id: string;
+    name: string;
+    isActive: boolean;
+  };
+  _count: {
+    professionals: number;
+  };
+};
+
+type ServiceStatus = "ALL" | "ACTIVE" | "INACTIVE";
+
+interface HealthcareServicesListProps {
+  services: HealthcareService[];
+}
+
+export default function HealthcareServicesList({
+  services,
+}: HealthcareServicesListProps) {
+  const [activeStatus, setActiveStatus] = useState<ServiceStatus>("ALL");
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  
+  const filteredServices = useMemo(() => {
+    return services.filter((service) => {
+      const matchesStatus =
+        activeStatus === "ALL" ||
+        (activeStatus === "ACTIVE" && service.isActive) ||
+        (activeStatus === "INACTIVE" && !service.isActive);
+      
+      const searchTerm = search.trim().toLowerCase();
+
+      const matchesSearch =
+        !searchTerm ||
+        service.name.toLowerCase().includes(searchTerm) ||
+        service.slug.toLowerCase().includes(searchTerm) ||
+        service.shortDescription?.toLowerCase().includes(searchTerm) ||
+        service.category.name.toLowerCase().includes(searchTerm);
+
+      return matchesStatus && matchesSearch;
+    });
+  }, [services, activeStatus, search]);
+
+  const totalItems = filteredServices.length;
+  const totalPages = Math.ceil(totalItems / pageSize);
+
+  const paginatedServices = filteredServices.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+
+  function handleStatusChange(status: ServiceStatus) {
+    setActiveStatus(status);
+    setCurrentPage(1);
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    setCurrentPage(1);
+  }
+  
+  function handlePageSizeChange(value: number) {
+    setPageSize(value);
+    setCurrentPage(1);
+  }
+  
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          disabled
+          className="inline-flex cursor-not-allowed items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white opacity-60"
+          title="Service creation will be added in the next step"
+        >
+          Add service
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {(["ALL", "ACTIVE", "INACTIVE"] as const).map((status) => {
+          const isSelected = activeStatus === status;
+
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => handleStatusChange(status)}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                isSelected
+                  ? "bg-primary text-white"
+                  : "border border-border bg-background text-brand-grey hover:bg-muted"
+              }`}
+            >
+              {status === "ALL"
+                ? "All"
+                : status === "ACTIVE"
+                  ? "Active"
+                  : "Inactive"}
+            </button>
+          );
+        })}
+      </div>
+
+      <div>
+        <label htmlFor="healthcare-service-search" className="sr-only">
+          Search healthcare services
+        </label>
+
+        <input
+          id="healthcare-service-search"
+          type="search"
+          value={search}
+          onChange={(event) => handleSearchChange(event.target.value)}
+          placeholder="Search services by name, slug, description or category..."
+          className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary"
+        />
+      </div>
+
+      <HealthcareServicesTable services={paginatedServices} />
+
+      {totalItems > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={handlePageSizeChange}
+        />
+      )}
+    </div>
+  );
+}

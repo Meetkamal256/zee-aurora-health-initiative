@@ -47,5 +47,8 @@ export async function getHealthcareServices() {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
 
-  return services;
+  return services.map((service) => ({
+    ...service,
+    priceAmount: service.priceAmount?.toString() ?? null,
+  }));
 }
