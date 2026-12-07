@@ -14,6 +14,12 @@ import {
   FiSettings,
   FiX,
   FiUserCheck,
+  FiClock,
+  FiFileText,
+  FiImage,
+  FiBell,
+  FiBarChart2,
+  FiShield,
 } from "react-icons/fi";
 
 import { useAdminSidebar } from "./admin-sidebar-provider";
@@ -22,60 +28,131 @@ interface AdminSidebarProps {
   role: string;
 }
 
-const navigationItems = [
+const navigationGroups = [
   {
-    label: "Dashboard",
-    href: "/admin/dashboard",
-    icon: FiGrid,
-    roles: ["superadmin", "admin", "appointmentManager", "contentManager"],
+    label: "Overview",
+    items: [
+      {
+        label: "Dashboard",
+        href: "/admin/dashboard",
+        icon: FiGrid,
+        roles: ["superadmin", "admin", "appointmentManager", "contentManager"],
+      },
+      {
+        label: "Reports",
+        href: "/admin/reports",
+        icon: FiBarChart2,
+        roles: ["superadmin", "admin", "appointmentManager", "contentManager"],
+      },
+    ],
   },
   {
     label: "Appointments",
-    href: "/admin/appointments",
-    icon: FiCalendar,
-    roles: ["superadmin", "admin", "appointmentManager"],
+    items: [
+      {
+        label: "Appointments",
+        href: "/admin/appointments",
+        icon: FiCalendar,
+        roles: ["superadmin", "admin", "appointmentManager"],
+      },
+    ],
   },
   {
-    label: "Healthcare Professionals",
-    href: "/admin/healthcare-professionals",
-    icon: FiUserCheck,
-    roles: ["superadmin", "admin"],
+    label: "People & Care",
+    items: [
+      {
+        label: "Healthcare Professionals",
+        href: "/admin/healthcare-professionals",
+        icon: FiUserCheck,
+        roles: ["superadmin", "admin", "appointmentManager"],
+      },
+      {
+        label: "Availability",
+        href: "/admin/availability",
+        icon: FiClock,
+        roles: ["superadmin", "admin", "appointmentManager"],
+      },
+      {
+        label: "Healthcare Services",
+        href: "/admin/services",
+        icon: FiBriefcase,
+        roles: ["superadmin", "admin", "contentManager"],
+      },
+    ],
   },
   {
-    label: "Services",
-    href: "/admin/services",
-    icon: FiBriefcase,
-    roles: ["superadmin", "admin", "appointmentManager"],
+    label: "Operations",
+    items: [
+      {
+        label: "Enquiries",
+        href: "/admin/enquiries",
+        icon: FiMessageSquare,
+        roles: ["superadmin", "admin"],
+      },
+    ],
   },
   {
-    label: "Enquiries",
-    href: "/admin/enquiries",
-    icon: FiMessageSquare,
-    roles: ["superadmin", "admin", "appointmentManager"],
+    label: "Programmes",
+    items: [
+      {
+        label: "Training",
+        href: "/admin/training",
+        icon: FiAward,
+        roles: ["superadmin", "admin", "contentManager"],
+      },
+    ],
   },
   {
-    label: "Health Resources",
-    href: "/admin/resources",
-    icon: FiBookOpen,
-    roles: ["superadmin", "admin", "contentManager"],
+    label: "Content Management",
+    items: [
+      {
+        label: "Health Resources",
+        href: "/admin/resources",
+        icon: FiBookOpen,
+        roles: ["superadmin", "admin", "contentManager"],
+      },
+      {
+        label: "Website Content",
+        href: "/admin/content",
+        icon: FiFileText,
+        roles: ["superadmin", "admin", "contentManager"],
+      },
+      {
+        label: "Media Library",
+        href: "/admin/media",
+        icon: FiImage,
+        roles: ["superadmin", "admin", "contentManager"],
+      },
+    ],
   },
   {
-    label: "Training",
-    href: "/admin/training",
-    icon: FiAward,
-    roles: ["superadmin", "admin", "appointmentManager"],
-  },
-  {
-    label: "Users",
-    href: "/admin/users",
-    icon: FiUsers,
-    roles: ["superadmin", "admin"],
-  },
-  {
-    label: "Settings",
-    href: "/admin/settings",
-    icon: FiSettings,
-    roles: ["superadmin", "admin"],
+    label: "System",
+    items: [
+      {
+        label: "Notifications & Jobs",
+        href: "/admin/notifications",
+        icon: FiBell,
+        roles: ["superadmin", "admin"],
+      },
+      {
+        label: "Admin Users",
+        href: "/admin/users",
+        icon: FiUsers,
+        roles: ["superadmin"],
+      },
+      {
+        label: "Audit Logs",
+        href: "/admin/audit-logs",
+        icon: FiShield,
+        roles: ["superadmin", "admin"],
+      },
+      {
+        label: "Settings",
+        href: "/admin/settings",
+        icon: FiSettings,
+        roles: ["superadmin", "admin", "appointmentManager"],
+      },
+    ],
   },
 ];
 
@@ -83,9 +160,12 @@ export default function AdminSidebar({ role }: AdminSidebarProps) {
   const pathname = usePathname();
   const { isSidebarOpen, closeSidebar } = useAdminSidebar();
 
-  const visibleNavigationItems = navigationItems.filter((item) =>
-    item.roles.includes(role),
-  );
+  const visibleNavigationGroups = navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => item.roles.includes(role)),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <>
@@ -136,31 +216,42 @@ export default function AdminSidebar({ role }: AdminSidebarProps) {
         {/* Navigation */}
         <nav
           aria-label="Admin navigation"
-          className="flex-1 space-y-1 px-3 py-6"
+          className="flex-1 space-y-6 px-3 py-6"
         >
-          {visibleNavigationItems.map((item) => {
-            const Icon = item.icon;
+          {visibleNavigationGroups.map((group) => (
+            <div key={group.label}>
+              <h2 className="mb-2 px-4 text-xs font-semibold uppercase tracking-wider text-brand-white/40">
+                {group.label}
+              </h2>
 
-            const isActive =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={closeSidebar}
-                aria-current={isActive ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-lg border-l-2 px-4 py-3 text-sm transition-colors ${
-                  isActive
-                    ? "border-secondary bg-primary font-medium text-brand-white"
-                    : "border-transparent text-brand-white/75 hover:bg-admin-sidebar-hover hover:text-brand-white"
-                }`}
-              >
-                <Icon size={18} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+                  const isActive =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={closeSidebar}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`flex items-center gap-3 rounded-lg border-l-2 px-4 py-3 text-sm transition-colors ${
+                        isActive
+                          ? "border-secondary bg-primary font-medium text-brand-white"
+                          : "border-transparent text-brand-white/75 hover:bg-admin-sidebar-hover hover:text-brand-white"
+                      }`}
+                    >
+                      <Icon size={18} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
       </aside>
     </>
