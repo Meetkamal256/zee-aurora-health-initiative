@@ -58,35 +58,35 @@ export default function CreateHealthcareServiceForm({
   categories,
 }: CreateHealthcareServiceFormProps) {
   const router = useRouter();
-
+  
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
-
+  
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
-
+  
   const [defaultDurationMinutes, setDefaultDurationMinutes] = useState("");
   const [bufferMinutes, setBufferMinutes] = useState("0");
   const [appointmentModes, setAppointmentModes] = useState<AppointmentMode[]>(
     [],
   );
-
+  
   const [pricingType, setPricingType] =
     useState<PricingType>("NO_PRICE_DISPLAY");
   const [priceAmount, setPriceAmount] = useState("");
-
+  
   const [preAppointmentInstructions, setPreAppointmentInstructions] =
     useState("");
   const [sortOrder, setSortOrder] = useState("0");
-
+  
   // Only active categories can be assigned to new healthcare services.
   const activeCategories = categories.filter((category) => category.isActive);
-
+  
   const requiresPrice =
     pricingType === "FIXED_PRICE" || pricingType === "STARTING_PRICE";
-
+  
   function toggleAppointmentMode(mode: AppointmentMode) {
     setAppointmentModes((current) =>
       current.includes(mode)

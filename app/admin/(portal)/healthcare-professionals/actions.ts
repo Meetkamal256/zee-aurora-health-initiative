@@ -1455,7 +1455,7 @@ export async function updateProfessionalOperationalStatus(
       message: "You must be logged in to update professional status.",
     };
   }
-
+  
   // 2. Check permission.
   const role = session.user.role as
     | "superadmin"
@@ -1601,7 +1601,7 @@ export async function updateProfessionalOperationalStatus(
     };
   } catch (error) {
     console.error("Failed to update professional operational status:", error);
-
+    
     return {
       success: false,
       message: "Unable to update professional status. Please try again.",

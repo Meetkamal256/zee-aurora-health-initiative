@@ -83,6 +83,7 @@ enum ServiceCredentialMatchMode {
 enum ServiceEligibilityStatus {
   PENDING_REVIEW
   APPROVED
+  REJECTED
 }
 
 enum HealthcareLocationType {
@@ -330,12 +331,12 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
-
+  
   role       String?
   banned     Boolean?  @default(false)
   banReason  String?
   banExpires DateTime?
-
+  
   // ZAHI administration relationships
   adminProfile             AdminProfile?
   deactivatedAdminProfiles AdminProfile[]           @relation("AdminProfileDeactivatedBy")
@@ -344,12 +345,12 @@ model User {
   adminStatusChanges       AdminStatusHistory[]     @relation("AdminStatusChangedBy")
   auditLogs                AuditLog[]               @relation("AuditLogActor")
   credentialVerifications  CredentialVerification[]
-
+  
   // Credential document relationships
   credentialDocumentsUploaded ProfessionalCredentialDocument[] @relation("CredentialDocumentUploader")
   credentialDocumentsReviewed ProfessionalCredentialDocument[] @relation("CredentialDocumentReviewer")
   credentialDocumentReviews   CredentialDocumentReview[]       @relation("CredentialDocumentReviewHistory")
-
+  
   availabilityExceptionsCreated     AvailabilityException[]
   trainingAttendanceRecords         TrainingAttendance[]
   healthResourcesCreated            HealthResource[]               @relation("HealthResourceCreator")
@@ -371,7 +372,8 @@ model User {
   followUpTasksCreated              FollowUpTask[]                 @relation("FollowUpTaskCreator")
   followUpTasksCompleted            FollowUpTask[]                 @relation("FollowUpTaskCompleter")
   approvedHealthcareServices        HealthcareService[]            @relation("HealthcareServiceEligibilityApprover")
-
+  rejectedHealthcareServices        HealthcareService[]            @relation("HealthcareServiceEligibilityRejector")
+  
   @@unique([email])
   @@map("user")
 }
@@ -684,10 +686,11 @@ model HealthcareServiceCategory {
   updatedAt   DateTime @updatedAt
   
   services HealthcareService[]
-
+  
   @@index([isActive, sortOrder])
   @@map("healthcare_service_categories")
 }
+
 model HealthcareService {
   id                         String                   @id @default(cuid())
   categoryId                 String
@@ -705,6 +708,9 @@ model HealthcareService {
   eligibilityStatus          ServiceEligibilityStatus @default(PENDING_REVIEW)
   eligibilityApprovedById    String?
   eligibilityApprovedAt      DateTime?
+  eligibilityRejectedById    String?
+  eligibilityRejectedAt      DateTime?
+  eligibilityRejectionReason String?
   isActive                   Boolean                  @default(false)
   acceptsAppointments        Boolean                  @default(false)
   sortOrder                  Int                      @default(0)
@@ -717,12 +723,14 @@ model HealthcareService {
   credentialRequirementGroups ServiceCredentialRequirementGroup[]
   appointments                Appointment[]
   eligibilityApprovedBy       User?                               @relation("HealthcareServiceEligibilityApprover", fields: [eligibilityApprovedById], references: [id], onDelete: Restrict)
+  eligibilityRejectedBy       User?                               @relation("HealthcareServiceEligibilityRejector", fields: [eligibilityRejectedById], references: [id], onDelete: Restrict)
   
   @@index([categoryId, isActive, sortOrder])
   @@index([isActive, acceptsAppointments])
   @@index([eligibilityStatus])
   @@map("healthcare_services")
 }
+
 
 model ServiceAppointmentMode {
   id        String          @id @default(cuid())

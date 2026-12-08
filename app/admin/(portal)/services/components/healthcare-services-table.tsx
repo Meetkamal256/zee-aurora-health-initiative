@@ -1,5 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+import { reviewHealthcareService } from "../actions/review-healthcare-service";
+
 type HealthcareService = {
   id: string;
   name: string;
@@ -14,7 +19,7 @@ type HealthcareService = {
     | "NO_PRICE_DISPLAY";
   priceAmount: string | null;
   currency: string;
-  eligibilityStatus: "PENDING_REVIEW" | "APPROVED";
+  eligibilityStatus: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
   isActive: boolean;
   acceptsAppointments: boolean;
   sortOrder: number;
@@ -30,7 +35,15 @@ type HealthcareService = {
 
 interface HealthcareServicesTableProps {
   services: HealthcareService[];
+  canReviewServices: boolean;
 }
+
+type Feedback = {
+  type: "success" | "error";
+  message: string;
+};
+
+type ReviewAction = "APPROVE" | "REJECT";
 
 function getPricingLabel(service: HealthcareService) {
   switch (service.pricingType) {
@@ -38,12 +51,12 @@ function getPricingLabel(service: HealthcareService) {
       return service.priceAmount
         ? `${service.currency} ${Number(service.priceAmount).toLocaleString()}`
         : "Price not set";
-    
+
     case "STARTING_PRICE":
       return service.priceAmount
         ? `From ${service.currency} ${Number(service.priceAmount).toLocaleString()}`
         : "Starting price not set";
-    
+
     case "PRICE_ON_REQUEST":
       return "Price on request";
 
@@ -55,9 +68,110 @@ function getPricingLabel(service: HealthcareService) {
   }
 }
 
+function getEligibilityLabel(status: HealthcareService["eligibilityStatus"]) {
+  switch (status) {
+    case "APPROVED":
+      return "Approved";
+    case "REJECTED":
+      return "Rejected";
+    case "PENDING_REVIEW":
+      return "Pending review";
+  }
+}
+
+function getEligibilityStyles(status: HealthcareService["eligibilityStatus"]) {
+  switch (status) {
+    case "APPROVED":
+      return "bg-green-100 text-green-700";
+    case "REJECTED":
+      return "bg-red-100 text-red-700";
+    case "PENDING_REVIEW":
+      return "bg-amber-100 text-amber-700";
+  }
+}
+
 export default function HealthcareServicesTable({
   services,
+  canReviewServices,
 }: HealthcareServicesTableProps) {
+  const router = useRouter();
+
+  const [selectedService, setSelectedService] =
+    useState<HealthcareService | null>(null);
+
+  const [reviewAction, setReviewAction] = useState<ReviewAction | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  function openReviewModal(service: HealthcareService, action: ReviewAction) {
+    setSelectedService(service);
+    setReviewAction(action);
+    setRejectionReason("");
+    setFeedback(null);
+  }
+
+  function closeReviewModal() {
+    if (isSubmitting) return;
+
+    setSelectedService(null);
+    setReviewAction(null);
+    setRejectionReason("");
+  }
+
+  async function handleReview() {
+    if (!selectedService || !reviewAction) return;
+
+    const reason = rejectionReason.trim();
+
+    if (reviewAction === "REJECT" && !reason) {
+      setFeedback({
+        type: "error",
+        message: "Please provide a reason for rejecting this service.",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const result =
+        reviewAction === "APPROVE"
+          ? await reviewHealthcareService(selectedService.id, "APPROVE")
+          : await reviewHealthcareService(selectedService.id, "REJECT", reason);
+
+      if (!result.success) {
+        setFeedback({
+          type: "error",
+          message: result.message,
+        });
+        return;
+      }
+
+      setSelectedService(null);
+      setReviewAction(null);
+      setRejectionReason("");
+
+      setFeedback({
+        type: "success",
+        message: result.message,
+      });
+
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: "error",
+        message:
+          reviewAction === "APPROVE"
+            ? "Unable to approve this service. Please try again."
+            : "Unable to reject this service. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   if (services.length === 0) {
     return (
       <div className="rounded-xl border border-border bg-background px-6 py-12 text-center">
@@ -65,7 +179,7 @@ export default function HealthcareServicesTable({
           No services found
         </h3>
 
-        <p className="mt-2 text-sm text-brand-grey">
+        <p className="mt-2 text-sm text-muted-foreground">
           Try adjusting your search or filters.
         </p>
       </div>
@@ -73,103 +187,322 @@ export default function HealthcareServicesTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-background">
-      <table className="w-full min-w-300 text-left text-sm">
-        <thead className="border-b border-border bg-muted">
-          <tr>
-            <th className="px-5 py-4 font-medium text-foreground">Service</th>
-
-            <th className="px-5 py-4 font-medium text-foreground">Category</th>
-
-            <th className="px-5 py-4 font-medium text-foreground">Duration</th>
-
-            <th className="px-5 py-4 font-medium text-foreground">Pricing</th>
-
-            <th className="px-5 py-4 font-medium text-foreground">
-              Eligibility
-            </th>
-
-            <th className="px-5 py-4 font-medium text-foreground">
-              Appointments
-            </th>
-
-            <th className="px-5 py-4 font-medium text-foreground">Status</th>
-          </tr>
-        </thead>
-
-        <tbody className="divide-y divide-border">
-          {services.map((service) => (
-            <tr
-              key={service.id}
-              className="transition-colors hover:bg-muted/50"
+    <>
+      <div className="space-y-4">
+        {/* Feedback Toast */}
+        {feedback && (
+          <div
+            role={feedback.type === "error" ? "alert" : "status"}
+            aria-live="polite"
+            className={`fixed right-4 top-4 z-60 flex w-[calc(100%-2rem)] max-w-md items-start gap-3 rounded-xl border p-4 shadow-lg ${
+              feedback.type === "success"
+                ? "border-green-200 bg-background"
+                : "border-red-200 bg-background"
+            }`}
+          >
+            <span
+              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                feedback.type === "success"
+                  ? "bg-green-100 text-green-700"
+                  : "bg-red-100 text-red-700"
+              }`}
             >
-              <td className="px-5 py-4">
-                <div>
-                  <p className="font-medium text-foreground">{service.name}</p>
+              {feedback.type === "success" ? "✓" : "!"}
+            </span>
 
-                  {service.shortDescription && (
-                    <p className="mt-1 max-w-sm truncate text-xs text-brand-grey">
-                      {service.shortDescription}
-                    </p>
+            <p className="flex-1 text-sm text-foreground">{feedback.message}</p>
+
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              aria-label="Dismiss notification"
+              className="rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {/* Healthcare Services Table */}
+        <div className="overflow-x-auto rounded-xl border border-border bg-background">
+          <table className="w-full min-w-275 text-left text-sm">
+            <thead className="border-b border-border bg-muted">
+              <tr>
+                <th className="px-5 py-4 font-medium text-foreground">
+                  Service
+                </th>
+
+                <th className="px-5 py-4 font-medium text-foreground">
+                  Category
+                </th>
+
+                <th className="px-5 py-4 font-medium text-foreground">
+                  Duration
+                </th>
+
+                <th className="px-5 py-4 font-medium text-foreground">
+                  Pricing
+                </th>
+
+                <th className="px-5 py-4 font-medium text-foreground">
+                  Eligibility
+                </th>
+
+                <th className="px-5 py-4 font-medium text-foreground">
+                  Appointments
+                </th>
+
+                <th className="px-5 py-4 font-medium text-foreground">
+                  Status
+                </th>
+
+                {canReviewServices && (
+                  <th className="px-5 py-4 font-medium text-foreground">
+                    Actions
+                  </th>
+                )}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-border">
+              {services.map((service) => (
+                <tr
+                  key={service.id}
+                  className="transition-colors hover:bg-muted/50"
+                >
+                  <td className="px-5 py-4">
+                    <div>
+                      <p className="font-medium text-foreground">
+                        {service.name}
+                      </p>
+
+                      {service.shortDescription && (
+                        <p className="mt-1 max-w-sm truncate text-xs text-muted-foreground">
+                          {service.shortDescription}
+                        </p>
+                      )}
+                    </div>
+                  </td>
+
+                  <td className="px-5 py-4 text-muted-foreground">
+                    {service.category.name}
+                  </td>
+
+                  <td className="px-5 py-4 text-muted-foreground">
+                    {service.defaultDurationMinutes
+                      ? `${service.defaultDurationMinutes} mins`
+                      : "Not set"}
+                  </td>
+
+                  <td className="px-5 py-4 text-muted-foreground">
+                    {getPricingLabel(service)}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityStyles(
+                        service.eligibilityStatus,
+                      )}`}
+                    >
+                      {getEligibilityLabel(service.eligibilityStatus)}
+                    </span>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                        service.acceptsAppointments
+                          ? "bg-green-100 text-green-700"
+                          : "bg-gray-100 text-gray-600"
+                      }`}
+                    >
+                      {service.acceptsAppointments ? "Enabled" : "Disabled"}
+                    </span>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                        service.isActive
+                          ? "bg-green-100 text-green-700"
+                          : "bg-gray-100 text-gray-600"
+                      }`}
+                    >
+                      {service.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+
+                  {/* Review Actions */}
+                  {canReviewServices && (
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        {service.eligibilityStatus !== "APPROVED" && (
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(service, "APPROVE")}
+                            disabled={isSubmitting}
+                            className="rounded-lg bg-primary px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            Approve
+                          </button>
+                        )}
+
+                        {service.eligibilityStatus !== "REJECTED" && (
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(service, "REJECT")}
+                            disabled={isSubmitting}
+                            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Review Confirmation Modal */}
+      {selectedService && reviewAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeReviewModal();
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="review-service-title"
+            className="w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl"
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${
+                  reviewAction === "APPROVE"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-red-100 text-red-700"
+                }`}
+              >
+                {reviewAction === "APPROVE" ? "✓" : "!"}
+              </div>
+
+              <div>
+                <h2
+                  id="review-service-title"
+                  className="text-lg font-semibold text-foreground"
+                >
+                  {reviewAction === "APPROVE"
+                    ? "Approve Healthcare Service"
+                    : "Reject Healthcare Service"}
+                </h2>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {selectedService.name}
+                </p>
+              </div>
+            </div>
+
+            {reviewAction === "APPROVE" ? (
+              <div className="mt-5 space-y-3">
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Are you sure you want to approve this healthcare service? This
+                  confirms that it has passed the eligibility review.
+                </p>
+
+                <div className="rounded-lg border border-border bg-muted/50 p-4">
+                  <p className="text-sm font-medium text-foreground">
+                    Please note
+                  </p>
+
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    Approval does not automatically activate the service or
+                    enable appointment bookings. These remain separate
+                    administrative decisions.
+                  </p>
                 </div>
-              </td>
+              </div>
+            ) : (
+              <div className="mt-5">
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Please provide a reason for rejecting this healthcare service.
+                  This reason will be recorded for administrative reference.
+                </p>
 
-              <td className="px-5 py-4 text-brand-grey">
-                {service.category.name}
-              </td>
+                <div className="mt-4">
+                  <label
+                    htmlFor="rejection-reason"
+                    className="mb-2 block text-sm font-medium text-foreground"
+                  >
+                    Rejection reason
+                  </label>
 
-              <td className="px-5 py-4 text-brand-grey">
-                {service.defaultDurationMinutes
-                  ? `${service.defaultDurationMinutes} mins`
-                  : "Not set"}
-              </td>
+                  <textarea
+                    id="rejection-reason"
+                    value={rejectionReason}
+                    onChange={(event) => setRejectionReason(event.target.value)}
+                    maxLength={2000}
+                    rows={5}
+                    placeholder="Explain why this healthcare service is being rejected..."
+                    disabled={isSubmitting}
+                    className="w-full resize-y rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-50"
+                  />
 
-              <td className="px-5 py-4 text-brand-grey">
-                {getPricingLabel(service)}
-              </td>
+                  <p className="mt-1 text-right text-xs text-muted-foreground">
+                    {rejectionReason.length}/2000 characters
+                  </p>
+                </div>
+              </div>
+            )}
 
-              <td className="px-5 py-4">
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                    service.eligibilityStatus === "APPROVED"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-amber-100 text-amber-700"
-                  }`}
-                >
-                  {service.eligibilityStatus === "APPROVED"
-                    ? "Approved"
-                    : "Pending review"}
-                </span>
-              </td>
+            {feedback?.type === "error" && (
+              <p role="alert" className="mt-3 text-sm text-red-600">
+                {feedback.message}
+              </p>
+            )}
 
-              <td className="px-5 py-4">
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                    service.acceptsAppointments
-                      ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-600"
-                  }`}
-                >
-                  {service.acceptsAppointments ? "Enabled" : "Disabled"}
-                </span>
-              </td>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeReviewModal}
+                disabled={isSubmitting}
+                className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
 
-              <td className="px-5 py-4">
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                    service.isActive
-                      ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-600"
-                  }`}
-                >
-                  {service.isActive ? "Active" : "Inactive"}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              <button
+                type="button"
+                onClick={handleReview}
+                disabled={
+                  isSubmitting ||
+                  (reviewAction === "REJECT" && !rejectionReason.trim())
+                }
+                className={`rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  reviewAction === "APPROVE"
+                    ? "bg-primary hover:bg-secondary"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+              >
+                {isSubmitting
+                  ? reviewAction === "APPROVE"
+                    ? "Approving..."
+                    : "Rejecting..."
+                  : reviewAction === "APPROVE"
+                    ? "Confirm Approval"
+                    : "Confirm Rejection"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

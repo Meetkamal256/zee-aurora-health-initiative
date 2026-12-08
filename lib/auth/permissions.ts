@@ -3,7 +3,7 @@ import { defaultStatements } from "better-auth/plugins/admin/access";
 
 const statement = {
   ...defaultStatements,
-  
+
   appointments: [
     "create",
     "read",
@@ -17,7 +17,7 @@ const statement = {
   availability: ["read", "create", "update", "deactivate"],
   
   professionals: ["read", "create", "update", "deactivate"],
-  
+
   credentials: [
     "read",
     "create",
@@ -28,19 +28,20 @@ const statement = {
   ],
   
   locations: ["read", "create", "update", "deactivate"],
-  
+
   services: [
     "read",
     "create",
     "update",
     "deactivate",
+    "review",
     "manageRequirements",
     "manageModes",
     "managePricing",
   ],
-  
+
   enquiries: ["read", "update", "assign", "close", "markSpam", "export"],
-  
+
   training: [
     "read",
     "create",
@@ -51,7 +52,7 @@ const statement = {
     "cancelSessions",
     "export",
   ],
-  
+
   content: [
     "read",
     "create",
@@ -61,7 +62,7 @@ const statement = {
     "publish",
     "archive",
   ],
-  
+
   resources: [
     "read",
     "create",
@@ -71,15 +72,15 @@ const statement = {
     "publish",
     "archive",
   ],
-  
+
   media: ["read", "upload", "update", "deactivate"],
-  
+
   tasks: ["read", "create", "update", "assign", "complete", "cancel"],
-  
+
   settings: ["read", "update"],
-  
+
   auditLogs: ["read", "export"],
-  
+
   reports: ["read", "export"],
 } as const;
 
@@ -88,7 +89,7 @@ export const ac = createAccessControl(statement);
 export const superadmin = ac.newRole({
   user: ["list", "get", "set-role", "update"],
   session: ["list", "revoke"],
-  
+
   appointments: statement.appointments,
   availability: statement.availability,
   professionals: statement.professionals,
@@ -109,7 +110,7 @@ export const superadmin = ac.newRole({
 export const admin = ac.newRole({
   user: ["list", "get"],
   session: ["list", "revoke"],
-  
+
   appointments: statement.appointments,
   availability: statement.availability,
   professionals: statement.professionals,
@@ -129,31 +130,31 @@ export const admin = ac.newRole({
 
 export const appointmentManager = ac.newRole({
   appointments: ["create", "read", "update", "cancel", "assign"],
-  
+
   availability: statement.availability,
-  
+
   professionals: ["read"],
   locations: ["read"],
   services: ["read"],
-  
+
   enquiries: ["read", "update", "assign", "close"],
-  
+
   training: [
     "read",
     "manageRegistrations",
     "manageAttendance",
     "manageWaitlist",
   ],
-  
+
   tasks: ["read", "create", "update", "complete"],
 });
 
 export const contentManager = ac.newRole({
   content: statement.content,
   resources: statement.resources,
-  
+
   media: ["read", "upload", "update"],
-  
+
   tasks: ["read", "create", "update", "complete"],
 });
 

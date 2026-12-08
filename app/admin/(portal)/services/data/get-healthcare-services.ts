@@ -7,11 +7,11 @@ export async function getHealthcareServices() {
   const canReadServices = await hasAdminPermission({
     services: ["read"],
   });
-
+  
   if (!canReadServices) {
     return null;
   }
-
+  
   const services = await prisma.healthcareService.findMany({
     select: {
       id: true,
@@ -23,7 +23,13 @@ export async function getHealthcareServices() {
       pricingType: true,
       priceAmount: true,
       currency: true,
+      
       eligibilityStatus: true,
+      eligibilityApprovedAt: true,
+      eligibilityRejectedById: true,
+      eligibilityRejectedAt: true,
+      eligibilityRejectionReason: true,
+      
       isActive: true,
       acceptsAppointments: true,
       sortOrder: true,

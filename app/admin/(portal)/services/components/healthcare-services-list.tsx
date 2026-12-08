@@ -21,7 +21,7 @@ type HealthcareService = {
     | "NO_PRICE_DISPLAY";
   priceAmount: string | null;
   currency: string;
-  eligibilityStatus: "PENDING_REVIEW" | "APPROVED";
+  eligibilityStatus: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
   isActive: boolean;
   acceptsAppointments: boolean;
   sortOrder: number;
@@ -37,14 +37,19 @@ type HealthcareService = {
 
 type ServiceStatus = "ALL" | "ACTIVE" | "INACTIVE";
 
+type ReviewStatus = "ALL" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+
 interface HealthcareServicesListProps {
   services: HealthcareService[];
+  canReviewServices: boolean;
 }
 
 export default function HealthcareServicesList({
   services,
+  canReviewServices,
 }: HealthcareServicesListProps) {
   const [activeStatus, setActiveStatus] = useState<ServiceStatus>("ALL");
+  const [reviewStatus, setReviewStatus] = useState<ReviewStatus>("ALL");
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -58,6 +63,9 @@ export default function HealthcareServicesList({
         (activeStatus === "ACTIVE" && service.isActive) ||
         (activeStatus === "INACTIVE" && !service.isActive);
 
+      const matchesReviewStatus =
+        reviewStatus === "ALL" || service.eligibilityStatus === reviewStatus;
+
       const searchTerm = search.trim().toLowerCase();
 
       const matchesSearch =
@@ -67,9 +75,9 @@ export default function HealthcareServicesList({
         service.shortDescription?.toLowerCase().includes(searchTerm) ||
         service.category.name.toLowerCase().includes(searchTerm);
 
-      return matchesStatus && matchesSearch;
+      return matchesStatus && matchesReviewStatus && matchesSearch;
     });
-  }, [services, activeStatus, search]);
+  }, [services, activeStatus, reviewStatus, search]);
 
   const totalItems = filteredServices.length;
   const totalPages = Math.ceil(totalItems / pageSize);
@@ -81,6 +89,11 @@ export default function HealthcareServicesList({
 
   function handleStatusChange(status: ServiceStatus) {
     setActiveStatus(status);
+    setCurrentPage(1);
+  }
+
+  function handleReviewStatusChange(status: ReviewStatus) {
+    setReviewStatus(status);
     setCurrentPage(1);
   }
 
@@ -96,6 +109,7 @@ export default function HealthcareServicesList({
 
   return (
     <div className="space-y-6">
+      {/* Add Service Button */}
       <div className="flex justify-end">
         <button
           type="button"
@@ -106,31 +120,76 @@ export default function HealthcareServicesList({
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {(["ALL", "ACTIVE", "INACTIVE"] as const).map((status) => {
-          const isSelected = activeStatus === status;
+      {/* Active / Inactive Filters */}
+      <div>
+        <p className="mb-2 text-sm font-medium text-foreground">
+          Service Status
+        </p>
 
-          return (
-            <button
-              key={status}
-              type="button"
-              onClick={() => handleStatusChange(status)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                isSelected
-                  ? "bg-primary text-white"
-                  : "border border-border bg-background text-brand-grey hover:bg-muted"
-              }`}
-            >
-              {status === "ALL"
-                ? "All"
-                : status === "ACTIVE"
-                  ? "Active"
-                  : "Inactive"}
-            </button>
-          );
-        })}
+        <div className="flex flex-wrap gap-2">
+          {(["ALL", "ACTIVE", "INACTIVE"] as const).map((status) => {
+            const isSelected = activeStatus === status;
+
+            return (
+              <button
+                key={status}
+                type="button"
+                onClick={() => handleStatusChange(status)}
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  isSelected
+                    ? "bg-primary text-white"
+                    : "border border-border bg-background text-brand-grey hover:bg-muted"
+                }`}
+              >
+                {status === "ALL"
+                  ? "All"
+                  : status === "ACTIVE"
+                    ? "Active"
+                    : "Inactive"}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
+      {/* Eligibility Review Filters */}
+      <div>
+        <p className="mb-2 text-sm font-medium text-foreground">
+          Eligibility Review
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          {(["ALL", "PENDING_REVIEW", "APPROVED", "REJECTED"] as const).map(
+            (status) => {
+              const isSelected = reviewStatus === status;
+
+              const labels: Record<ReviewStatus, string> = {
+                ALL: "All reviews",
+                PENDING_REVIEW: "Pending review",
+                APPROVED: "Approved",
+                REJECTED: "Rejected",
+              };
+
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => handleReviewStatusChange(status)}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                    isSelected
+                      ? "bg-primary text-white"
+                      : "border border-border bg-background text-brand-grey hover:bg-muted"
+                  }`}
+                >
+                  {labels[status]}
+                </button>
+              );
+            },
+          )}
+        </div>
+      </div>
+
+      {/* Search */}
       <div>
         <label htmlFor="healthcare-service-search" className="sr-only">
           Search healthcare services
@@ -146,8 +205,13 @@ export default function HealthcareServicesList({
         />
       </div>
 
-      <HealthcareServicesTable services={paginatedServices} />
+      {/* Healthcare Services Table */}
+      <HealthcareServicesTable
+        services={paginatedServices}
+        canReviewServices={canReviewServices}
+      />
 
+      {/* Pagination */}
       {totalItems > 0 && (
         <Pagination
           currentPage={currentPage}
