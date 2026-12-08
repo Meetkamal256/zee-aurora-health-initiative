@@ -99,13 +99,17 @@ export async function updateServiceCategoryStatus(
       // Record the status change
       await tx.auditLog.create({
         data: {
-          actorUserId: session.user.id,
+          actorUser: {
+            connect: {
+              id: session.user.id,
+            },
+          },
           action: isActive
             ? "SERVICE_CATEGORY_ACTIVATED"
             : "SERVICE_CATEGORY_DEACTIVATED",
           entityType: "HealthcareServiceCategory",
           entityId: category.id,
-          oldValues: {
+          previousValues: {
             name: category.name,
             isActive: category.isActive,
           },
