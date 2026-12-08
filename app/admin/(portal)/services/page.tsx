@@ -19,11 +19,11 @@ async function HealthcareServicesContent() {
     getServiceCategories(),
     getHealthcareServices(),
   ]);
-
+  
   if (!categories || !services) {
     notFound();
   }
-
+  
   return (
     <main className="min-h-screen bg-muted">
       <AdminHeader
@@ -33,47 +33,47 @@ async function HealthcareServicesContent() {
           role: session.user.role ?? "user",
         }}
       />
-
+      
       <div className="space-y-12 p-6 lg:p-8">
         <div>
           <h2 className="text-2xl font-semibold text-foreground">
             Healthcare Services
           </h2>
-
+          
           <p className="mt-2 text-sm text-brand-grey">
             Manage healthcare service categories and the individual services
             offered by the initiative.
           </p>
         </div>
-
+        
         {/* Service Categories */}
         <section>
           <div className="mb-6">
             <h3 className="text-xl font-semibold text-foreground">
               Service Categories
             </h3>
-
+            
             <p className="mt-2 text-sm text-brand-grey">
               Organise and manage the care categories offered by the initiative.
             </p>
           </div>
-
+          
           <ServiceCategoriesList categories={categories} />
         </section>
-
+        
         {/* Individual Healthcare Services */}
         <section>
           <div className="mb-6">
             <h3 className="text-xl font-semibold text-foreground">
               Individual Healthcare Services
             </h3>
-
+            
             <p className="mt-2 text-sm text-brand-grey">
               Manage individual bookable services and their operational
               settings.
             </p>
           </div>
-
+          
           <HealthcareServicesList services={services} />
         </section>
       </div>

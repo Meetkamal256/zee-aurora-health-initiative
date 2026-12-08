@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import Pagination from "../../components/pagination";
@@ -47,14 +48,16 @@ export default function HealthcareServicesList({
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  
+
+  const router = useRouter();
+
   const filteredServices = useMemo(() => {
     return services.filter((service) => {
       const matchesStatus =
         activeStatus === "ALL" ||
         (activeStatus === "ACTIVE" && service.isActive) ||
         (activeStatus === "INACTIVE" && !service.isActive);
-      
+
       const searchTerm = search.trim().toLowerCase();
 
       const matchesSearch =
@@ -85,20 +88,19 @@ export default function HealthcareServicesList({
     setSearch(value);
     setCurrentPage(1);
   }
-  
+
   function handlePageSizeChange(value: number) {
     setPageSize(value);
     setCurrentPage(1);
   }
-  
+
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
         <button
           type="button"
-          disabled
-          className="inline-flex cursor-not-allowed items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white opacity-60"
-          title="Service creation will be added in the next step"
+          onClick={() => router.push("/admin/services/new")}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-brand-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           Add service
         </button>

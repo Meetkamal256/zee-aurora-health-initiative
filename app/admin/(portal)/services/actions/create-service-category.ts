@@ -126,7 +126,7 @@ export async function createServiceCategory(
           id: true,
         },
       });
-
+      
       // Record the creation in the audit log
       await tx.auditLog.create({
         data: {
@@ -139,14 +139,14 @@ export async function createServiceCategory(
             slug,
             description: description || null,
             sortOrder,
-            isActive: true,
+            isActive: false,
           },
         },
       });
-
+      
       return createdCategory;
     });
-
+    
     // 6. Handle an existing category
     if (!category) {
       return {
@@ -155,10 +155,10 @@ export async function createServiceCategory(
           "A category with this name already exists. Please choose another name.",
       };
     }
-
+    
     // 7. Refresh the Healthcare Services page
     revalidatePath("/admin/services");
-
+    
     // 8. Return success
     return {
       success: true,
