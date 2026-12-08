@@ -1,5 +1,6 @@
 "use client";
 
+import EditServiceCategoryForm from "./edit-service-category-form";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateServiceCategoryStatus } from "../actions/update-service-category-status";
@@ -33,6 +34,8 @@ export default function ServiceCategoriesTable({
 
   const [isPending, startTransition] = useTransition();
   const [selectedCategory, setSelectedCategory] =
+    useState<ServiceCategory | null>(null);
+  const [editingCategory, setEditingCategory] =
     useState<ServiceCategory | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -159,22 +162,36 @@ export default function ServiceCategoriesTable({
                 </td>
 
                 <td className="px-5 py-4">
-                  <button
-                    type="button"
-                    onClick={() => handleStatusChange(category)}
-                    disabled={isPending}
-                    className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                      category.isActive
-                        ? "border border-border text-foreground hover:border-secondary hover:bg-secondary/10"
-                        : "bg-primary text-white hover:bg-secondary"
-                    }`}
-                  >
-                    {isPending
-                      ? "Updating..."
-                      : category.isActive
-                        ? "Deactivate"
-                        : "Activate"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFeedback(null);
+                        setEditingCategory(category);
+                      }}
+                      disabled={isPending}
+                      className="whitespace-nowrap rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition hover:border-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange(category)}
+                      disabled={isPending}
+                      className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                        category.isActive
+                          ? "border border-border text-foreground hover:border-secondary hover:bg-secondary/10"
+                          : "bg-primary text-white hover:bg-secondary"
+                      }`}
+                    >
+                      {isPending
+                        ? "Updating..."
+                        : category.isActive
+                          ? "Deactivate"
+                          : "Activate"}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -218,6 +235,18 @@ export default function ServiceCategoriesTable({
           >
             &times;
           </button>
+        </div>
+      )}
+
+      {/* Edit category modal */}
+      {editingCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 px-4 py-6">
+          <div className="w-full max-w-2xl">
+            <EditServiceCategoryForm
+              category={editingCategory}
+              onCancel={() => setEditingCategory(null)}
+            />
+          </div>
         </div>
       )}
 
