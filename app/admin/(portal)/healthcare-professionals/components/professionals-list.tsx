@@ -102,7 +102,7 @@ export default function ProfessionalsList({
         activeStatus={activeStatus}
         onStatusChange={handleStatusChange}
       />
-
+      
       <ProfessionalFilters
         search={search}
         onSearchChange={handleSearchChange}

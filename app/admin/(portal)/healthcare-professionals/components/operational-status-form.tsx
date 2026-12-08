@@ -36,7 +36,7 @@ export function OperationalStatusForm({
     }
 
     setIsSubmitting(true);
-
+    
     try {
       const result = await updateProfessionalOperationalStatus({
         professionalId,

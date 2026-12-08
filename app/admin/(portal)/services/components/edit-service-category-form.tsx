@@ -73,7 +73,7 @@ export default function EditServiceCategoryForm({
           Update the details of this healthcare service category.
         </p>
       </div>
-
+      
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-2">
           <label
