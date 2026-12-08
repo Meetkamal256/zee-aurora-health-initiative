@@ -81,6 +81,9 @@ export default function CreateHealthcareServiceForm({
     useState("");
   const [sortOrder, setSortOrder] = useState("0");
 
+  // Only active categories can be assigned to new healthcare services.
+  const activeCategories = categories.filter((category) => category.isActive);
+
   const requiresPrice =
     pricingType === "FIXED_PRICE" || pricingType === "STARTING_PRICE";
 
@@ -120,11 +123,11 @@ export default function CreateHealthcareServiceForm({
       preAppointmentInstructions,
       sortOrder: Number(sortOrder),
     };
-    
+
     startTransition(async () => {
       try {
         const result = await createHealthcareService(payload);
-        
+
         if ("error" in result) {
           const messages: Record<string, string> = {
             CATEGORY_NOT_FOUND: "The selected category could not be found.",
@@ -133,7 +136,7 @@ export default function CreateHealthcareServiceForm({
             UNAUTHORIZED: "You are not authorised to create services.",
             VALIDATION_ERROR: "Please check the information you entered.",
           };
-          
+
           const errorCode =
             typeof result.error === "string" ? result.error : "";
 
@@ -168,11 +171,12 @@ export default function CreateHealthcareServiceForm({
       )}
 
       {/* Basic information */}
-      <section className="space-y-5 rounded-xl border border-border bg-card p-5">
+      <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">
             Basic Information
           </h3>
+
           <p className="mt-1 text-sm text-muted-foreground">
             Provide the service name and the information used to describe it.
           </p>
@@ -182,6 +186,7 @@ export default function CreateHealthcareServiceForm({
           <label htmlFor="service-name" className={labelClassName}>
             Service name <span className="text-destructive">*</span>
           </label>
+
           <input
             id="service-name"
             value={name}
@@ -190,6 +195,7 @@ export default function CreateHealthcareServiceForm({
             placeholder="e.g. Physician Consultation"
             maxLength={150}
             required
+            disabled={isPending}
           />
         </div>
 
@@ -197,24 +203,28 @@ export default function CreateHealthcareServiceForm({
           <label htmlFor="service-category" className={labelClassName}>
             Category <span className="text-destructive">*</span>
           </label>
+
           <select
             id="service-category"
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
             className={inputClassName}
             required
+            disabled={isPending || activeCategories.length === 0}
           >
             <option value="">Select a category</option>
-            {categories.map((category) => (
+
+            {activeCategories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
-                {!category.isActive ? " (Inactive)" : ""}
               </option>
             ))}
           </select>
+
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Services belong to one category. Inactive categories can be used for
-            drafts, but will not make services publicly requestable.
+            {activeCategories.length > 0
+              ? "Select the category this healthcare service belongs to."
+              : "No active categories are available. Activate a category before creating a healthcare service."}
           </p>
         </div>
 
@@ -222,6 +232,7 @@ export default function CreateHealthcareServiceForm({
           <label htmlFor="short-description" className={labelClassName}>
             Short description
           </label>
+
           <textarea
             id="short-description"
             value={shortDescription}
@@ -230,6 +241,7 @@ export default function CreateHealthcareServiceForm({
             rows={2}
             maxLength={300}
             placeholder="A brief summary of this service"
+            disabled={isPending}
           />
         </div>
 
@@ -237,6 +249,7 @@ export default function CreateHealthcareServiceForm({
           <label htmlFor="description" className={labelClassName}>
             Full description
           </label>
+
           <textarea
             id="description"
             value={description}
@@ -245,16 +258,18 @@ export default function CreateHealthcareServiceForm({
             rows={5}
             maxLength={5000}
             placeholder="Describe what this service involves..."
+            disabled={isPending}
           />
         </div>
       </section>
 
       {/* Appointment settings */}
-      <section className="space-y-5 rounded-xl border border-border bg-card p-5">
+      <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">
             Appointment Settings
           </h3>
+
           <p className="mt-1 text-sm text-muted-foreground">
             Configure the basic appointment arrangements for this service.
           </p>
@@ -265,6 +280,7 @@ export default function CreateHealthcareServiceForm({
             <label htmlFor="duration" className={labelClassName}>
               Default duration (minutes)
             </label>
+
             <input
               id="duration"
               type="number"
@@ -276,7 +292,9 @@ export default function CreateHealthcareServiceForm({
               }
               className={inputClassName}
               placeholder="e.g. 30"
+              disabled={isPending}
             />
+
             <p className="mt-1.5 text-xs text-muted-foreground">
               Can be configured later.
             </p>
@@ -286,6 +304,7 @@ export default function CreateHealthcareServiceForm({
             <label htmlFor="buffer" className={labelClassName}>
               Buffer time (minutes)
             </label>
+
             <input
               id="buffer"
               type="number"
@@ -295,7 +314,9 @@ export default function CreateHealthcareServiceForm({
               onChange={(event) => setBufferMinutes(event.target.value)}
               className={inputClassName}
               required
+              disabled={isPending}
             />
+
             <p className="mt-1.5 text-xs text-muted-foreground">
               Time between appointments.
             </p>
@@ -304,6 +325,7 @@ export default function CreateHealthcareServiceForm({
 
         <div>
           <p className={labelClassName}>Supported appointment modes</p>
+
           <div className="space-y-3">
             {appointmentModeOptions.map((mode) => (
               <label
@@ -315,11 +337,14 @@ export default function CreateHealthcareServiceForm({
                   checked={appointmentModes.includes(mode.value)}
                   onChange={() => toggleAppointmentMode(mode.value)}
                   className="mt-1 size-4 accent-primary"
+                  disabled={isPending}
                 />
+
                 <span>
                   <span className="block text-sm font-medium text-foreground">
                     {mode.label}
                   </span>
+
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {mode.description}
                   </span>
@@ -327,6 +352,7 @@ export default function CreateHealthcareServiceForm({
               </label>
             ))}
           </div>
+
           <p className="mt-1.5 text-xs text-muted-foreground">
             You can configure supported modes now or later.
           </p>
@@ -334,9 +360,10 @@ export default function CreateHealthcareServiceForm({
       </section>
 
       {/* Pricing */}
-      <section className="space-y-5 rounded-xl border border-border bg-card p-5">
+      <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">Pricing</h3>
+
           <p className="mt-1 text-sm text-muted-foreground">
             Choose how pricing should be presented to visitors. No payment is
             collected through this setting.
@@ -347,6 +374,7 @@ export default function CreateHealthcareServiceForm({
           <label htmlFor="pricing-type" className={labelClassName}>
             Pricing type
           </label>
+
           <select
             id="pricing-type"
             value={pricingType}
@@ -354,6 +382,7 @@ export default function CreateHealthcareServiceForm({
               handlePricingTypeChange(event.target.value as PricingType)
             }
             className={inputClassName}
+            disabled={isPending}
           >
             {pricingOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -368,6 +397,7 @@ export default function CreateHealthcareServiceForm({
             <label htmlFor="price-amount" className={labelClassName}>
               Amount (NGN) <span className="text-destructive">*</span>
             </label>
+
             <input
               id="price-amount"
               type="number"
@@ -378,17 +408,19 @@ export default function CreateHealthcareServiceForm({
               className={inputClassName}
               placeholder="e.g. 15000"
               required
+              disabled={isPending}
             />
           </div>
         )}
       </section>
 
       {/* Additional information */}
-      <section className="space-y-5 rounded-xl border border-border bg-card p-5">
+      <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">
             Additional Information
           </h3>
+
           <p className="mt-1 text-sm text-muted-foreground">
             Optional instructions and listing arrangement.
           </p>
@@ -401,6 +433,7 @@ export default function CreateHealthcareServiceForm({
           >
             Pre-appointment instructions
           </label>
+
           <textarea
             id="pre-appointment-instructions"
             value={preAppointmentInstructions}
@@ -411,6 +444,7 @@ export default function CreateHealthcareServiceForm({
             rows={3}
             maxLength={2000}
             placeholder="Instructions patients should know before requesting this service"
+            disabled={isPending}
           />
         </div>
 
@@ -418,6 +452,7 @@ export default function CreateHealthcareServiceForm({
           <label htmlFor="sort-order" className={labelClassName}>
             Display order
           </label>
+
           <input
             id="sort-order"
             type="number"
@@ -427,7 +462,9 @@ export default function CreateHealthcareServiceForm({
             onChange={(event) => setSortOrder(event.target.value)}
             className={inputClassName}
             required
+            disabled={isPending}
           />
+
           <p className="mt-1.5 text-xs text-muted-foreground">
             Lower numbers appear first.
           </p>
@@ -446,7 +483,7 @@ export default function CreateHealthcareServiceForm({
 
         <button
           type="submit"
-          disabled={isPending || categories.length === 0}
+          disabled={isPending || activeCategories.length === 0}
           className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPending ? "Creating service..." : "Create service"}

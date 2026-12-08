@@ -82,6 +82,7 @@ export async function createHealthcareService(
 
   // 3. Extract and validate input
   const name = typeof input?.name === "string" ? input.name.trim() : "";
+
   const categoryId =
     typeof input?.categoryId === "string" ? input.categoryId.trim() : "";
 
@@ -189,7 +190,7 @@ export async function createHealthcareService(
     };
   }
 
-  // Validate optional price
+  // 4. Validate optional price
   if (priceAmount !== null) {
     const validPrice =
       /^\d+(\.\d{1,2})?$/.test(priceAmount) &&
@@ -222,7 +223,7 @@ export async function createHealthcareService(
     };
   }
 
-  // 4. Generate slug
+  // 5. Generate slug
   const slug = createSlug(name);
 
   if (!slug) {
@@ -233,16 +234,23 @@ export async function createHealthcareService(
   }
 
   try {
-    // 5. Create service and audit log in one transaction
+    // 6. Create service and audit log in one transaction
     const service = await prisma.$transaction(async (tx) => {
-      // Check whether the category exists
+      // Check whether the category exists and is active
       const existingCategory = await tx.healthcareServiceCategory.findUnique({
         where: { id: categoryId },
-        select: { id: true },
+        select: {
+          id: true,
+          isActive: true,
+        },
       });
 
       if (!existingCategory) {
         return { error: "CATEGORY_NOT_FOUND" as const };
+      }
+
+      if (!existingCategory.isActive) {
+        return { error: "CATEGORY_INACTIVE" as const };
       }
 
       // Check whether the slug already exists
@@ -319,12 +327,20 @@ export async function createHealthcareService(
       return { service: createdService };
     });
 
-    // 6. Handle expected errors
+    // 7. Handle expected errors
     if ("error" in service) {
       if (service.error === "CATEGORY_NOT_FOUND") {
         return {
           success: false,
           message: "The selected service category could not be found.",
+        };
+      }
+
+      if (service.error === "CATEGORY_INACTIVE") {
+        return {
+          success: false,
+          message:
+            "This category is inactive. Please select an active category.",
         };
       }
 
@@ -335,17 +351,17 @@ export async function createHealthcareService(
       };
     }
 
-    // 7. Refresh the Healthcare Services page
+    // 8. Refresh the Healthcare Services page
     revalidatePath("/admin/services");
 
-    // 8. Return success
+    // 9. Return success
     return {
       success: true,
       message: "Healthcare service created successfully.",
       serviceId: service.service.id,
     };
   } catch (error) {
-    // 9. Handle duplicate slug conflicts
+    // Handle duplicate slug conflicts
     if (
       typeof error === "object" &&
       error !== null &&

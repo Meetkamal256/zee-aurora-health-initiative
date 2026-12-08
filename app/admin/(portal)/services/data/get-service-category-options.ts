@@ -13,6 +13,9 @@ export async function getServiceCategoryOptions() {
   }
 
   return prisma.healthcareServiceCategory.findMany({
+    where: {
+      isActive: true,
+    },
     select: {
       id: true,
       name: true,
