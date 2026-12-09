@@ -67,7 +67,8 @@ async function AdminDashboardContent() {
           </h2>
 
           <p className="mt-2 text-sm text-brand-grey">
-            Here's an overview of your healthcare administration activities.
+            Here&apos;s an overview of your healthcare administration
+            activities.
           </p>
         </section>
 

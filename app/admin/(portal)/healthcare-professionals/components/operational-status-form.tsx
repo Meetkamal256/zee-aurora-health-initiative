@@ -34,7 +34,7 @@ export function OperationalStatusForm({
       setError("Please provide a reason for deactivation.");
       return;
     }
-
+    
     setIsSubmitting(true);
     
     try {
@@ -43,12 +43,12 @@ export function OperationalStatusForm({
         status: isActive ? "INACTIVE" : "ACTIVE",
         reason: reason.trim(),
       });
-
+      
       if (!result.success) {
         setError(result.message);
         return;
       }
-
+      
       setSuccess(result.message);
       setReason("");
       router.refresh();
@@ -58,7 +58,7 @@ export function OperationalStatusForm({
       setIsSubmitting(false);
     }
   }
-
+  
   return (
     <div className="space-y-4">
       <div>
@@ -99,7 +99,7 @@ export function OperationalStatusForm({
 
       {!isActive && !canActivate && (
         <p className="rounded-lg bg-muted p-3 text-sm text-brand-grey">
-          This professional's profile must be approved before operational
+          This professional&apos;s profile must be approved before operational
           activation.
         </p>
       )}

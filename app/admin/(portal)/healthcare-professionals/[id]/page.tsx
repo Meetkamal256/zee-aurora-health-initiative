@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -129,9 +130,12 @@ async function ProfessionalDetailsContent({
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
             <div className="h-32 w-32 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
               {professional.image ? (
-                <img
+                <Image
                   src={professional.image}
                   alt={fullName}
+                  width={128}
+                  height={128}
+                  unoptimized
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -794,7 +798,7 @@ async function ProfessionalDetailsContent({
             )}
           </section>
         )}
-        
+
         {/* Operational Status */}
         {canUpdateOperationalStatus && (
           <section className="mt-6 rounded-xl border border-border bg-background p-6">
@@ -805,7 +809,7 @@ async function ProfessionalDetailsContent({
             />
           </section>
         )}
-        
+
         {/* Profile Review */}
         {canReviewProfessionalProfile && (
           <section className="mt-6 rounded-xl border border-border bg-background p-6">
@@ -813,13 +817,13 @@ async function ProfessionalDetailsContent({
               <h3 className="text-lg font-semibold text-foreground">
                 Profile Review
               </h3>
-              
+
               <p className="mt-1 text-sm text-brand-grey">
                 Review and approve or reject this healthcare professional&apos;s
                 profile.
               </p>
             </div>
-            
+
             <ProfileReviewForm professionalId={professional.id} />
           </section>
         )}

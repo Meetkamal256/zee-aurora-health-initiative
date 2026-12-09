@@ -64,13 +64,13 @@ export function ProfileReviewForm({ professionalId }: ProfileReviewFormProps) {
         <h4 className="text-sm font-semibold text-foreground">
           Profile Review
         </h4>
-        
+
         <p className="mt-1 text-sm text-brand-grey">
-          Approve this professional's profile or reject it with a reason. This
-          decision does not change their operational status.
+          Approve this professional&apos;s profile or reject it with a reason.
+          This decision does not change their operational status.
         </p>
       </div>
-      
+
       <div>
         <label
           htmlFor="profile-review-reason"
@@ -78,7 +78,7 @@ export function ProfileReviewForm({ professionalId }: ProfileReviewFormProps) {
         >
           Review Reason
         </label>
-        
+
         <textarea
           id="profile-review-reason"
           value={reason}
@@ -89,24 +89,24 @@ export function ProfileReviewForm({ professionalId }: ProfileReviewFormProps) {
           disabled={isSubmitting}
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-brand-grey focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
         />
-        
+
         <p className="mt-1 text-right text-xs text-brand-grey">
           {reason.length}/2000
         </p>
       </div>
-      
+
       {error && (
         <p className="rounded-lg bg-danger-muted px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
-      
+
       {success && (
         <p className="rounded-lg bg-success-muted px-3 py-2 text-sm text-success">
           {success}
         </p>
       )}
-      
+
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
@@ -116,7 +116,7 @@ export function ProfileReviewForm({ professionalId }: ProfileReviewFormProps) {
         >
           {isSubmitting ? "Processing..." : "Approve Profile"}
         </button>
-        
+
         <button
           type="button"
           onClick={() => handleReview("REJECTED")}

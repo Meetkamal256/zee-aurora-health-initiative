@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 
 type Professional = {
@@ -57,7 +58,7 @@ export default function ProfessionalsTable({
             </th>
           </tr>
         </thead>
-        
+
         <tbody className="divide-y divide-border">
           {professionals.map((professional) => (
             <tr
@@ -67,10 +68,13 @@ export default function ProfessionalsTable({
               <td className="px-5 py-4">
                 <div className="flex items-center gap-3">
                   {professional.image ? (
-                    <img
+                    <Image
                       src={professional.image}
                       alt={`${professional.firstName} ${professional.lastName}`}
-                      className="h-10 w-10 rounded-full object-cover"
+                      width={60}
+                      height={60}
+                      unoptimized
+                      className="h-15 w-15 rounded-full object-cover"
                     />
                   ) : (
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
