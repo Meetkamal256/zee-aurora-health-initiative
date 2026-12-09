@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { reviewHealthcareService } from "../actions/review-healthcare-service";
+import { updateHealthcareServiceStatus } from "../actions/update-healthcare-service-status";
 
 type HealthcareService = {
   id: string;
@@ -37,6 +38,7 @@ interface HealthcareServicesTableProps {
   services: HealthcareService[];
   canReviewServices: boolean;
   canEditServices: boolean;
+  canManageServiceStatus: boolean;
 }
 
 type Feedback = {
@@ -45,6 +47,7 @@ type Feedback = {
 };
 
 type ReviewAction = "APPROVE" | "REJECT";
+type ServiceStatusAction = "ACTIVATE" | "DEACTIVATE";
 
 function getPricingLabel(service: HealthcareService) {
   switch (service.pricingType) {
@@ -95,17 +98,28 @@ export default function HealthcareServicesTable({
   services,
   canReviewServices,
   canEditServices,
+  canManageServiceStatus,
 }: HealthcareServicesTableProps) {
   const router = useRouter();
 
+  // Eligibility review state.
   const [selectedService, setSelectedService] =
     useState<HealthcareService | null>(null);
-
   const [reviewAction, setReviewAction] = useState<ReviewAction | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
+
+  // Operational status state.
+  const [selectedStatusService, setSelectedStatusService] =
+    useState<HealthcareService | null>(null);
+  const [statusAction, setStatusAction] = useState<ServiceStatusAction | null>(
+    null,
+  );
+  const [statusReason, setStatusReason] = useState("");
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
+  // Eligibility review handlers.
   function openReviewModal(service: HealthcareService, action: ReviewAction) {
     setSelectedService(service);
     setReviewAction(action);
@@ -173,6 +187,82 @@ export default function HealthcareServicesTable({
       setIsSubmitting(false);
     }
   }
+
+  // Operational status handlers.
+  function openStatusModal(
+    service: HealthcareService,
+    action: ServiceStatusAction,
+  ) {
+    setSelectedStatusService(service);
+    setStatusAction(action);
+    setStatusReason("");
+    setFeedback(null);
+  }
+
+  function closeStatusModal() {
+    if (isSubmitting) return;
+
+    setSelectedStatusService(null);
+    setStatusAction(null);
+    setStatusReason("");
+  }
+
+  async function handleStatusUpdate() {
+    if (!selectedStatusService || !statusAction) return;
+
+    const reason = statusReason.trim();
+
+    if (statusAction === "DEACTIVATE" && !reason) {
+      setFeedback({
+        type: "error",
+        message: "Please provide a reason for deactivating this service.",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const result = await updateHealthcareServiceStatus(
+        selectedStatusService.id,
+        statusAction,
+        reason || undefined,
+      );
+
+      if (!result.success) {
+        setFeedback({
+          type: "error",
+          message: result.message,
+        });
+        return;
+      }
+
+      setSelectedStatusService(null);
+      setStatusAction(null);
+      setStatusReason("");
+
+      setFeedback({
+        type: "success",
+        message: result.message,
+      });
+
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: "error",
+        message:
+          statusAction === "ACTIVATE"
+            ? "Unable to activate this service. Please try again."
+            : "Unable to deactivate this service. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const canActivate = (service: HealthcareService) =>
+    service.eligibilityStatus === "APPROVED" && service.category.isActive;
 
   if (services.length === 0) {
     return (
@@ -258,7 +348,9 @@ export default function HealthcareServicesTable({
                   Status
                 </th>
 
-                {(canReviewServices || canEditServices) && (
+                {(canReviewServices ||
+                  canEditServices ||
+                  canManageServiceStatus) && (
                   <th className="px-5 py-4 font-medium text-foreground">
                     Actions
                   </th>
@@ -335,7 +427,9 @@ export default function HealthcareServicesTable({
                   </td>
 
                   {/* Service Actions */}
-                  {(canReviewServices || canEditServices) && (
+                  {(canReviewServices ||
+                    canEditServices ||
+                    canManageServiceStatus) && (
                     <td className="px-5 py-4">
                       <div className="flex flex-wrap items-center gap-2">
                         {canEditServices && (
@@ -375,6 +469,38 @@ export default function HealthcareServicesTable({
                               Reject
                             </button>
                           )}
+
+                        {canManageServiceStatus &&
+                          (service.isActive ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openStatusModal(service, "DEACTIVATE")
+                              }
+                              disabled={isSubmitting}
+                              className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Deactivate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openStatusModal(service, "ACTIVATE")
+                              }
+                              disabled={isSubmitting || !canActivate(service)}
+                              title={
+                                !canActivate(service)
+                                  ? service.eligibilityStatus !== "APPROVED"
+                                    ? "This service must be approved before activation."
+                                    : "The service category must be active before this service can be activated."
+                                  : "Reactivate this healthcare service"
+                              }
+                              className="rounded-lg bg-primary px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Activate
+                            </button>
+                          ))}
                       </div>
                     </td>
                   )}
@@ -385,7 +511,7 @@ export default function HealthcareServicesTable({
         </div>
       </div>
 
-      {/* Review Confirmation Modal */}
+      {/* Eligibility Review Confirmation Modal */}
       {selectedService && reviewAction && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -516,6 +642,187 @@ export default function HealthcareServicesTable({
                   : reviewAction === "APPROVE"
                     ? "Confirm Approval"
                     : "Confirm Rejection"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Service Activation / Deactivation Modal */}
+      {selectedStatusService && statusAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeStatusModal();
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="service-status-title"
+            className="w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl"
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${
+                  statusAction === "ACTIVATE"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-red-100 text-red-700"
+                }`}
+              >
+                {statusAction === "ACTIVATE" ? "✓" : "!"}
+              </div>
+
+              <div>
+                <h2
+                  id="service-status-title"
+                  className="text-lg font-semibold text-foreground"
+                >
+                  {statusAction === "ACTIVATE"
+                    ? "Activate Healthcare Service"
+                    : "Deactivate Healthcare Service"}
+                </h2>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {selectedStatusService.name}
+                </p>
+              </div>
+            </div>
+
+            {statusAction === "DEACTIVATE" ? (
+              <div className="mt-5 space-y-4">
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Are you sure you want to deactivate this healthcare service?
+                  It will no longer be operational or accept new appointments.
+                </p>
+
+                <div className="rounded-lg border border-border bg-muted/50 p-4">
+                  <p className="text-sm font-medium text-foreground">
+                    What happens next?
+                  </p>
+
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-5 text-muted-foreground">
+                    <li>Appointment acceptance will be disabled.</li>
+                    <li>
+                      Existing appointments and records will be preserved.
+                    </li>
+                    <li>Professional assignments will be preserved.</li>
+                    <li>The service can be reactivated later.</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="status-reason"
+                    className="mb-2 block text-sm font-medium text-foreground"
+                  >
+                    Reason for deactivation
+                    <span className="ml-1 text-red-600">*</span>
+                  </label>
+
+                  <textarea
+                    id="status-reason"
+                    value={statusReason}
+                    onChange={(event) => setStatusReason(event.target.value)}
+                    maxLength={2000}
+                    rows={4}
+                    placeholder="Explain why this healthcare service is being deactivated..."
+                    disabled={isSubmitting}
+                    className="w-full resize-y rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-50"
+                  />
+
+                  <p className="mt-1 text-right text-xs text-muted-foreground">
+                    {statusReason.length}/2000 characters
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Are you sure you want to activate this healthcare service?
+                  This will make the service active and operational.
+                </p>
+
+                <div className="rounded-lg border border-border bg-muted/50 p-4">
+                  <p className="text-sm font-medium text-foreground">
+                    Please note
+                  </p>
+
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    The service will become operational, whether it is being
+                    activated for the first time or reactivated. Appointment
+                    acceptance will remain disabled until an administrator
+                    enables it separately.
+                  </p>
+                </div>
+                
+                <div>
+                  <label
+                    htmlFor="status-reason"
+                    className="mb-2 block text-sm font-medium text-foreground"
+                  >
+                    Reason for reactivation
+                    <span className="ml-1 text-muted-foreground">
+                      (Optional)
+                    </span>
+                  </label>
+                  
+                  <textarea
+                    id="status-reason"
+                    value={statusReason}
+                    onChange={(event) => setStatusReason(event.target.value)}
+                    maxLength={2000}
+                    rows={3}
+                    placeholder="You may provide a reason for reactivating this service..."
+                    disabled={isSubmitting}
+                    className="w-full resize-y rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-50"
+                  />
+                  
+                  <p className="mt-1 text-right text-xs text-muted-foreground">
+                    {statusReason.length}/2000 characters
+                  </p>
+                </div>
+              </div>
+            )}
+            
+            {feedback?.type === "error" && (
+              <p role="alert" className="mt-3 text-sm text-red-600">
+                {feedback.message}
+              </p>
+            )}
+            
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeStatusModal}
+                disabled={isSubmitting}
+                className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleStatusUpdate}
+                disabled={
+                  isSubmitting ||
+                  (statusAction === "DEACTIVATE" && !statusReason.trim())
+                }
+                className={`rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  statusAction === "ACTIVATE"
+                    ? "bg-primary hover:bg-secondary"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+              >
+                {isSubmitting
+                  ? statusAction === "ACTIVATE"
+                    ? "Activating..."
+                    : "Deactivating..."
+                  : statusAction === "ACTIVATE"
+                    ? "Activate Service"
+                    : "Confirm Deactivation"}
               </button>
             </div>
           </div>

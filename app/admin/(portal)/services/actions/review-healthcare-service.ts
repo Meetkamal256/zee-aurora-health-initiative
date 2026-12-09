@@ -18,46 +18,46 @@ export async function reviewHealthcareService(
 ): Promise<ReviewHealthcareServiceResult> {
   // 1. Authenticate the administrator.
   const session = await getAdminSession();
-
+  
   if (!session) {
     return {
       success: false,
       message: "You must be logged in to review a healthcare service.",
     };
   }
-
+  
   // 2. Check review permission.
   const canReview = await hasAdminPermission({
     services: ["review"],
   });
-
+  
   if (!canReview) {
     return {
       success: false,
       message: "You are not authorised to review healthcare services.",
     };
   }
-
+  
   // 3. Clean and validate the submitted information.
   const validServiceId = typeof serviceId === "string" ? serviceId.trim() : "";
-
+  
   if (!validServiceId) {
     return {
       success: false,
       message: "Invalid healthcare service provided.",
     };
   }
-
+  
   if (decision !== "APPROVE" && decision !== "REJECT") {
     return {
       success: false,
       message: "Invalid review decision provided.",
     };
   }
-
+  
   const reason =
     typeof rejectionReason === "string" ? rejectionReason.trim() : "";
-
+  
   if (decision === "REJECT" && !reason) {
     return {
       success: false,
