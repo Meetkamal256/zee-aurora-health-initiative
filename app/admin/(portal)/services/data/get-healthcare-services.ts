@@ -34,7 +34,7 @@ export async function getHealthcareServices() {
       acceptsAppointments: true,
       sortOrder: true,
       createdAt: true,
-
+      
       category: {
         select: {
           id: true,

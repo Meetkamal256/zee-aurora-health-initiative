@@ -36,6 +36,7 @@ type HealthcareService = {
 interface HealthcareServicesTableProps {
   services: HealthcareService[];
   canReviewServices: boolean;
+  canEditServices: boolean;
 }
 
 type Feedback = {
@@ -93,6 +94,7 @@ function getEligibilityStyles(status: HealthcareService["eligibilityStatus"]) {
 export default function HealthcareServicesTable({
   services,
   canReviewServices,
+  canEditServices,
 }: HealthcareServicesTableProps) {
   const router = useRouter();
 
@@ -256,7 +258,7 @@ export default function HealthcareServicesTable({
                   Status
                 </th>
 
-                {canReviewServices && (
+                {(canReviewServices || canEditServices) && (
                   <th className="px-5 py-4 font-medium text-foreground">
                     Actions
                   </th>
@@ -332,31 +334,47 @@ export default function HealthcareServicesTable({
                     </span>
                   </td>
 
-                  {/* Review Actions */}
-                  {canReviewServices && (
+                  {/* Service Actions */}
+                  {(canReviewServices || canEditServices) && (
                     <td className="px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        {service.eligibilityStatus !== "APPROVED" && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {canEditServices && (
                           <button
                             type="button"
-                            onClick={() => openReviewModal(service, "APPROVE")}
-                            disabled={isSubmitting}
-                            className="rounded-lg bg-primary px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                            onClick={() =>
+                              router.push(`/admin/services/${service.id}/edit`)
+                            }
+                            className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-muted"
                           >
-                            Approve
+                            Edit
                           </button>
                         )}
 
-                        {service.eligibilityStatus !== "REJECTED" && (
-                          <button
-                            type="button"
-                            onClick={() => openReviewModal(service, "REJECT")}
-                            disabled={isSubmitting}
-                            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            Reject
-                          </button>
-                        )}
+                        {canReviewServices &&
+                          service.eligibilityStatus !== "APPROVED" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openReviewModal(service, "APPROVE")
+                              }
+                              disabled={isSubmitting}
+                              className="rounded-lg bg-primary px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Approve
+                            </button>
+                          )}
+
+                        {canReviewServices &&
+                          service.eligibilityStatus !== "REJECTED" && (
+                            <button
+                              type="button"
+                              onClick={() => openReviewModal(service, "REJECT")}
+                              disabled={isSubmitting}
+                              className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                          )}
                       </div>
                     </td>
                   )}

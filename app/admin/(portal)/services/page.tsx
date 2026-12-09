@@ -15,13 +15,17 @@ import HealthcareServicesList from "./components/healthcare-services-list";
 async function HealthcareServicesContent() {
   const session = await requireAdminSession();
 
-  const [categories, services, canReviewServices] = await Promise.all([
-    getServiceCategories(),
-    getHealthcareServices(),
-    hasAdminPermission({
-      services: ["review"],
-    }),
-  ]);
+  const [categories, services, canReviewServices, canEditServices] =
+    await Promise.all([
+      getServiceCategories(),
+      getHealthcareServices(),
+      hasAdminPermission({
+        services: ["review"],
+      }),
+      hasAdminPermission({
+        services: ["update"],
+      }),
+    ]);
 
   if (!categories || !services) {
     notFound();
@@ -80,6 +84,7 @@ async function HealthcareServicesContent() {
           <HealthcareServicesList
             services={services}
             canReviewServices={canReviewServices}
+            canEditServices={canEditServices}
           />
         </section>
       </div>

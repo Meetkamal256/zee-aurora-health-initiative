@@ -42,11 +42,13 @@ type ReviewStatus = "ALL" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
 interface HealthcareServicesListProps {
   services: HealthcareService[];
   canReviewServices: boolean;
+  canEditServices: boolean;
 }
 
 export default function HealthcareServicesList({
   services,
   canReviewServices,
+  canEditServices,
 }: HealthcareServicesListProps) {
   const [activeStatus, setActiveStatus] = useState<ServiceStatus>("ALL");
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus>("ALL");
@@ -209,6 +211,7 @@ export default function HealthcareServicesList({
       <HealthcareServicesTable
         services={paginatedServices}
         canReviewServices={canReviewServices}
+        canEditServices={canEditServices}
       />
 
       {/* Pagination */}
