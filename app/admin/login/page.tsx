@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import LoginForm from "./login-form";
 import { getAdminSession } from "@/lib/auth/session";
+import AdminLoading from "../(portal)/components/admin-loading";
 
 const features = [
   "Manage appointments",
@@ -118,13 +119,7 @@ async function AdminLoginContent() {
 
 export default function AdminLoginPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center bg-background">
-          <p className="text-sm text-brand-grey">Checking your session...</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<AdminLoading />}>
       <AdminLoginContent />
     </Suspense>
   );
