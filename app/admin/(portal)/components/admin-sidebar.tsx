@@ -76,7 +76,7 @@ const navigationGroups = [
         label: "Healthcare Services",
         href: "/admin/services",
         icon: FiBriefcase,
-        roles: ["superadmin", "admin", "contentManager"],
+        roles: ["superadmin", "admin"],
       },
     ],
   },
