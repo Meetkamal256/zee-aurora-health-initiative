@@ -235,11 +235,11 @@ async function ProfessionalDetailsContent({
                 </h4>
 
                 <p className="mt-1 text-sm text-brand-grey">
-                  Record each qualification, professional licence, or
+                  Record each qualification, professional license, or
                   certification separately. Each credential has its own
                   supporting document and document history.
                 </p>
-
+                
                 <div className="mt-4">
                   <CredentialForm
                     professionalId={professional.id}

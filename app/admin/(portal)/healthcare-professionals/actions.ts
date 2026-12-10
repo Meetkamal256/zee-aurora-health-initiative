@@ -987,7 +987,7 @@ export async function reviewCredentialDocument(input: {
         isolationLevel: "Serializable",
       },
     );
-    
+
     // 8. Handle transaction outcomes.
     if (result.kind === "not-found") {
       return {
@@ -995,7 +995,7 @@ export async function reviewCredentialDocument(input: {
         message: "The credential document was not found.",
       };
     }
-    
+
     if (result.kind === "self-review") {
       return {
         success: false,
@@ -1013,7 +1013,7 @@ export async function reviewCredentialDocument(input: {
 
     // 9. Refresh the professional's details page.
     revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
-    
+
     return {
       success: true,
       message:
@@ -1023,7 +1023,7 @@ export async function reviewCredentialDocument(input: {
     };
   } catch (error) {
     console.error("Failed to review credential document:", error);
-    
+
     return {
       success: false,
       message: "Unable to review the document. Please try again.",
@@ -1455,7 +1455,7 @@ export async function updateProfessionalOperationalStatus(
       message: "You must be logged in to update professional status.",
     };
   }
-  
+
   // 2. Check permission.
   const role = session.user.role as
     | "superadmin"
@@ -1601,10 +1601,722 @@ export async function updateProfessionalOperationalStatus(
     };
   } catch (error) {
     console.error("Failed to update professional operational status:", error);
-    
+
     return {
       success: false,
       message: "Unable to update professional status. Please try again.",
+    };
+  }
+}
+
+type ProfessionalServiceAssignmentResult = {
+  success: boolean;
+  message: string;
+  assignmentId?: string;
+};
+
+const validProfessionalServiceModes = [
+  "IN_PERSON",
+  "HOME_VISIT",
+  "VIRTUAL",
+] as const;
+
+type ProfessionalServiceMode = (typeof validProfessionalServiceModes)[number];
+
+function parseProfessionalServiceModes(
+  value: unknown,
+): ProfessionalServiceMode[] | null {
+  if (!Array.isArray(value) || value.length === 0) {
+    return null;
+  }
+
+  if (
+    value.some(
+      (mode) =>
+        typeof mode !== "string" ||
+        !validProfessionalServiceModes.includes(
+          mode as ProfessionalServiceMode,
+        ),
+    )
+  ) {
+    return null;
+  }
+
+  const modes = value as ProfessionalServiceMode[];
+
+  if (new Set(modes).size !== modes.length) {
+    return null;
+  }
+
+  return modes;
+}
+
+function isUniqueConstraintError(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2002"
+  );
+}
+
+// ============================================================
+// CREATE PROFESSIONAL-SERVICE ASSIGNMENT
+// ============================================================
+
+export async function createProfessionalServiceAssignment(input: {
+  professionalId: string;
+  serviceId: string;
+  modes: string[];
+}): Promise<ProfessionalServiceAssignmentResult> {
+  const session = await getAdminSession();
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be logged in to manage service assignments.",
+    };
+  }
+
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  const canManage = await hasAdminPermissionForRole(role, {
+    professionals: ["manageServices"],
+  });
+
+  if (!canManage) {
+    return {
+      success: false,
+      message: "You are not authorised to manage service assignments.",
+    };
+  }
+
+  const professionalId =
+    typeof input?.professionalId === "string"
+      ? input.professionalId.trim()
+      : "";
+
+  const serviceId =
+    typeof input?.serviceId === "string" ? input.serviceId.trim() : "";
+
+  const modes = parseProfessionalServiceModes(input?.modes);
+
+  if (!professionalId || !serviceId) {
+    return {
+      success: false,
+      message: "A valid professional and healthcare service are required.",
+    };
+  }
+
+  if (!modes) {
+    return {
+      success: false,
+      message: "Please select at least one valid appointment mode.",
+    };
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const professional = await tx.healthcareProfessional.findUnique({
+        where: { id: professionalId },
+        select: {
+          id: true,
+          profileStatus: true,
+          operationalStatus: true,
+        },
+      });
+
+      if (!professional) {
+        return { kind: "professional-not-found" as const };
+      }
+
+      if (professional.profileStatus !== "APPROVED") {
+        return { kind: "professional-not-approved" as const };
+      }
+
+      if (professional.operationalStatus !== "ACTIVE") {
+        return { kind: "professional-inactive" as const };
+      }
+
+      const service = await tx.healthcareService.findUnique({
+        where: { id: serviceId },
+        select: {
+          id: true,
+          name: true,
+          eligibilityStatus: true,
+          isActive: true,
+          acceptsAppointments: true,
+          category: {
+            select: {
+              isActive: true,
+            },
+          },
+          appointmentModes: {
+            select: {
+              mode: true,
+            },
+          },
+        },
+      });
+
+      if (!service) {
+        return { kind: "service-not-found" as const };
+      }
+
+      if (
+        service.eligibilityStatus !== "APPROVED" ||
+        !service.isActive ||
+        !service.acceptsAppointments ||
+        !service.category.isActive
+      ) {
+        return { kind: "service-unavailable" as const };
+      }
+
+      const supportedModes = service.appointmentModes.map((item) => item.mode);
+
+      if (modes.some((mode) => !supportedModes.includes(mode))) {
+        return { kind: "invalid-modes" as const };
+      }
+
+      const existingAssignment = await tx.professionalService.findFirst({
+        where: {
+          professionalId,
+          serviceId,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (existingAssignment) {
+        return { kind: "duplicate" as const };
+      }
+
+      const assignment = await tx.professionalService.create({
+        data: {
+          professionalId,
+          serviceId,
+          isActive: true,
+          modes: {
+            create: modes.map((mode) => ({ mode })),
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorUserId: session.user.id,
+          action: "PROFESSIONAL_SERVICE_ASSIGNED",
+          entityType: "ProfessionalService",
+          entityId: assignment.id,
+          newValues: {
+            professionalId,
+            serviceId,
+            modes,
+            isActive: true,
+          },
+        },
+      });
+
+      return {
+        kind: "success" as const,
+        assignmentId: assignment.id,
+      };
+    });
+
+    if (result.kind === "professional-not-found") {
+      return {
+        success: false,
+        message: "The healthcare professional was not found.",
+      };
+    }
+
+    if (result.kind === "professional-not-approved") {
+      return {
+        success: false,
+        message: "The professional's profile must be approved first.",
+      };
+    }
+
+    if (result.kind === "professional-inactive") {
+      return {
+        success: false,
+        message:
+          "The professional must be active before receiving assignments.",
+      };
+    }
+
+    if (result.kind === "service-not-found") {
+      return {
+        success: false,
+        message: "The healthcare service was not found.",
+      };
+    }
+
+    if (result.kind === "service-unavailable") {
+      return {
+        success: false,
+        message:
+          "The service must be approved, active, accepting appointments and belong to an active category.",
+      };
+    }
+
+    if (result.kind === "invalid-modes") {
+      return {
+        success: false,
+        message:
+          "One or more selected appointment modes are not supported by this service.",
+      };
+    }
+
+    if (result.kind === "duplicate") {
+      return {
+        success: false,
+        message: "This professional is already assigned to this service.",
+      };
+    }
+
+    revalidatePath("/admin/healthcare-professionals");
+    revalidatePath(`/admin/healthcare-professionals/${professionalId}`);
+
+    return {
+      success: true,
+      message: "Healthcare service assigned successfully.",
+      assignmentId: result.assignmentId,
+    };
+  } catch (error) {
+    console.error("Failed to create professional-service assignment:", error);
+
+    if (isUniqueConstraintError(error)) {
+      return {
+        success: false,
+        message: "This service is already assigned to the professional.",
+      };
+    }
+
+    return {
+      success: false,
+      message: "Unable to create the service assignment. Please try again.",
+    };
+  }
+}
+
+// ============================================================
+// UPDATE PROFESSIONAL-SERVICE APPOINTMENT MODES
+// ============================================================
+
+export async function updateProfessionalServiceAssignmentModes(input: {
+  assignmentId: string;
+  modes: string[];
+}): Promise<ProfessionalServiceAssignmentResult> {
+  const session = await getAdminSession();
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be logged in to manage service assignments.",
+    };
+  }
+
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  const canManage = await hasAdminPermissionForRole(role, {
+    professionals: ["manageServices"],
+  });
+
+  if (!canManage) {
+    return {
+      success: false,
+      message: "You are not authorised to manage service assignments.",
+    };
+  }
+
+  const assignmentId =
+    typeof input?.assignmentId === "string" ? input.assignmentId.trim() : "";
+
+  const modes = parseProfessionalServiceModes(input?.modes);
+
+  if (!assignmentId) {
+    return {
+      success: false,
+      message: "A valid service assignment is required.",
+    };
+  }
+
+  if (!modes) {
+    return {
+      success: false,
+      message: "Please select at least one valid appointment mode.",
+    };
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const assignment = await tx.professionalService.findUnique({
+        where: { id: assignmentId },
+        include: {
+          modes: {
+            select: {
+              mode: true,
+            },
+          },
+          service: {
+            select: {
+              appointmentModes: {
+                select: {
+                  mode: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!assignment) {
+        return { kind: "not-found" as const };
+      }
+
+      const supportedModes = assignment.service.appointmentModes.map(
+        (item) => item.mode,
+      );
+
+      if (modes.some((mode) => !supportedModes.includes(mode))) {
+        return { kind: "invalid-modes" as const };
+      }
+
+      const previousModes = assignment.modes.map((item) => item.mode).sort();
+
+      const newModes = [...modes].sort();
+
+      const unchanged =
+        previousModes.length === newModes.length &&
+        previousModes.every((mode, index) => mode === newModes[index]);
+
+      if (unchanged) {
+        return { kind: "unchanged" as const };
+      }
+
+      await tx.professionalServiceMode.deleteMany({
+        where: {
+          professionalServiceId: assignment.id,
+        },
+      });
+
+      await tx.professionalServiceMode.createMany({
+        data: modes.map((mode) => ({
+          professionalServiceId: assignment.id,
+          mode,
+        })),
+      });
+
+      await tx.professionalService.update({
+        where: { id: assignment.id },
+        data: {
+          updatedAt: new Date(),
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorUserId: session.user.id,
+          action: "PROFESSIONAL_SERVICE_MODES_UPDATED",
+          entityType: "ProfessionalService",
+          entityId: assignment.id,
+          previousValues: {
+            modes: previousModes,
+          },
+          newValues: {
+            modes: newModes,
+          },
+        },
+      });
+
+      return {
+        kind: "success" as const,
+        professionalId: assignment.professionalId,
+      };
+    });
+
+    if (result.kind === "not-found") {
+      return {
+        success: false,
+        message: "The service assignment was not found.",
+      };
+    }
+
+    if (result.kind === "invalid-modes") {
+      return {
+        success: false,
+        message:
+          "One or more selected appointment modes are not supported by this service.",
+      };
+    }
+
+    if (result.kind === "unchanged") {
+      return {
+        success: true,
+        message: "No changes were made to the appointment modes.",
+      };
+    }
+
+    revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
+
+    return {
+      success: true,
+      message: "Professional appointment modes updated successfully.",
+    };
+  } catch (error) {
+    console.error("Failed to update professional-service modes:", error);
+
+    return {
+      success: false,
+      message: "Unable to update appointment modes. Please try again.",
+    };
+  }
+}
+
+// ============================================================
+// ACTIVATE / DEACTIVATE PROFESSIONAL-SERVICE ASSIGNMENT
+// ============================================================
+
+export async function updateProfessionalServiceAssignmentStatus(input: {
+  assignmentId: string;
+  status: "ACTIVE" | "INACTIVE";
+  reason?: string;
+}): Promise<ProfessionalServiceAssignmentResult> {
+  const session = await getAdminSession();
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be logged in to manage service assignments.",
+    };
+  }
+
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  const canManage = await hasAdminPermissionForRole(role, {
+    professionals: ["manageServices"],
+  });
+
+  if (!canManage) {
+    return {
+      success: false,
+      message: "You are not authorised to manage service assignments.",
+    };
+  }
+
+  const assignmentId =
+    typeof input?.assignmentId === "string" ? input.assignmentId.trim() : "";
+
+  const status = input?.status;
+  const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+
+  if (!assignmentId) {
+    return {
+      success: false,
+      message: "A valid service assignment is required.",
+    };
+  }
+
+  if (status !== "ACTIVE" && status !== "INACTIVE") {
+    return {
+      success: false,
+      message: "Please select a valid assignment status.",
+    };
+  }
+
+  if (status === "INACTIVE" && !reason) {
+    return {
+      success: false,
+      message: "Please provide a reason for deactivating this assignment.",
+    };
+  }
+
+  if (reason.length > 2000) {
+    return {
+      success: false,
+      message: "The reason must not exceed 2,000 characters.",
+    };
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const assignment = await tx.professionalService.findUnique({
+        where: { id: assignmentId },
+        include: {
+          modes: {
+            select: {
+              mode: true,
+            },
+          },
+          professional: {
+            select: {
+              id: true,
+              profileStatus: true,
+              operationalStatus: true,
+            },
+          },
+          service: {
+            select: {
+              eligibilityStatus: true,
+              isActive: true,
+              acceptsAppointments: true,
+              category: {
+                select: {
+                  isActive: true,
+                },
+              },
+              appointmentModes: {
+                select: {
+                  mode: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!assignment) {
+        return { kind: "not-found" as const };
+      }
+
+      const isActive = status === "ACTIVE";
+
+      if (assignment.isActive === isActive) {
+        return { kind: "unchanged" as const };
+      }
+
+      if (isActive) {
+        if (
+          assignment.professional.profileStatus !== "APPROVED" ||
+          assignment.professional.operationalStatus !== "ACTIVE"
+        ) {
+          return { kind: "professional-unavailable" as const };
+        }
+
+        if (
+          assignment.service.eligibilityStatus !== "APPROVED" ||
+          !assignment.service.isActive ||
+          !assignment.service.acceptsAppointments ||
+          !assignment.service.category.isActive
+        ) {
+          return { kind: "service-unavailable" as const };
+        }
+
+        const supportedModes = assignment.service.appointmentModes.map(
+          (item) => item.mode,
+        );
+
+        const assignedModes = assignment.modes.map((item) => item.mode);
+
+        if (
+          assignedModes.length === 0 ||
+          assignedModes.some((mode) => !supportedModes.includes(mode))
+        ) {
+          return { kind: "invalid-modes" as const };
+        }
+      }
+
+      await tx.professionalService.update({
+        where: { id: assignment.id },
+        data: {
+          isActive,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorUserId: session.user.id,
+          action: isActive
+            ? "PROFESSIONAL_SERVICE_ASSIGNMENT_ACTIVATED"
+            : "PROFESSIONAL_SERVICE_ASSIGNMENT_DEACTIVATED",
+          entityType: "ProfessionalService",
+          entityId: assignment.id,
+          previousValues: {
+            isActive: assignment.isActive,
+          },
+          newValues: {
+            isActive,
+            reason: reason || null,
+          },
+        },
+      });
+
+      return {
+        kind: "success" as const,
+        professionalId: assignment.professionalId,
+      };
+    });
+
+    if (result.kind === "not-found") {
+      return {
+        success: false,
+        message: "The service assignment was not found.",
+      };
+    }
+
+    if (result.kind === "professional-unavailable") {
+      return {
+        success: false,
+        message:
+          "The professional must have an approved profile and active operational status before this assignment can be activated.",
+      };
+    }
+
+    if (result.kind === "service-unavailable") {
+      return {
+        success: false,
+        message:
+          "The healthcare service must be approved, active, accepting appointments and belong to an active category.",
+      };
+    }
+
+    if (result.kind === "invalid-modes") {
+      return {
+        success: false,
+        message:
+          "The assignment must have valid appointment modes supported by the healthcare service before activation.",
+      };
+    }
+
+    if (result.kind === "unchanged") {
+      return {
+        success: true,
+        message: `This service assignment is already ${status.toLowerCase()}.`,
+      };
+    }
+
+    revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
+
+    return {
+      success: true,
+      message:
+        status === "ACTIVE"
+          ? "Professional-service assignment activated successfully."
+          : "Professional-service assignment deactivated successfully.",
+    };
+  } catch (error) {
+    console.error("Failed to update professional-service assignment:", error);
+
+    return {
+      success: false,
+      message: "Unable to update the service assignment. Please try again.",
     };
   }
 }

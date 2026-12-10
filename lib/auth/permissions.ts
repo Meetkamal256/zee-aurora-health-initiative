@@ -16,7 +16,7 @@ const statement = {
   
   availability: ["read", "create", "update", "deactivate"],
   
-  professionals: ["read", "create", "update", "deactivate"],
+  professionals: ["read", "create", "update", "deactivate", "manageServices"],
   
   credentials: [
     "read",
