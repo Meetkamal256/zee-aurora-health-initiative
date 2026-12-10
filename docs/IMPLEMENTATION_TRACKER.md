@@ -40,6 +40,9 @@
 - Preserve historical appointment snapshots when service or professional settings change.
 - Never silently cancel or modify existing appointments when operational settings change.
 - Keep appointment acceptance separate from service activation and eligibility approval.
+- A professional may be assigned to multiple services.
+- Each professional-service assignment maintains its own supported appointment modes.
+- A professional-service assignment does not automatically establish full professional eligibility for appointments.
 
 ---
 
@@ -49,8 +52,8 @@
 |---|---|
 | Dashboard | Overview UI implemented; live data integration not audited |
 | Appointments | Initial UI implemented; operational workflows outstanding |
-| Healthcare Professionals | Profile and credential workflows implemented; several operational features outstanding |
-| Healthcare Services | Core category and service management implemented; configuration features partly outstanding |
+| Healthcare Professionals | Profiles, credentials and professional-service assignments implemented; profile editing, eligibility, locations and availability outstanding |
+| Healthcare Services | Core category and service management implemented; credential requirements and image management outstanding |
 | Enquiries | Not started |
 | Health Resources | Not started |
 | Training | Not started |
@@ -233,6 +236,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Review accessible error announcements in credential review forms.
 
 ### 5.3 Professional eligibility
+
 - [ ] Implement professional eligibility calculation.
 - [ ] Evaluate profile approval and operational status.
 - [ ] Evaluate required credential types, names and issuing bodies.
@@ -245,13 +249,42 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] If an exceptional override is approved, restrict it to Super Admin, require reason, expiry and audit, and never bypass legal/regulatory requirements.
 
 ### 5.4 Professional-service assignments
-- [ ] Manage professional-to-service assignments.
-- [ ] Configure supported appointment modes per assignment.
-- [ ] Support location restrictions where applicable.
-- [ ] Prevent duplicate assignments.
-- [ ] Deactivate/remove assignments without deleting historical records.
-- [ ] Re-evaluate eligibility when assignments or service requirements change.
-- [ ] Audit assignment changes.
+
+**Implemented**
+- [x] Assign healthcare services to approved, active professionals.
+- [x] Allow one professional to have multiple service assignments.
+- [x] Prevent duplicate assignments for the same professional and service.
+- [x] Configure supported appointment modes independently for each assignment.
+- [x] Restrict assignment modes to those supported by the associated healthcare service.
+- [x] List existing assignments on the professional detail page.
+- [x] Provide eligible services for new assignments.
+- [x] Edit appointment modes on existing assignments.
+- [x] Activate and deactivate assignments without deleting historical records.
+- [x] Require a reason when deactivating an assignment.
+- [x] Recheck professional and service prerequisites when reactivating an assignment.
+- [x] Record assignment creation, mode changes and status changes in the audit log.
+- [x] Enforce server-side `professionals.manageServices` permission.
+- [x] Allow Super Admin and Admin to manage assignments.
+- [x] Allow Appointment Managers to view professionals and assignments without management access.
+- [x] Keep Content Managers outside the Healthcare Professionals module.
+- [x] Preserve existing assignment records when deactivated.
+
+**Functional testing completed**
+- [x] Create an assignment and verify persistence after refresh.
+- [x] Assign multiple services to the same professional.
+- [x] Add and edit modes independently for different assignments.
+- [x] Verify that unsupported appointment modes cannot be selected.
+- [x] Verify that an assignment with a single supported service mode exposes only that mode.
+- [x] Verify duplicate assignment prevention.
+- [x] Verify Appointment Manager read-only access.
+- [x] Verify Appointment Manager cannot create or manage assignments.
+- [x] Verify deactivation is rejected without a reason.
+- [x] Verify deactivation succeeds with a reason.
+- [x] Verify reactivation succeeds when prerequisites are satisfied.
+- [x] Run `npx tsc --noEmit`.
+- [x] Run `npm run lint`.
+
+**Important distinction:** Assignment does not establish complete professional eligibility. Credential requirements, eligibility calculation and location restrictions remain separate work.
 
 ### 5.5 Professional locations
 - [ ] Assign professionals to healthcare locations.
@@ -278,11 +311,16 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Test credential creation/editing and verified-credential reset.
 - [ ] Test verification outcomes and independent-review restrictions.
 - [ ] Test document validation, versioning, review and private retrieval.
+- [x] Test professional-service assignment creation and persistence.
+- [x] Test multiple services per professional.
+- [x] Test assignment appointment-mode configuration and editing.
+- [x] Test assignment activation/deactivation and required reason.
+- [x] Test assignment permissions for Super Admin, Admin and Appointment Manager.
 - [ ] Test eligibility calculations and recalculation triggers.
-- [ ] Test service/location assignment and availability conflict rules.
+- [ ] Test location assignment and availability conflict rules.
 - [ ] Test responsive behaviour and accessibility.
 
-**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management and credential/document workflows exist. Profile editing, eligibility, assignments, locations and availability remain outstanding.
+**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows and professional-service assignments are implemented. Profile editing, eligibility, locations and availability remain outstanding.
 
 ---
 
@@ -348,10 +386,9 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - Supported appointment modes: IN_PERSON, HOME_VISIT and VIRTUAL.
 - Server action validates pricing types and appointment modes, updates the service and appointment-mode records transactionally, and records previous/new values in the audit log.
 - Fixed/starting prices must be positive and support up to two decimal places.
-- The zero-price validation was corrected to reject amounts less than or equal to zero.
-- `npx tsc --noEmit` and `npm run lint` passed after the correction.
+- Zero-price validation rejects amounts less than or equal to zero.
 
-**Remaining tests**
+**Completed tests**
 - [x] Test changing between all four pricing types.
 - [x] Test valid fixed and starting prices.
 - [x] Test rejection of zero, negative and invalid price values.
@@ -359,7 +396,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Test adding and removing appointment modes.
 - [x] Test invalid and duplicate appointment-mode submissions at the server.
 - [x] Verify audit history records previous and new pricing/mode values.
-- [] Verify existing appointment snapshots are not modified by service updates once appointment workflows exist.
+- [ ] Verify existing appointment snapshots are not modified by service updates once appointment workflows exist.
 
 ### 6.4 Service activation and appointment acceptance safeguards
 
@@ -379,8 +416,9 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Service records and relationships are preserved during deactivation.
 
 ### 6.5 Remaining service workflows
-- [ ] Manage professional-to-service assignments.
-- [ ] Configure professional appointment modes for each service assignment.
+
+- [x] Professional-to-service assignment management.
+- [x] Configure professional appointment modes for each service assignment.
 - [ ] Manage credential requirement groups using ALL_OF and ANY_OF matching.
 - [ ] Manage individual credential requirements within those groups.
 - [ ] Connect credential requirement changes to professional eligibility recalculation.
@@ -391,6 +429,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Preserve historical appointment service snapshots.
 
 ### 6.6 Service testing
+
 - [ ] Test service creation validation and duplicate slug handling.
 - [ ] Test eligibility approval/rejection and rejection reasons.
 - [ ] Test that approval does not activate a service or enable appointment acceptance.
@@ -404,8 +443,8 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Test appointment acceptance audit logging.
 - [x] Test duplicate appointment acceptance updates.
 - [x] Test category/service activation interactions.
-- [ ] Complete targeted pricing and appointment-mode tests listed above.
-- [ ] Test professional assignments and appointment-mode configuration.
+- [x] Complete targeted pricing and appointment-mode tests.
+- [x] Test professional assignments and appointment-mode configuration.
 - [ ] Test credential requirement management and eligibility recalculation.
 - [ ] Test image upload/replacement and storage handling.
 - [ ] Test historical snapshot behaviour after appointment workflows exist.
@@ -456,7 +495,7 @@ Do not begin these until the current priority modules and dependencies are suffi
 
 ### Development and database
 - [ ] Run `npx tsc --noEmit` after relevant changes.
-- [x] `npm run lint` passed with 0 errors and 0 warnings; rechecked 10 December 2026 after the pricing validation correction.
+- [x] `npm run lint` passed with 0 errors and 0 warnings; rechecked 10 December 2026.
 - [ ] Complete a production build.
 - [ ] Review and test migrations against a fresh development database.
 - [ ] Verify Prisma schema and generated client remain in sync.
@@ -498,53 +537,79 @@ Do not begin these until the current priority modules and dependencies are suffi
 
 ## 9. Current Implementation Order
 
-### Immediate next step: Finish testing Service Pricing and Appointment Modes
-1. Test all pricing types and positive-price validation.
-2. Test appointment-mode additions and removals.
-3. Verify audit history for pricing and mode changes.
-4. Confirm historical appointment snapshots are not affected by service updates when appointment workflows are implemented.
-5. Run final checks.
+### Completed: Service Pricing and Appointment Modes
+- [x] Test all pricing types and positive-price validation.
+- [x] Test appointment-mode additions and removals.
+- [x] Verify audit history for pricing and mode changes.
+- [ ] Verify historical appointment snapshots once appointment workflows exist.
 
-### Next: Healthcare Services — Professional-Service Assignments
-1. Inspect the existing Prisma models and current professional/service workflows.
-2. Implement assignment management.
-3. Configure supported appointment modes for each assignment.
-4. Add permission checks and audit logging.
-5. Connect assignments to professional eligibility.
-6. Test assignment creation, updates, deactivation and duplicate prevention.
+### Completed: Healthcare Professionals — Professional-Service Assignments
+- [x] Inspect existing Prisma models and professional/service workflows.
+- [x] Implement assignment management.
+- [x] Configure supported appointment modes for each assignment.
+- [x] Add permission checks and audit logging.
+- [x] Support multiple service assignments per professional.
+- [x] Implement activation and deactivation with reason validation.
+- [x] Test assignment creation, persistence, mode editing, activation and deactivation.
+- [x] Verify Appointment Manager read-only access.
+- [x] Run TypeScript and lint checks.
 
-### Then: Healthcare Services — Credential Requirements
-1. Implement ALL_OF and ANY_OF requirement groups.
-2. Implement individual credential requirements.
-3. Connect changes to professional eligibility recalculation.
-4. Test requirement changes and eligibility outcomes.
+### Immediate next step: Healthcare Services — Credential Requirement Management
+1. Inspect the existing Prisma credential requirement models and relationships.
+2. Implement ALL_OF and ANY_OF requirement groups.
+3. Implement individual credential requirements within those groups.
+4. Add appropriate permission checks and audit logging.
+5. Connect requirement changes to professional eligibility recalculation.
+6. Test requirement creation, editing, removal and eligibility outcomes.
 
 ### Then: Healthcare Services — Image Management
 1. Decide storage and replacement behaviour.
 2. Implement upload, replacement and cleanup.
 3. Test file validation, storage and failure handling.
 
-### After Healthcare Services
-1. Healthcare Professionals — profile editing.
-2. Professional eligibility calculation and recalculation.
-3. Professional locations.
-4. Professional availability and exceptions.
-5. Appointments — database-backed list and operational workflows.
-6. Other modules when their dependencies are ready.
+### Then: Healthcare Professionals — Profile Editing
+1. Inspect existing profile creation and image-upload workflows.
+2. Implement profile editing.
+3. Add image signature validation and image replacement.
+4. Test profile updates, permissions and image handling.
+
+### Then: Professional Eligibility
+1. Implement eligibility calculation using profile, operational status and credentials.
+2. Evaluate service assignments, appointment modes and location requirements.
+3. Implement recalculation triggers.
+4. Test eligibility outcomes and affected existing appointment handling.
+
+### Then: Professional Locations and Availability
+1. Implement professional-location assignments.
+2. Implement availability periods and appointment-mode/location relationships.
+3. Implement availability exceptions.
+4. Add conflict checks and audit logging.
+5. Test permissions and scheduling constraints.
+
+### After Healthcare Professionals
+1. Appointments — database-backed list and operational workflows.
+2. Other modules when their dependencies are ready.
 
 ---
 
 ## 10. Important Current Handover Notes
 
 - Healthcare Services folder audit is complete. Do not repeat the full inventory audit.
-- Healthcare Professionals folder audit is complete. Profile and credential workflows have been reviewed; remaining features are listed above.
+- Healthcare Professionals folder audit is complete.
+- Profile creation, listing, detail viewing, profile review, operational status management and credential/document workflows are implemented.
+- Professional-service assignment management is implemented and functionally tested.
+- One professional can have multiple services; each assignment has independent appointment-mode configuration.
+- Appointment modes on an assignment must be supported by its associated healthcare service.
+- Appointment Managers can view healthcare professionals and assignments but cannot manage assignments.
+- Content Managers do not have access to the Healthcare Professionals module.
+- Profile editing, eligibility, locations and availability remain outstanding.
 - Service creation, editing, activation/deactivation and appointment acceptance are implemented.
 - Service pricing and appointment-mode updates already exist in the service edit form and server action. Do not build duplicate management features.
-- The positive-price validation correction is implemented; TypeScript and lint checks passed. Targeted functional tests remain.
+- Targeted pricing and appointment-mode functional tests have passed.
 - Appointment acceptance is not the public appointment booking workflow.
 - Appointments currently use hardcoded demonstration data.
 - Dashboard live-data coverage has not been audited.
-- Prisma schema models for assignments, appointment modes and credential requirements already exist. Their existence does not mean their management workflows are implemented.
+- Prisma schema models for assignments, appointment modes and credential requirements already exist. Their existence does not mean every related management workflow is implemented.
 - Do not make schema changes or migrations without first establishing that the existing schema cannot support the required feature.
 - Always inspect the current implementation before changing existing functionality.
 - Update this tracker after meaningful milestones, keeping completed work, pending work and the immediate next step accurate.

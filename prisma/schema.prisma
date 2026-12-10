@@ -772,7 +772,7 @@ model ProfessionalServiceMode {
   createdAt             DateTime        @default(now())
 
   professionalService ProfessionalService @relation(fields: [professionalServiceId], references: [id], onDelete: Cascade)
-
+  
   @@unique([professionalServiceId, mode])
   @@map("professional_service_modes")
 }
@@ -785,7 +785,7 @@ model ServiceCredentialRequirementGroup {
   matchMode   ServiceCredentialMatchMode
   createdAt   DateTime                   @default(now())
   updatedAt   DateTime                   @updatedAt
-
+  
   service      HealthcareService              @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   requirements ServiceCredentialRequirement[]
 

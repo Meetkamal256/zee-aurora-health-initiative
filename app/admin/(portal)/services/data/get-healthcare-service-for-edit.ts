@@ -35,6 +35,7 @@ export async function getHealthcareServiceForEdit(serviceId: string) {
       description: true,
       defaultDurationMinutes: true,
       bufferMinutes: true,
+
       appointmentModes: {
         select: {
           mode: true,
@@ -43,15 +44,41 @@ export async function getHealthcareServiceForEdit(serviceId: string) {
           mode: "asc",
         },
       },
+
       pricingType: true,
       priceAmount: true,
       preAppointmentInstructions: true,
       sortOrder: true,
+
       category: {
         select: {
           id: true,
           name: true,
           isActive: true,
+        },
+      },
+
+      credentialRequirementGroups: {
+        orderBy: {
+          createdAt: "asc",
+        },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          matchMode: true,
+
+          requirements: {
+            orderBy: {
+              createdAt: "asc",
+            },
+            select: {
+              id: true,
+              credentialType: true,
+              credentialName: true,
+              issuingBody: true,
+            },
+          },
         },
       },
     },
