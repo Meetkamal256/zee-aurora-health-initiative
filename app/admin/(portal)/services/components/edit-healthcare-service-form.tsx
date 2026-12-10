@@ -84,6 +84,7 @@ export default function EditHealthcareServiceForm({
 
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [priceError, setPriceError] = useState("");
 
   const [name, setName] = useState(service.name);
   const [categoryId, setCategoryId] = useState(service.categoryId);
@@ -125,6 +126,8 @@ export default function EditHealthcareServiceForm({
 
   function handlePricingTypeChange(value: PricingType) {
     setPricingType(value);
+    setError("");
+    setPriceError("");
 
     if (value !== "FIXED_PRICE" && value !== "STARTING_PRICE") {
       setPriceAmount("");
@@ -134,6 +137,17 @@ export default function EditHealthcareServiceForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
+    if (requiresPrice) {
+      const parsedPrice = Number(priceAmount);
+
+      if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+        setPriceError("Enter a price greater than zero.");
+        return;
+      }
+    }
+
+    setPriceError("");
 
     const payload = {
       name,
@@ -418,12 +432,45 @@ export default function EditHealthcareServiceForm({
               min="0"
               step="0.01"
               value={priceAmount}
-              onChange={(event) => setPriceAmount(event.target.value)}
-              className={inputClassName}
+              onChange={(event) => {
+                const value = event.target.value;
+                
+                setPriceAmount(value);
+                
+                if (value.trim() === "") {
+                  setPriceError("");
+                } else if (
+                  !Number.isFinite(Number(value)) ||
+                  Number(value) <= 0
+                ) {
+                  setPriceError("Enter a price greater than zero.");
+                } else {
+                  setPriceError("");
+                }
+              }}
+              className={`${inputClassName} ${
+                priceError ? "border-destructive focus:border-destructive" : ""
+              }`}
               placeholder="e.g. 15000"
               required
               disabled={isPending}
+              aria-invalid={Boolean(priceError)}
+              aria-describedby="price-amount-help"
             />
+            
+            {priceError && (
+              <p className="mt-1.5 text-xs text-destructive" role="alert">
+                {priceError}
+              </p>
+            )}
+            
+            <p
+              id="price-amount-help"
+              className="mt-1.5 text-xs text-muted-foreground"
+            >
+              Enter an amount greater than zero. Up to two decimal places are
+              allowed.
+            </p>
           </div>
         )}
       </section>

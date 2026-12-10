@@ -200,10 +200,10 @@ export async function updateHealthcareService(
 
     const parsedPrice = Number(priceAmount);
 
-    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       return {
         success: false,
-        message: "Price must be a valid non-negative amount.",
+        message: "Price must be a valid amount greater than zero.",
       };
     }
 
