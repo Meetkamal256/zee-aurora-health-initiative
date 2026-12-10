@@ -31,6 +31,11 @@ export async function getProfessionalById(id: string) {
     credentials: ["read"],
   });
 
+  // Check whether the administrator can manage service assignments.
+  const canManageServices = await hasAdminPermissionForRole(role, {
+    professionals: ["manageServices"],
+  });
+
   const professional = await prisma.healthcareProfessional.findUnique({
     where: { id },
     include: {
@@ -43,6 +48,11 @@ export async function getProfessionalById(id: string) {
               slug: true,
               isActive: true,
               acceptsAppointments: true,
+              appointmentModes: {
+                select: {
+                  mode: true,
+                },
+              },
             },
           },
           modes: true,
@@ -70,11 +80,44 @@ export async function getProfessionalById(id: string) {
       },
     },
   });
-
+  
   if (!professional) {
     return null;
   }
-
+  
+  // Retrieve services that are eligible for a new assignment.
+  // Only administrators with the appropriate permission need this data.
+  const assignableServices = canManageServices
+    ? await prisma.healthcareService.findMany({
+        where: {
+          eligibilityStatus: "APPROVED",
+          isActive: true,
+          acceptsAppointments: true,
+          category: {
+            isActive: true,
+          },
+          id: {
+            notIn: professional.services.map(
+              (assignment) => assignment.serviceId,
+            ),
+          },
+        },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          appointmentModes: {
+            select: {
+              mode: true,
+            },
+          },
+        },
+        orderBy: {
+          name: "asc",
+        },
+      })
+    : [];
+  
   // Only retrieve credentials and their records when the user
   // has explicit permission to read credential information.
   const credentials = canReadCredentials
@@ -124,13 +167,15 @@ export async function getProfessionalById(id: string) {
         },
       })
     : [];
-
+  
   const publicUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
-
+  
   return {
     ...professional,
     credentials,
     canReadCredentials,
+    canManageServices,
+    assignableServices,
     image:
       professional.image && !professional.image.startsWith("http")
         ? publicUrl

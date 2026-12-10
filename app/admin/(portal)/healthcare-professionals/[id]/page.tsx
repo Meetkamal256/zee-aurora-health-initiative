@@ -19,6 +19,7 @@ import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
 import { getProfessionalById } from "../data/get-professional-by-id";
 import { OperationalStatusForm } from "../components/operational-status-form";
+import { ProfessionalServiceAssignments } from "../components/professional-service-assignments";
 
 interface ProfessionalDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -215,6 +216,14 @@ async function ProfessionalDetailsContent({
           </div>
         </section>
 
+        {/* Professional Service Assignments */}
+        <ProfessionalServiceAssignments
+          professionalId={professional.id}
+          assignments={professional.services}
+          assignableServices={professional.assignableServices}
+          canManageServices={professional.canManageServices}
+        />
+
         {/* Professional Credentials */}
         {professional.canReadCredentials && (
           <section className="mt-6 rounded-xl border border-border bg-background p-6">
@@ -239,7 +248,7 @@ async function ProfessionalDetailsContent({
                   certification separately. Each credential has its own
                   supporting document and document history.
                 </p>
-                
+
                 <div className="mt-4">
                   <CredentialForm
                     professionalId={professional.id}
