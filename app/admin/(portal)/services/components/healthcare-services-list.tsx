@@ -44,6 +44,7 @@ interface HealthcareServicesListProps {
   canReviewServices: boolean;
   canEditServices: boolean;
   canManageServiceStatus: boolean;
+  canManageAppointmentAcceptance: boolean;
 }
 
 export default function HealthcareServicesList({
@@ -51,6 +52,7 @@ export default function HealthcareServicesList({
   canReviewServices,
   canEditServices,
   canManageServiceStatus,
+  canManageAppointmentAcceptance,
 }: HealthcareServicesListProps) {
   const [activeStatus, setActiveStatus] = useState<ServiceStatus>("ALL");
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus>("ALL");
@@ -215,6 +217,7 @@ export default function HealthcareServicesList({
         canReviewServices={canReviewServices}
         canEditServices={canEditServices}
         canManageServiceStatus={canManageServiceStatus}
+        canManageAppointmentAcceptance={canManageAppointmentAcceptance}
       />
 
       {/* Pagination */}

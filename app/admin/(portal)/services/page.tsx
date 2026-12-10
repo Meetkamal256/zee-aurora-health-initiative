@@ -14,13 +14,14 @@ import HealthcareServicesList from "./components/healthcare-services-list";
 
 async function HealthcareServicesContent() {
   const session = await requireAdminSession();
-
+  
   const [
     categories,
     services,
     canReviewServices,
     canEditServices,
     canManageServiceStatus,
+    canManageAppointmentAcceptance
   ] = await Promise.all([
     getServiceCategories(),
     getHealthcareServices(),
@@ -33,12 +34,15 @@ async function HealthcareServicesContent() {
     hasAdminPermission({
       services: ["deactivate"],
     }),
+    hasAdminPermission({
+      services: ["manageAppointmentAcceptance"],
+    }),
   ]);
-
+  
   if (!categories || !services) {
     notFound();
   }
-
+  
   return (
     <main className="min-h-screen bg-muted">
       <AdminHeader
@@ -94,6 +98,7 @@ async function HealthcareServicesContent() {
             canReviewServices={canReviewServices}
             canEditServices={canEditServices}
             canManageServiceStatus={canManageServiceStatus}
+            canManageAppointmentAcceptance={canManageAppointmentAcceptance}
           />
         </section>
       </div>

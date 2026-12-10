@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { reviewHealthcareService } from "../actions/review-healthcare-service";
 import { updateHealthcareServiceStatus } from "../actions/update-healthcare-service-status";
+import { updateHealthcareServiceAppointmentAcceptance } from "../actions/update-healthcare-service-appointment-acceptance";
 
 type HealthcareService = {
   id: string;
@@ -39,6 +40,7 @@ interface HealthcareServicesTableProps {
   canReviewServices: boolean;
   canEditServices: boolean;
   canManageServiceStatus: boolean;
+  canManageAppointmentAcceptance: boolean;
 }
 
 type Feedback = {
@@ -99,6 +101,7 @@ export default function HealthcareServicesTable({
   canReviewServices,
   canEditServices,
   canManageServiceStatus,
+  canManageAppointmentAcceptance,
 }: HealthcareServicesTableProps) {
   const router = useRouter();
 
@@ -115,6 +118,14 @@ export default function HealthcareServicesTable({
     null,
   );
   const [statusReason, setStatusReason] = useState("");
+
+  // Appointment acceptance state.
+  const [selectedAcceptanceService, setSelectedAcceptanceService] =
+    useState<HealthcareService | null>(null);
+  const [acceptanceTarget, setAcceptanceTarget] = useState<boolean | null>(
+    null,
+  );
+  const [isUpdatingAcceptance, setIsUpdatingAcceptance] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -261,6 +272,62 @@ export default function HealthcareServicesTable({
     }
   }
 
+  // Appointment acceptance handlers.
+  function openAcceptanceModal(
+    service: HealthcareService,
+    acceptsAppointments: boolean,
+  ) {
+    setSelectedAcceptanceService(service);
+    setAcceptanceTarget(acceptsAppointments);
+    setFeedback(null);
+  }
+
+  function closeAcceptanceModal() {
+    if (isUpdatingAcceptance) return;
+
+    setSelectedAcceptanceService(null);
+    setAcceptanceTarget(null);
+  }
+
+  async function handleAcceptanceUpdate() {
+    if (!selectedAcceptanceService || acceptanceTarget === null) return;
+
+    setIsUpdatingAcceptance(true);
+    setFeedback(null);
+
+    try {
+      const result = await updateHealthcareServiceAppointmentAcceptance(
+        selectedAcceptanceService.id,
+        acceptanceTarget,
+      );
+
+      if (!result.success) {
+        setFeedback({
+          type: "error",
+          message: result.message,
+        });
+        return;
+      }
+
+      setSelectedAcceptanceService(null);
+      setAcceptanceTarget(null);
+
+      setFeedback({
+        type: "success",
+        message: result.message,
+      });
+
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: "error",
+        message: "Unable to update appointment acceptance. Please try again.",
+      });
+    } finally {
+      setIsUpdatingAcceptance(false);
+    }
+  }
+
   const canActivate = (service: HealthcareService) =>
     service.eligibilityStatus === "APPROVED" && service.category.isActive;
 
@@ -350,7 +417,8 @@ export default function HealthcareServicesTable({
 
                 {(canReviewServices ||
                   canEditServices ||
-                  canManageServiceStatus) && (
+                  canManageServiceStatus ||
+                  canManageAppointmentAcceptance) && (
                   <th className="px-5 py-4 font-medium text-foreground">
                     Actions
                   </th>
@@ -429,9 +497,10 @@ export default function HealthcareServicesTable({
                   {/* Service Actions */}
                   {(canReviewServices ||
                     canEditServices ||
-                    canManageServiceStatus) && (
+                    canManageServiceStatus ||
+                    canManageAppointmentAcceptance) && (
                     <td className="px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
                         {canEditServices && (
                           <button
                             type="button"
@@ -501,6 +570,45 @@ export default function HealthcareServicesTable({
                               Activate
                             </button>
                           ))}
+
+                        {canManageAppointmentAcceptance && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openAcceptanceModal(
+                                service,
+                                !service.acceptsAppointments,
+                              )
+                            }
+                            disabled={
+                              isUpdatingAcceptance ||
+                              (!service.acceptsAppointments &&
+                                (!service.isActive ||
+                                  service.eligibilityStatus !== "APPROVED" ||
+                                  !service.category.isActive))
+                            }
+                            title={
+                              service.acceptsAppointments
+                                ? "Disable appointment acceptance"
+                                : !service.isActive
+                                  ? "Activate this service before enabling appointment acceptance."
+                                  : service.eligibilityStatus !== "APPROVED"
+                                    ? "This service must be approved before accepting appointments."
+                                    : !service.category.isActive
+                                      ? "Activate the service category before enabling appointment acceptance."
+                                      : "Enable appointment acceptance"
+                            }
+                            className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                              service.acceptsAppointments
+                                ? "border border-red-200 text-red-600 hover:bg-red-50"
+                                : "bg-primary text-white hover:bg-secondary"
+                            }`}
+                          >
+                            {service.acceptsAppointments
+                              ? "Disable Acceptance"
+                              : "Enable Acceptance"}
+                          </button>
+                        )}
                       </div>
                     </td>
                   )}
@@ -757,7 +865,7 @@ export default function HealthcareServicesTable({
                     enables it separately.
                   </p>
                 </div>
-                
+
                 <div>
                   <label
                     htmlFor="status-reason"
@@ -768,7 +876,7 @@ export default function HealthcareServicesTable({
                       (Optional)
                     </span>
                   </label>
-                  
+
                   <textarea
                     id="status-reason"
                     value={statusReason}
@@ -779,20 +887,20 @@ export default function HealthcareServicesTable({
                     disabled={isSubmitting}
                     className="w-full resize-y rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-50"
                   />
-                  
+
                   <p className="mt-1 text-right text-xs text-muted-foreground">
                     {statusReason.length}/2000 characters
                   </p>
                 </div>
               </div>
             )}
-            
+
             {feedback?.type === "error" && (
               <p role="alert" className="mt-3 text-sm text-red-600">
                 {feedback.message}
               </p>
             )}
-            
+
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
@@ -823,6 +931,128 @@ export default function HealthcareServicesTable({
                   : statusAction === "ACTIVATE"
                     ? "Activate Service"
                     : "Confirm Deactivation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Appointment Acceptance Confirmation Modal */}
+      {selectedAcceptanceService && acceptanceTarget !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeAcceptanceModal();
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="appointment-acceptance-title"
+            className="w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl"
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${
+                  acceptanceTarget
+                    ? "bg-green-100 text-green-700"
+                    : "bg-red-100 text-red-700"
+                }`}
+              >
+                {acceptanceTarget ? "✓" : "!"}
+              </div>
+
+              <div>
+                <h2
+                  id="appointment-acceptance-title"
+                  className="text-lg font-semibold text-foreground"
+                >
+                  {acceptanceTarget
+                    ? "Enable Appointment Acceptance"
+                    : "Disable Appointment Acceptance"}
+                </h2>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {selectedAcceptanceService.name}
+                </p>
+              </div>
+            </div>
+
+            {acceptanceTarget ? (
+              <div className="mt-5 space-y-4">
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Are you sure you want to enable appointment acceptance for
+                  this healthcare service?
+                </p>
+
+                <div className="rounded-lg border border-border bg-muted/50 p-4">
+                  <p className="text-sm font-medium text-foreground">
+                    Please note
+                  </p>
+
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    When enabled, patients can submit appointment requests for
+                    this service. Our team will review each request and, where
+                    appropriate, send an appointment proposal for the patient to
+                    accept or decline. Submitting a request does not
+                    automatically confirm an appointment.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Are you sure you want to disable appointment acceptance for
+                  this healthcare service?
+                </p>
+
+                <div className="rounded-lg border border-border bg-muted/50 p-4">
+                  <p className="text-sm font-medium text-foreground">
+                    Please note
+                  </p>
+
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    The service will no longer be marked as accepting new
+                    appointment requests. Existing appointment records will
+                    remain unchanged.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {feedback?.type === "error" && (
+              <p role="alert" className="mt-3 text-sm text-red-600">
+                {feedback.message}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeAcceptanceModal}
+                disabled={isUpdatingAcceptance}
+                className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleAcceptanceUpdate}
+                disabled={isUpdatingAcceptance}
+                className={`rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  acceptanceTarget
+                    ? "bg-primary hover:bg-secondary"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+              >
+                {isUpdatingAcceptance
+                  ? "Updating..."
+                  : acceptanceTarget
+                    ? "Enable Acceptance"
+                    : "Disable Acceptance"}
               </button>
             </div>
           </div>
