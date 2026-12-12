@@ -42,17 +42,17 @@ export async function getHealthcareServices() {
           isActive: true,
         },
       },
-
+      
       _count: {
         select: {
           professionals: true,
         },
       },
     },
-
+    
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
-
+  
   return services.map((service) => ({
     ...service,
     priceAmount: service.priceAmount?.toString() ?? null,

@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     professionals: ["create"],
     media: ["upload"],
   });
-
+  
   if (!canUpload) {
     return NextResponse.json(
       { error: "You are not authorised to upload professional images." },

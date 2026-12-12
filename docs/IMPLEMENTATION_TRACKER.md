@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)  
-**Last updated:** 10 December 2026  
+**Last updated:** 11 December 2026  
 **Status:** Active development  
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -53,7 +53,7 @@
 | Dashboard | Overview UI implemented; live data integration not audited |
 | Appointments | Initial UI implemented; operational workflows outstanding |
 | Healthcare Professionals | Profiles, credentials and professional-service assignments implemented; profile editing, eligibility, locations and availability outstanding |
-| Healthcare Services | Core category and service management implemented; credential requirements and image management outstanding |
+| Healthcare Services | Core category and service management implemented; credential requirement management implemented; image management outstanding |
 | Enquiries | Not started |
 | Health Resources | Not started |
 | Training | Not started |
@@ -419,8 +419,8 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 
 - [x] Professional-to-service assignment management.
 - [x] Configure professional appointment modes for each service assignment.
-- [ ] Manage credential requirement groups using ALL_OF and ANY_OF matching.
-- [ ] Manage individual credential requirements within those groups.
+- [x] Manage credential requirement groups using ALL_OF and ANY_OF matching.
+- [x] Manage individual credential requirements within those groups.
 - [ ] Connect credential requirement changes to professional eligibility recalculation.
 - [ ] Manage healthcare service images, including upload, replacement and cleanup.
 - [ ] Decide and implement the service image storage approach.
@@ -445,7 +445,13 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Test category/service activation interactions.
 - [x] Complete targeted pricing and appointment-mode tests.
 - [x] Test professional assignments and appointment-mode configuration.
-- [ ] Test credential requirement management and eligibility recalculation.
+- [x] Test creation of credential requirement groups.
+- [x] Test adding individual credentials to requirement groups.
+- [x] Test editing existing credential requirement groups.
+- [x] Test editing existing individual credentials.
+- [x] Verify saved groups and credentials are retrieved and displayed under the correct healthcare service.
+- [ ] Test deletion of individual credentials and requirement groups.
+- [ ] Test professional eligibility recalculation after credential requirement changes.
 - [ ] Test image upload/replacement and storage handling.
 - [ ] Test historical snapshot behaviour after appointment workflows exist.
 - [ ] Test responsive behaviour and accessibility.
@@ -554,18 +560,25 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [x] Verify Appointment Manager read-only access.
 - [x] Run TypeScript and lint checks.
 
-### Immediate next step: Healthcare Services — Credential Requirement Management
-1. Inspect the existing Prisma credential requirement models and relationships.
-2. Implement ALL_OF and ANY_OF requirement groups.
-3. Implement individual credential requirements within those groups.
-4. Add appropriate permission checks and audit logging.
-5. Connect requirement changes to professional eligibility recalculation.
-6. Test requirement creation, editing, removal and eligibility outcomes.
+### Completed: Healthcare Services — Credential Requirement Management
+- [x] Inspect the existing Prisma credential requirement models and relationships.
+- [x] Implement ALL_OF and ANY_OF requirement groups.
+- [x] Implement individual credential requirements within those groups.
+- [x] Add appropriate permission checks and audit logging.
+- [x] Implement creation and editing of requirement groups.
+- [x] Implement creation and editing of individual credentials.
+- [x] Verify saved groups and credentials are retrieved and displayed under the correct healthcare service.
+- [ ] Test deletion of individual credentials and requirement groups.
+- [ ] Connect requirement changes to professional eligibility recalculation.
+- [ ] Test eligibility outcomes after requirement changes.
 
-### Then: Healthcare Services — Image Management
-1. Decide storage and replacement behaviour.
-2. Implement upload, replacement and cleanup.
-3. Test file validation, storage and failure handling.
+### Immediate next step: Healthcare Services — Image Management
+1. Inspect existing service image fields and current upload/storage patterns.
+2. Decide storage and replacement behaviour, following the existing R2 approach where appropriate.
+3. Implement service image upload.
+4. Implement image replacement and cleanup.
+5. Add appropriate permission checks and validation.
+6. Test file validation, storage and failure handling.
 
 ### Then: Healthcare Professionals — Profile Editing
 1. Inspect existing profile creation and image-upload workflows.
@@ -606,6 +619,11 @@ Do not begin these until the current priority modules and dependencies are suffi
 - Service creation, editing, activation/deactivation and appointment acceptance are implemented.
 - Service pricing and appointment-mode updates already exist in the service edit form and server action. Do not build duplicate management features.
 - Targeted pricing and appointment-mode functional tests have passed.
+- Service credential requirement management is implemented. Administrators can create ALL_OF and ANY_OF requirement groups, add individual credentials, and edit existing groups and credentials.
+- Credential requirement groups and credentials have been verified to persist and display under their correct individual healthcare services.
+- Credential deletion testing remains outstanding.
+- Professional eligibility recalculation based on service credential requirement changes remains outstanding.
+- The credential requirement management section is presented as its own section on each individual healthcare service edit page, rather than being nested inside the main service information form.
 - Appointment acceptance is not the public appointment booking workflow.
 - Appointments currently use hardcoded demonstration data.
 - Dashboard live-data coverage has not been audited.

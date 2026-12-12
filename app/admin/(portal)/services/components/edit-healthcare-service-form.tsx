@@ -1,6 +1,14 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import Image from "next/image";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 
 import { updateHealthcareService } from "../actions/update-healthcare-service";
@@ -23,6 +31,8 @@ type HealthcareServiceForEdit = {
   id: string;
   name: string;
   categoryId: string;
+  image: string | null;
+  imageUrl: string | null;
   shortDescription: string | null;
   description: string | null;
   defaultDurationMinutes: number | null;
@@ -43,6 +53,10 @@ type EditHealthcareServiceFormProps = {
   service: HealthcareServiceForEdit;
   categories: ServiceCategoryOption[];
 };
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const appointmentModeOptions: {
   value: AppointmentMode;
@@ -81,10 +95,12 @@ export default function EditHealthcareServiceForm({
   categories,
 }: EditHealthcareServiceFormProps) {
   const router = useRouter();
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [priceError, setPriceError] = useState("");
+  const [imageError, setImageError] = useState("");
 
   const [name, setName] = useState(service.name);
   const [categoryId, setCategoryId] = useState(service.categoryId);
@@ -113,6 +129,22 @@ export default function EditHealthcareServiceForm({
   );
   const [sortOrder, setSortOrder] = useState(service.sortOrder.toString());
 
+  // Image management state.
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(
+    service.imageUrl,
+  );
+  const [removeImage, setRemoveImage] = useState(false);
+
+  // Clean up temporary preview URLs.
+  useEffect(() => {
+    return () => {
+      if (imagePreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
   const requiresPrice =
     pricingType === "FIXED_PRICE" || pricingType === "STARTING_PRICE";
 
@@ -134,9 +166,70 @@ export default function EditHealthcareServiceForm({
     }
   }
 
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    setImageError("");
+
+    if (!file) {
+      return;
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setImageError("Only JPEG, PNG and WebP images are allowed.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size === 0 || file.size > MAX_IMAGE_SIZE) {
+      setImageError(
+        "Image must be greater than 0 bytes and no larger than 5 MB.",
+      );
+      event.target.value = "";
+      return;
+    }
+
+    setSelectedImage(file);
+    setImagePreview(URL.createObjectURL(file));
+    setRemoveImage(false);
+  }
+
+  function handleRemoveImage() {
+    setSelectedImage(null);
+    setImagePreview(null);
+    setRemoveImage(Boolean(service.image));
+    setImageError("");
+
+    if (imageInputRef.current) {
+      imageInputRef.current.value = "";
+    }
+  }
+
+  async function uploadServiceImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch("/api/admin/healthcare-services/image", {
+      method: "POST",
+      body: formData,
+    });
+
+    const result = (await response.json()) as {
+      key?: string;
+      error?: string;
+    };
+
+    if (!response.ok || !result.key) {
+      throw new Error(result.error || "Unable to upload the service image.");
+    }
+
+    return result.key;
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setImageError("");
 
     if (requiresPrice) {
       const parsedPrice = Number(priceAmount);
@@ -149,25 +242,34 @@ export default function EditHealthcareServiceForm({
 
     setPriceError("");
 
-    const payload = {
-      name,
-      categoryId,
-      shortDescription,
-      description,
-      defaultDurationMinutes:
-        defaultDurationMinutes.trim() === ""
-          ? null
-          : Number(defaultDurationMinutes),
-      bufferMinutes: Number(bufferMinutes),
-      appointmentModes,
-      pricingType,
-      priceAmount: requiresPrice ? priceAmount : null,
-      preAppointmentInstructions,
-      sortOrder: Number(sortOrder),
-    };
-
     startTransition(async () => {
       try {
+        // Upload a replacement image before updating the database.
+        let imageKey: string | undefined;
+
+        if (selectedImage) {
+          imageKey = await uploadServiceImage(selectedImage);
+        }
+
+        const payload = {
+          name,
+          categoryId,
+          shortDescription,
+          description,
+          defaultDurationMinutes:
+            defaultDurationMinutes.trim() === ""
+              ? null
+              : Number(defaultDurationMinutes),
+          bufferMinutes: Number(bufferMinutes),
+          appointmentModes,
+          pricingType,
+          priceAmount: requiresPrice ? priceAmount : null,
+          preAppointmentInstructions,
+          sortOrder: Number(sortOrder),
+          ...(imageKey ? { imageKey } : {}),
+          ...(removeImage ? { removeImage: true } : {}),
+        };
+
         const result = await updateHealthcareService(service.id, payload);
 
         if (!result.success) {
@@ -177,8 +279,12 @@ export default function EditHealthcareServiceForm({
 
         router.push("/admin/services");
         router.refresh();
-      } catch {
-        setError("Unable to update the service. Please try again.");
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Unable to update the service. Please try again.",
+        );
       }
     });
   }
@@ -288,6 +394,83 @@ export default function EditHealthcareServiceForm({
             placeholder="Describe what this service involves..."
             disabled={isPending}
           />
+        </div>
+      </section>
+
+      {/* Service image */}
+      <section className="space-y-5 rounded-xl border border-border bg-background p-5">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">
+            Service Image
+          </h3>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage the image displayed for this healthcare service. JPEG, PNG
+            and WebP images are supported, up to 5 MB.
+          </p>
+        </div>
+
+        {imagePreview ? (
+          <div className="space-y-3">
+            <div className="relative aspect-video w-full max-w-md overflow-hidden rounded-lg border border-border bg-muted">
+              <Image
+                src={imagePreview}
+                alt={`${name || "Healthcare service"} image preview`}
+                fill
+                unoptimized
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 448px"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRemoveImage}
+              disabled={isPending}
+              className="text-sm font-medium text-destructive transition hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Remove image
+            </button>
+          </div>
+        ) : (
+          <div className="flex aspect-video w-full max-w-md items-center justify-center rounded-lg border border-dashed border-border bg-muted/30">
+            <div className="text-center">
+              <p className="text-sm font-medium text-foreground">
+                No service image selected
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Choose an image to add to this service.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="max-w-md">
+          <label htmlFor="service-image" className={labelClassName}>
+            {service.image ? "Replace service image" : "Upload service image"}
+          </label>
+
+          <input
+            ref={imageInputRef}
+            id="service-image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleImageChange}
+            disabled={isPending}
+            className="block w-full text-sm text-foreground file:mr-4 file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/20 disabled:opacity-50"
+          />
+
+          {imageError && (
+            <p className="mt-2 text-xs text-destructive" role="alert">
+              {imageError}
+            </p>
+          )}
+
+          {selectedImage && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Selected: {selectedImage.name}
+            </p>
+          )}
         </div>
       </section>
 
@@ -434,9 +617,9 @@ export default function EditHealthcareServiceForm({
               value={priceAmount}
               onChange={(event) => {
                 const value = event.target.value;
-                
+
                 setPriceAmount(value);
-                
+
                 if (value.trim() === "") {
                   setPriceError("");
                 } else if (
@@ -457,13 +640,13 @@ export default function EditHealthcareServiceForm({
               aria-invalid={Boolean(priceError)}
               aria-describedby="price-amount-help"
             />
-            
+
             {priceError && (
               <p className="mt-1.5 text-xs text-destructive" role="alert">
                 {priceError}
               </p>
             )}
-            
+
             <p
               id="price-amount-help"
               className="mt-1.5 text-xs text-muted-foreground"

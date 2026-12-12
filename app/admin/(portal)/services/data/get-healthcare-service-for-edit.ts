@@ -31,6 +31,7 @@ export async function getHealthcareServiceForEdit(serviceId: string) {
       name: true,
       slug: true,
       categoryId: true,
+      image: true,
       shortDescription: true,
       description: true,
       defaultDurationMinutes: true,
@@ -88,8 +89,12 @@ export async function getHealthcareServiceForEdit(serviceId: string) {
     return null;
   }
 
+  const publicUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
+
   return {
     ...service,
+    imageUrl:
+      service.image && publicUrl ? `${publicUrl}/${service.image}` : null,
     appointmentModes: service.appointmentModes.map((item) => item.mode),
     priceAmount: service.priceAmount?.toString() ?? null,
   };
