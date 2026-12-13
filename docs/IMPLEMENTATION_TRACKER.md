@@ -1,13 +1,14 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)  
-**Last updated:** 11 December 2026  
+**Last updated:** 14 December 2026  
 **Status:** Active development  
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
 ## 1. Project Overview and Development Decisions
 
 ### Technology stack
+
 - Next.js 16 App Router
 - React 19 and TypeScript
 - Tailwind CSS 4
@@ -17,6 +18,7 @@
 - Cloudflare R2 for file storage
 
 ### Development decisions
+
 - Keep implementations simple; avoid unnecessary abstractions and over-engineering.
 - Do not use Zod.
 - Use the existing Prisma schema and Neon database.
@@ -28,6 +30,7 @@
 - Use Conventional Commits.
 
 ### Important business rules
+
 - Appointment requests are not automatically confirmed. The process involves review, proposal and patient acceptance.
 - Default appointment proposal response window: 48 hours. Administrators may choose another expiry.
 - Confirmed appointments receive reminders 24 hours before the appointment.
@@ -48,19 +51,19 @@
 
 ## 2. Current Project Status
 
-| Module | Status |
-|---|---|
-| Dashboard | Overview UI implemented; live data integration not audited |
-| Appointments | Initial UI implemented; operational workflows outstanding |
-| Healthcare Professionals | Profiles, credentials and professional-service assignments implemented; profile editing, eligibility, locations and availability outstanding |
-| Healthcare Services | Core category and service management implemented; credential requirement management implemented; image management outstanding |
-| Enquiries | Not started |
-| Health Resources | Not started |
-| Training | Not started |
-| CMS / Content Management | Not started |
-| Media Library | Not started |
-| Notifications / Background Jobs | Not started |
-| Operational Reports | Not started |
+| Module                          | Status                                                                                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard                       | Overview UI implemented; live data integration not audited                                                                                                          |
+| Appointments                    | Initial UI implemented; operational workflows outstanding                                                                                                           |
+| Healthcare Professionals        | Profiles, credentials and professional-service assignments implemented; profile editing, eligibility, locations and availability outstanding                        |
+| Healthcare Services             | Core category and service management implemented; credential requirement management and image upload implemented; image replacement and cleanup testing outstanding |
+| Enquiries                       | Not started                                                                                                                                                         |
+| Health Resources                | Not started                                                                                                                                                         |
+| Training                        | Not started                                                                                                                                                         |
+| CMS / Content Management        | Not started                                                                                                                                                         |
+| Media Library                   | Not started                                                                                                                                                         |
+| Notifications / Background Jobs | Not started                                                                                                                                                         |
+| Operational Reports             | Not started                                                                                                                                                         |
 
 Modules marked Not started should receive detailed implementation plans only when development reaches them.
 
@@ -69,9 +72,11 @@ Modules marked Not started should receive detailed implementation plans only whe
 ## 3. Dashboard
 
 ### Implemented
+
 - [x] Dashboard overview page and initial UI.
 
 ### Outstanding
+
 - [ ] Replace placeholder/demo values with live database-backed data.
 - [ ] Connect dashboard metrics to actual operational records.
 - [ ] Implement actionable alerts and links for outstanding work.
@@ -87,9 +92,11 @@ Modules marked Not started should receive detailed implementation plans only whe
 ## 4. Appointments
 
 ### Current status
+
 The appointments page and its filters, list, table and status tabs exist. The page currently uses hardcoded demonstration data. The operational appointment workflow has not been implemented.
 
 ### 4.1 Appointment request creation
+
 - [ ] Implement public website appointment requests.
 - [ ] Implement appointment creation by authorised administrators.
 - [ ] Support WEBSITE and ADMIN appointment sources.
@@ -103,6 +110,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Implement server-side validation, Turnstile verification, rate limiting and duplicate-submission protection.
 
 ### 4.2 Appointment lifecycle and history
+
 - [ ] Implement valid server-side status transitions.
 - [ ] Support PENDING, UNDER_REVIEW, AWAITING_PATIENT_RESPONSE, CONFIRMED, CANCELLED, COMPLETED, NO_SHOW and VOIDED.
 - [ ] Implement append-only appointment history.
@@ -112,6 +120,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Never delete appointment records.
 
 ### 4.3 Administrator workload and assignment
+
 - [ ] Track workload ownership separately from professional assignment.
 - [ ] Start website requests unassigned.
 - [ ] Implement authorised assignment and reassignment.
@@ -121,6 +130,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Show unassigned requests, administrator workload and action-required appointments on the dashboard.
 
 ### 4.4 Professional selection and availability
+
 - [ ] Select professionals based on service eligibility, credentials, appointment mode, location and availability.
 - [ ] Prevent selection of ineligible professionals.
 - [ ] Check regular availability, confirmed bookings, active proposal holds, leave, exceptions and closures.
@@ -131,6 +141,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Support authorised overrides with reasons where permitted.
 
 ### 4.5 Appointment proposals and patient responses
+
 - [ ] Implement appointment proposals and temporary slot holds.
 - [ ] Set the default response window to 48 hours.
 - [ ] Allow authorised administrators to override the expiry.
@@ -143,6 +154,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Return declined proposals to UNDER_REVIEW.
 
 ### 4.6 Rescheduling and cancellation
+
 - [ ] Implement staff-managed patient rescheduling requests.
 - [ ] Preserve the original confirmed slot until the replacement proposal is accepted.
 - [ ] Hold replacement slots while proposals are active.
@@ -153,6 +165,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Notify relevant patient contacts after applicable changes.
 
 ### 4.7 Scheduling and reminders
+
 - [ ] Use Africa/Lagos for scheduling and display.
 - [ ] Store timestamps in UTC.
 - [ ] Snapshot service duration and buffer at confirmation.
@@ -165,6 +178,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Create manual follow-up tasks when required contact channels are unavailable.
 
 ### 4.8 Appointment testing
+
 - [ ] Test public and admin appointment creation.
 - [ ] Test status transitions and history.
 - [ ] Test assignment and reassignment.
@@ -187,6 +201,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 ### 5.1 Professional profiles
 
 **Implemented**
+
 - [x] Create professional profiles.
 - [x] Upload professional profile images to R2.
 - [x] List professionals from the database.
@@ -199,6 +214,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Prevent activation unless the profile is approved.
 
 **Outstanding**
+
 - [ ] Edit existing professional profiles.
 - [ ] Add server-side image signature validation to the professional image upload endpoint.
 - [ ] Support image replacement through profile editing.
@@ -207,6 +223,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 ### 5.2 Credentials and supporting documents
 
 **Implemented**
+
 - [x] Create and edit professional credentials.
 - [x] Support degree, professional licence, specialist certification, training certificate and other credential types.
 - [x] Capture issuing body, registration number, issue date and expiry date.
@@ -225,6 +242,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Reset verified credentials to PENDING when their details are edited.
 
 **Outstanding testing and refinements**
+
 - [ ] Test complete credential lifecycle: create, upload, review, verify, edit and re-verify.
 - [ ] Test replacement uploads, rejection, acceptance, version history and preservation of accepted versions.
 - [ ] Test independent-review restrictions.
@@ -251,6 +269,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 ### 5.4 Professional-service assignments
 
 **Implemented**
+
 - [x] Assign healthcare services to approved, active professionals.
 - [x] Allow one professional to have multiple service assignments.
 - [x] Prevent duplicate assignments for the same professional and service.
@@ -270,6 +289,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Preserve existing assignment records when deactivated.
 
 **Functional testing completed**
+
 - [x] Create an assignment and verify persistence after refresh.
 - [x] Assign multiple services to the same professional.
 - [x] Add and edit modes independently for different assignments.
@@ -287,12 +307,14 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 **Important distinction:** Assignment does not establish complete professional eligibility. Credential requirements, eligibility calculation and location restrictions remain separate work.
 
 ### 5.5 Professional locations
+
 - [ ] Assign professionals to healthcare locations.
 - [ ] Activate/deactivate professional-location assignments.
 - [ ] Use location assignments for availability and appointment eligibility.
 - [ ] Preserve relevant history and audit changes.
 
 ### 5.6 Professional availability and exceptions
+
 - [ ] Create multiple availability periods per day.
 - [ ] Associate availability with appointment mode and, where relevant, location.
 - [ ] Set effective-from and effective-until dates.
@@ -304,6 +326,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Add role-appropriate permissions and server-side checks.
 
 ### 5.7 Professional module testing
+
 - [ ] Test profile creation and editing.
 - [ ] Test profile approval/rejection and required rejection reason.
 - [ ] Test activation/deactivation and required deactivation reason.
@@ -329,6 +352,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 ### 6.1 Service categories
 
 **Implemented**
+
 - [x] Create and list healthcare service categories.
 - [x] Search, filter and paginate category lists.
 - [x] Edit category name, description and display order.
@@ -341,6 +365,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Correct helper text in `create-service-category-form.tsx`.
 
 **Outstanding testing**
+
 - [ ] Test category creation, editing and status changes across permitted roles.
 - [x] Test active-service restriction on category deactivation.
 - [ ] Test inactive-category behaviour in service creation and public-facing queries.
@@ -350,6 +375,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 ### 6.2 Individual healthcare services
 
 **Implemented**
+
 - [x] Create services under active categories.
 - [x] Capture service name, descriptions and slug.
 - [x] Capture default duration and buffer.
@@ -372,10 +398,24 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Enable and disable appointment acceptance.
 - [x] Update pricing type and amount after creation through the existing edit form/action.
 - [x] Update supported appointment modes after creation through the existing edit form/action.
+- [x] Upload healthcare service images to Cloudflare R2.
+- [x] Store uploaded service image keys in the existing `HealthcareService.image` field.
+- [x] Confirm successful service image uploads and R2 storage.
+- [x] Add images to all five provisional healthcare services.
+- [x] Configure optional service credential requirement groups directly during service creation.
+- [x] Support multiple credential requirement groups during service creation.
+- [x] Support ALL_OF and ANY_OF matching rules during service creation.
+- [x] Add individual credential requirements to groups during service creation.
+- [x] Capture credential type, credential name and optional issuing organisation.
+- [x] Save the service and its credential requirement groups and credentials in the same Prisma transaction.
+- [x] Enforce the separate `services.manageRequirements` permission when credential requirements are supplied.
+- [x] Allow service creation without credential requirements where the administrator does not have permission to manage them.
+- [x] Keep credential requirement management available as a separate section on the individual service edit page.
 
 ### 6.3 Service pricing and appointment modes
 
 **Existing implementation**
+
 - Creation form: `create-healthcare-service-form.tsx`.
 - Editing form: `edit-healthcare-service-form.tsx`.
 - Update action: `update-healthcare-service.ts`.
@@ -389,6 +429,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - Zero-price validation rejects amounts less than or equal to zero.
 
 **Completed tests**
+
 - [x] Test changing between all four pricing types.
 - [x] Test valid fixed and starting prices.
 - [x] Test rejection of zero, negative and invalid price values.
@@ -401,6 +442,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 ### 6.4 Service activation and appointment acceptance safeguards
 
 **Implemented**
+
 - [x] Activation requires approved service eligibility and an active category.
 - [x] Appointment acceptance can only be enabled for an active, approved service under an active category.
 - [x] Appointment acceptance can be disabled independently of service/category status.
@@ -421,9 +463,15 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Configure professional appointment modes for each service assignment.
 - [x] Manage credential requirement groups using ALL_OF and ANY_OF matching.
 - [x] Manage individual credential requirements within those groups.
+- [x] Implement healthcare service image upload using Cloudflare R2.
+- [x] Store service image keys in the existing `HealthcareService.image` field.
+- [x] Confirm successful image uploads and R2 storage.
+- [x] Add images to all five provisional healthcare services.
+- [x] Configure optional credential requirement groups and credentials during service creation.
+- [x] Save service creation and nested credential requirements transactionally.
+- [x] Apply separate `services.manageRequirements` permission checks to credential requirement management.
+- [ ] Test service image replacement and cleanup, including failure handling.
 - [ ] Connect credential requirement changes to professional eligibility recalculation.
-- [ ] Manage healthcare service images, including upload, replacement and cleanup.
-- [ ] Decide and implement the service image storage approach.
 - [ ] Prevent in-person booking until a verified healthcare location is configured.
 - [ ] Flag affected existing appointments when operational service settings change; do not silently alter or cancel them.
 - [ ] Preserve historical appointment service snapshots.
@@ -450,9 +498,14 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Test editing existing credential requirement groups.
 - [x] Test editing existing individual credentials.
 - [x] Verify saved groups and credentials are retrieved and displayed under the correct healthcare service.
+- [x] Run TypeScript checks after integrating credential requirements into service creation.
+- [ ] Test service creation with and without credential requirements across relevant permission levels.
 - [ ] Test deletion of individual credentials and requirement groups.
 - [ ] Test professional eligibility recalculation after credential requirement changes.
-- [ ] Test image upload/replacement and storage handling.
+- [x] Test service image upload and confirm successful R2 storage.
+- [x] Upload and verify images for all five provisional healthcare services.
+- [ ] Test image replacement and cleanup.
+- [ ] Test upload and database failure handling.
 - [ ] Test historical snapshot behaviour after appointment workflows exist.
 - [ ] Test responsive behaviour and accessibility.
 
@@ -471,13 +524,15 @@ Appointment acceptance controls whether a service is open to appointment request
 
 ### 6.9 Service development data
 
-Four provisional records were created for development/testing:
+Five provisional records were created for development/testing:
+
 1. Physician Consultation — Diabetes Care.
 2. Home-care Nursing — Geriatric Care.
 3. Personalised Dietary Plan — Diabetes Care.
 4. Physiotherapy — Geriatric Care.
+5. Diabetes Risk Assessment — Diabetes Care.
 
-These are test settings, not approved operational commitments. ZAHI must approve the final service catalogue, prices and operational settings before production.
+All five provisional services now have images uploaded to Cloudflare R2. These are test settings, not approved operational commitments. ZAHI must approve the final service catalogue, prices and operational settings before production.
 
 ---
 
@@ -500,14 +555,17 @@ Do not begin these until the current priority modules and dependencies are suffi
 ## 8. Project-wide Testing and Production Readiness
 
 ### Development and database
+
 - [ ] Run `npx tsc --noEmit` after relevant changes.
 - [x] `npm run lint` passed with 0 errors and 0 warnings; rechecked 10 December 2026.
 - [ ] Complete a production build.
 - [ ] Review and test migrations against a fresh development database.
 - [ ] Verify Prisma schema and generated client remain in sync.
 - [ ] Test database constraints and transaction behaviour.
+- [x] Confirm that the service credential requirement creation workflow uses the existing Prisma schema without requiring a migration.
 
 ### Security and permissions
+
 - [ ] Test authentication and allowed/denied role actions.
 - [ ] Test public endpoints for validation, Turnstile, rate limits, idempotency and duplicate submissions before launch.
 - [ ] Test private file access for authorised and unauthorised users.
@@ -515,6 +573,7 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [ ] Review administrative account security and MFA.
 
 ### Operational reliability
+
 - [ ] Test concurrency for double booking and capacity/locking rules.
 - [ ] Test notification success, failure, retries and idempotency.
 - [ ] Test background-job recovery.
@@ -522,12 +581,14 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [ ] Configure monitoring and error reporting.
 
 ### User experience and release readiness
+
 - [ ] Complete responsive checks.
 - [ ] Complete WCAG 2.2 AA accessibility checks.
 - [ ] Complete end-to-end acceptance testing.
 - [ ] Ensure fictional data and test credentials are not present in production.
 
 ### Production approval dependencies
+
 - [ ] ZAHI approves the bookable service catalogue and descriptions.
 - [ ] ZAHI approves service prices and pricing display.
 - [ ] ZAHI verifies operational locations and appointment modes.
@@ -544,12 +605,14 @@ Do not begin these until the current priority modules and dependencies are suffi
 ## 9. Current Implementation Order
 
 ### Completed: Service Pricing and Appointment Modes
+
 - [x] Test all pricing types and positive-price validation.
 - [x] Test appointment-mode additions and removals.
 - [x] Verify audit history for pricing and mode changes.
 - [ ] Verify historical appointment snapshots once appointment workflows exist.
 
 ### Completed: Healthcare Professionals — Professional-Service Assignments
+
 - [x] Inspect existing Prisma models and professional/service workflows.
 - [x] Implement assignment management.
 - [x] Configure supported appointment modes for each assignment.
@@ -561,6 +624,7 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [x] Run TypeScript and lint checks.
 
 ### Completed: Healthcare Services — Credential Requirement Management
+
 - [x] Inspect the existing Prisma credential requirement models and relationships.
 - [x] Implement ALL_OF and ANY_OF requirement groups.
 - [x] Implement individual credential requirements within those groups.
@@ -568,31 +632,48 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [x] Implement creation and editing of requirement groups.
 - [x] Implement creation and editing of individual credentials.
 - [x] Verify saved groups and credentials are retrieved and displayed under the correct healthcare service.
+- [x] Add optional credential requirement configuration to the Create Healthcare Service form.
+- [x] Support multiple requirement groups and individual credentials during service creation.
+- [x] Save the service and its credential requirements in one Prisma transaction.
+- [x] Enforce the separate `services.manageRequirements` permission.
+- [x] Allow service creation without credential requirements when the administrator does not have the relevant management permission.
+- [x] Reuse the existing Prisma schema; no migration required.
+- [x] Run TypeScript checks after the Create form integration.
+- [ ] Test service creation with and without credential requirements across relevant permission levels.
 - [ ] Test deletion of individual credentials and requirement groups.
 - [ ] Connect requirement changes to professional eligibility recalculation.
 - [ ] Test eligibility outcomes after requirement changes.
 
-### Immediate next step: Healthcare Services — Image Management
-1. Inspect existing service image fields and current upload/storage patterns.
-2. Decide storage and replacement behaviour, following the existing R2 approach where appropriate.
-3. Implement service image upload.
-4. Implement image replacement and cleanup.
-5. Add appropriate permission checks and validation.
-6. Test file validation, storage and failure handling.
+### Completed: Healthcare Services — Image Upload
 
-### Then: Healthcare Professionals — Profile Editing
-1. Inspect existing profile creation and image-upload workflows.
-2. Implement profile editing.
-3. Add image signature validation and image replacement.
-4. Test profile updates, permissions and image handling.
+- [x] Inspect existing service image fields and current upload/storage patterns.
+- [x] Use the existing Cloudflare R2 public bucket for service images.
+- [x] Implement service image upload.
+- [x] Store uploaded image keys in the existing `HealthcareService.image` field.
+- [x] Confirm successful uploads and image storage in R2.
+- [x] Upload images for all five provisional healthcare services.
+- [ ] Test image replacement and cleanup.
+- [ ] Test upload and database failure handling.
+
+### Immediate next step: Healthcare Professionals — Profile Editing
+
+1. Inspect existing professional profile creation and image-upload workflows.
+2. Review the existing profile model and update actions before making changes.
+3. Implement editing of existing professional profiles.
+4. Add image signature validation to the professional image upload endpoint.
+5. Support profile image replacement.
+6. Add appropriate permission checks and audit logging.
+7. Test profile updates, validation, permissions and image handling.
 
 ### Then: Professional Eligibility
+
 1. Implement eligibility calculation using profile, operational status and credentials.
 2. Evaluate service assignments, appointment modes and location requirements.
-3. Implement recalculation triggers.
+3. Implement recalculation triggers, including changes to service credential requirements.
 4. Test eligibility outcomes and affected existing appointment handling.
 
 ### Then: Professional Locations and Availability
+
 1. Implement professional-location assignments.
 2. Implement availability periods and appointment-mode/location relationships.
 3. Implement availability exceptions.
@@ -600,6 +681,7 @@ Do not begin these until the current priority modules and dependencies are suffi
 5. Test permissions and scheduling constraints.
 
 ### After Healthcare Professionals
+
 1. Appointments — database-backed list and operational workflows.
 2. Other modules when their dependencies are ready.
 
@@ -620,10 +702,22 @@ Do not begin these until the current priority modules and dependencies are suffi
 - Service pricing and appointment-mode updates already exist in the service edit form and server action. Do not build duplicate management features.
 - Targeted pricing and appointment-mode functional tests have passed.
 - Service credential requirement management is implemented. Administrators can create ALL_OF and ANY_OF requirement groups, add individual credentials, and edit existing groups and credentials.
+- Credential requirement configuration is available during both service creation and subsequent editing.
+- During service creation, credential requirement groups and their credentials are saved in the same Prisma transaction as the service.
+- Credential requirement management uses the separate `services.manageRequirements` permission. Service creation remains available to administrators who do not have that permission, without allowing them to configure requirements.
+- The existing Prisma schema supports the service creation integration; no migration was required.
+- TypeScript checks passed after integrating credential requirements into the Create Healthcare Service form.
 - Credential requirement groups and credentials have been verified to persist and display under their correct individual healthcare services.
 - Credential deletion testing remains outstanding.
 - Professional eligibility recalculation based on service credential requirement changes remains outstanding.
 - The credential requirement management section is presented as its own section on each individual healthcare service edit page, rather than being nested inside the main service information form.
+- The Create and Edit forms use the same service qualification and credential terminology.
+- Healthcare Service image upload is implemented using Cloudflare R2.
+- The existing `HealthcareService.image` field stores the uploaded image key.
+- Service image uploads have been tested successfully, and all five provisional healthcare services have images stored in R2.
+- Image replacement, cleanup and failure-handling tests remain outstanding.
+- Healthcare Service image upload is complete; do not repeat its implementation.
+- The next development priority is Healthcare Professionals — Profile Editing.
 - Appointment acceptance is not the public appointment booking workflow.
 - Appointments currently use hardcoded demonstration data.
 - Dashboard live-data coverage has not been audited.
