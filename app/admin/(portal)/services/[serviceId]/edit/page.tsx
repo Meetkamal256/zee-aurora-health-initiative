@@ -85,8 +85,9 @@ async function EditHealthcareServicePageContent({
             service={service}
             categories={categories}
           />
-
+          
           <ServiceCredentialRequirements
+            key={JSON.stringify(service.credentialRequirementGroups)}
             serviceId={service.id}
             initialGroups={service.credentialRequirementGroups}
             canManageRequirements={canManageRequirements}
@@ -105,4 +106,5 @@ export default function EditHealthcareServicePage({
       <EditHealthcareServicePageContent params={params} />
     </Suspense>
   );
+  
 }

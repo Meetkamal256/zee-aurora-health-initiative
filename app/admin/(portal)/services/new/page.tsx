@@ -1,19 +1,25 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FiArrowLeft } from "react-icons/fi";
 
-import { requireAdminSession } from "@/lib/auth/session";
+import { hasAdminPermission, requireAdminSession } from "@/lib/auth/session";
 
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
 
 import { getServiceCategoryOptions } from "../data/get-service-category-options";
 import CreateHealthcareServiceForm from "../components/create-healthcare-service-form";
-import { FiArrowLeft } from "react-icons/fi";
 
 async function CreateHealthcareServiceContent() {
   const session = await requireAdminSession();
-  const categories = await getServiceCategoryOptions();
+
+  const [categories, canManageRequirements] = await Promise.all([
+    getServiceCategoryOptions(),
+    hasAdminPermission({
+      services: ["manageRequirements"],
+    }),
+  ]);
 
   if (!categories) {
     notFound();
@@ -28,6 +34,7 @@ async function CreateHealthcareServiceContent() {
           role: session.user.role ?? "user",
         }}
       />
+
       <main className="min-h-screen bg-muted p-6 lg:p-8">
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="flex justify-end">
@@ -47,11 +54,15 @@ async function CreateHealthcareServiceContent() {
 
             <p className="mt-2 text-sm text-muted-foreground">
               Add a healthcare service and configure its basic information,
-              appointment settings, and pricing.
+              appointment settings, pricing, and professional credential
+              requirements.
             </p>
           </div>
 
-          <CreateHealthcareServiceForm categories={categories} />
+          <CreateHealthcareServiceForm
+            categories={categories}
+            canManageRequirements={canManageRequirements}
+          />
         </div>
       </main>
     </>

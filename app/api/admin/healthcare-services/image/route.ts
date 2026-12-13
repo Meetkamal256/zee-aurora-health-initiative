@@ -78,15 +78,15 @@ export async function POST(request: Request) {
     await r2.send(
       new PutObjectCommand({
         Bucket: bucket,
+        ContentType: file.type,
         Key: key,
         Body: Buffer.from(await file.arrayBuffer()),
-        ContentType: file.type,
         CacheControl: "public, max-age=31536000, immutable",
       }),
     );
-
+    
     const url = `${publicUrl.replace(/\/$/, "")}/${key}`;
-
+    
     return NextResponse.json({
       message: "Healthcare service image uploaded successfully.",
       key,
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("R2 healthcare service image upload failed:", error);
-
+    
     return NextResponse.json(
       { error: "Unable to upload image. Please try again." },
       { status: 500 },

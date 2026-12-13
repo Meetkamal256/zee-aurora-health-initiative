@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -106,8 +106,8 @@ const labelClassName = "mb-1.5 block text-sm font-medium text-foreground";
 
 function getMatchModeDescription(mode: MatchMode) {
   return mode === "ALL_OF"
-    ? "The professional must possess every credential in this group."
-    : "The professional only needs one of the credentials in this group.";
+    ? "Every credential listed in this group is required for the service."
+    : "At least one of the credentials listed in this group is required.";
 }
 
 function getCredentialTypeLabel(type: CredentialType) {
@@ -123,12 +123,12 @@ export default function ServiceCredentialRequirements({
   canManageRequirements,
 }: ServiceCredentialRequirementsProps) {
   const router = useRouter();
-
+  
   const [groups, setGroups] = useState<CredentialRequirementGroup[]>(() =>
     normaliseGroups(initialGroups),
   );
   const [isPending, startTransition] = useTransition();
-
+  
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -140,10 +140,6 @@ export default function ServiceCredentialRequirements({
   const [newRequirements, setNewRequirements] = useState<
     Record<string, NewRequirementInput>
   >({});
-
-  useEffect(() => {
-    setGroups(normaliseGroups(initialGroups));
-  }, [initialGroups]);
 
   function showResult(message: string, successful: boolean) {
     setError(successful ? "" : message);
@@ -477,12 +473,11 @@ export default function ServiceCredentialRequirements({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-foreground">
-              Professional Credential Requirements
+              Service Qualification Requirements
             </h3>
-
             <p className="mt-1 text-sm text-muted-foreground">
-              Define the qualifications a healthcare professional must possess
-              to provide this service.
+              Define the credentials required to provide this healthcare
+              service.
             </p>
           </div>
 
@@ -493,16 +488,17 @@ export default function ServiceCredentialRequirements({
 
         <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
           <p className="text-sm font-medium text-foreground">
-            How credential requirements work
+            How requirement groups work
           </p>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-border bg-background p-3">
               <p className="text-sm font-semibold text-foreground">
-                All requirements
+                All credentials required
               </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                The professional must have every credential listed in the group.
+                Every credential listed in this group is required for this
+                service.
               </p>
               <p className="mt-2 text-xs font-medium text-primary">
                 Example: Degree AND practising licence.
@@ -511,22 +507,22 @@ export default function ServiceCredentialRequirements({
 
             <div className="rounded-lg border border-border bg-background p-3">
               <p className="text-sm font-semibold text-foreground">
-                Any one requirement
+                Any one credential is enough
               </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                The professional only needs one of the credentials listed in the
-                group.
+                At least one of the credentials listed in this group is
+                required.
               </p>
               <p className="mt-2 text-xs font-medium text-primary">
-                Example: Certification OR training certificate.
+                Example: Specialist certification OR training certificate.
               </p>
             </div>
           </div>
 
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            You can create multiple groups. Each group has its own matching
-            rule. Choose the rule that accurately represents the qualifications
-            required for this service.
+            You can create multiple groups, each with its own matching rule.
+            Choose the rule that best describes the credentials required for
+            this service.
           </p>
         </div>
       </div>
@@ -555,11 +551,11 @@ export default function ServiceCredentialRequirements({
       {!canManageRequirements && (
         <div className="rounded-lg border border-border bg-muted/40 p-3">
           <p className="text-sm font-medium text-foreground">
-            Read-only access
+            View-only access
           </p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            You can view the professional credential requirements for this
-            service, but you do not have permission to add, edit or delete them.
+            You can view the credentials required for this service, but you do
+            not have permission to add, edit or remove them.
           </p>
         </div>
       )}
@@ -568,11 +564,10 @@ export default function ServiceCredentialRequirements({
       <div className="space-y-4">
         <div>
           <h4 className="text-sm font-semibold text-foreground">
-            Configured requirement groups
+            Requirement groups
           </h4>
           <p className="mt-1 text-xs text-muted-foreground">
-            Review the groups and credentials currently configured for this
-            service.
+            View and manage the credentials currently required for this service.
           </p>
         </div>
 
@@ -583,13 +578,13 @@ export default function ServiceCredentialRequirements({
             </div>
 
             <p className="mt-3 text-sm font-semibold text-foreground">
-              No credential requirements yet
+              No requirements added yet
             </p>
 
             <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
               {canManageRequirements
-                ? "Start by creating a requirement group. You can then add the specific qualifications professionals need for this service."
-                : "No professional credential requirements have been configured for this service."}
+                ? "Start by adding a requirement group. You can then specify the credentials needed for this service."
+                : "No credential requirements have been configured for this service yet."}
             </p>
           </div>
         )}
@@ -624,7 +619,7 @@ export default function ServiceCredentialRequirements({
                     htmlFor={`group-name-${group.id}`}
                     className={labelClassName}
                   >
-                    Requirement group name
+                    Group name
                   </label>
 
                   <input
@@ -636,7 +631,7 @@ export default function ServiceCredentialRequirements({
                     className={inputClassName}
                     maxLength={120}
                     disabled={!canManageRequirements || isPending}
-                    placeholder="e.g. Core Professional Qualification"
+                    placeholder="e.g. Core Requirements"
                   />
                 </div>
 
@@ -645,7 +640,7 @@ export default function ServiceCredentialRequirements({
                     htmlFor={`group-description-${group.id}`}
                     className={labelClassName}
                   >
-                    What does this group represent?
+                    Description (optional)
                   </label>
 
                   <textarea
@@ -662,7 +657,7 @@ export default function ServiceCredentialRequirements({
                     rows={2}
                     maxLength={1000}
                     disabled={!canManageRequirements || isPending}
-                    placeholder="Explain why these qualifications are required."
+                    placeholder="Explain the purpose of this requirement group."
                   />
                 </div>
 
@@ -671,7 +666,7 @@ export default function ServiceCredentialRequirements({
                     htmlFor={`group-match-${group.id}`}
                     className={labelClassName}
                   >
-                    How should these credentials be matched?
+                    How should these requirements be matched?
                   </label>
 
                   <select
@@ -687,9 +682,11 @@ export default function ServiceCredentialRequirements({
                     className={inputClassName}
                     disabled={!canManageRequirements || isPending}
                   >
-                    <option value="ALL_OF">All credentials are required</option>
+                    <option value="ALL_OF">
+                      All listed credentials are required
+                    </option>
                     <option value="ANY_OF">
-                      Any one credential is sufficient
+                      Any one listed credential is enough
                     </option>
                   </select>
 
@@ -715,7 +712,7 @@ export default function ServiceCredentialRequirements({
                       disabled={isPending}
                       className="rounded-lg border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Delete group
+                      Remove group
                     </button>
                   </div>
                 )}
@@ -728,8 +725,8 @@ export default function ServiceCredentialRequirements({
                     Required credentials
                   </h5>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Add the specific qualifications that belong to this group.
-                    Each credential should describe one qualification.
+                    Add the specific credentials required for this service. Each
+                    entry should describe one credential.
                   </p>
                 </div>
 
@@ -740,7 +737,7 @@ export default function ServiceCredentialRequirements({
                     </p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {canManageRequirements
-                        ? "Use the form below to add the first credential."
+                        ? "Use the form below to add the first required credential."
                         : "There are currently no credentials in this group."}
                     </p>
                   </div>
@@ -767,7 +764,7 @@ export default function ServiceCredentialRequirements({
                           htmlFor={`credential-type-${requirement.id}`}
                           className={labelClassName}
                         >
-                          Type of qualification
+                          Credential type
                         </label>
 
                         <select
@@ -797,7 +794,7 @@ export default function ServiceCredentialRequirements({
                           htmlFor={`credential-name-${requirement.id}`}
                           className={labelClassName}
                         >
-                          Exact qualification name
+                          Credential name
                         </label>
 
                         <input
@@ -824,7 +821,7 @@ export default function ServiceCredentialRequirements({
                         htmlFor={`credential-issuer-${requirement.id}`}
                         className={labelClassName}
                       >
-                        Issuing institution or regulatory body
+                        Issuing organisation (optional)
                       </label>
 
                       <input
@@ -840,13 +837,13 @@ export default function ServiceCredentialRequirements({
                         }
                         className={inputClassName}
                         maxLength={200}
-                        placeholder="e.g. Name of university or professional regulatory body"
+                        placeholder="e.g. University or professional regulatory body"
                         disabled={!canManageRequirements || isPending}
                       />
 
                       <p className="mt-1.5 text-xs text-muted-foreground">
-                        Enter the organisation that awards, issues or regulates
-                        this qualification. Leave blank if it does not apply.
+                        Enter the organisation that awards or regulates this
+                        credential. Leave blank if it does not apply.
                       </p>
                     </div>
 
@@ -873,7 +870,7 @@ export default function ServiceCredentialRequirements({
                           disabled={isPending}
                           className="rounded-lg border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          Delete credential
+                          Remove credential
                         </button>
                       </div>
                     )}
@@ -889,12 +886,11 @@ export default function ServiceCredentialRequirements({
                 >
                   <div>
                     <h5 className="text-sm font-semibold text-foreground">
-                      Add a credential to this group
+                      Add a required credential
                     </h5>
-
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      Enter one qualification at a time. You can add more
-                      credentials to this group after saving.
+                      Enter one credential at a time. You can add more to this
+                      group after saving.
                     </p>
                   </div>
 
@@ -903,7 +899,7 @@ export default function ServiceCredentialRequirements({
                       htmlFor={`new-type-${group.id}`}
                       className={labelClassName}
                     >
-                      Type of qualification
+                      Credential type
                     </label>
 
                     <select
@@ -946,7 +942,7 @@ export default function ServiceCredentialRequirements({
                       htmlFor={`new-name-${group.id}`}
                       className={labelClassName}
                     >
-                      Exact qualification name
+                      Credential name
                       <span className="ml-1 text-destructive">*</span>
                     </label>
 
@@ -969,7 +965,7 @@ export default function ServiceCredentialRequirements({
 
                     <p className="mt-1.5 text-xs text-muted-foreground">
                       Use the official or commonly recognised name of the
-                      qualification.
+                      credential.
                     </p>
                   </div>
 
@@ -978,7 +974,7 @@ export default function ServiceCredentialRequirements({
                       htmlFor={`new-issuer-${group.id}`}
                       className={labelClassName}
                     >
-                      Issuing institution or regulatory body
+                      Issuing organisation (optional)
                     </label>
 
                     <input
@@ -998,8 +994,8 @@ export default function ServiceCredentialRequirements({
                     />
 
                     <p className="mt-1.5 text-xs text-muted-foreground">
-                      Optional. Enter the organisation responsible for issuing
-                      or regulating the qualification.
+                      Enter the organisation responsible for issuing or
+                      regulating the credential. This field is optional.
                     </p>
                   </div>
 
@@ -1033,14 +1029,14 @@ export default function ServiceCredentialRequirements({
               </span>
 
               <h4 className="text-sm font-semibold text-foreground">
-                Create a requirement group
+                Add a requirement group
               </h4>
             </div>
 
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Group related qualifications together. For example, you could
-              create a core professional qualification group and a separate
-              specialist qualification group.
+              Group related credentials together. For example, you could create
+              one group for basic requirements and another for specialist
+              requirements.
             </p>
           </div>
 
@@ -1056,7 +1052,7 @@ export default function ServiceCredentialRequirements({
               onChange={(event) => setNewGroupName(event.target.value)}
               className={inputClassName}
               maxLength={120}
-              placeholder="e.g. Core Professional Qualification"
+              placeholder="e.g. Core Requirements"
               required
               disabled={isPending}
             />
@@ -1068,7 +1064,7 @@ export default function ServiceCredentialRequirements({
 
           <div>
             <label htmlFor="new-group-description" className={labelClassName}>
-              Group description
+              Description (optional)
             </label>
 
             <textarea
@@ -1078,14 +1074,14 @@ export default function ServiceCredentialRequirements({
               className={inputClassName}
               rows={3}
               maxLength={1000}
-              placeholder="Explain which qualifications belong in this group and why they are needed."
+              placeholder="Explain which credentials belong in this group and why they are needed."
               disabled={isPending}
             />
           </div>
 
           <div>
             <label htmlFor="new-group-match" className={labelClassName}>
-              Matching rule
+              How should these requirements be matched?
             </label>
 
             <select
@@ -1101,7 +1097,7 @@ export default function ServiceCredentialRequirements({
                 All credentials in this group are required
               </option>
               <option value="ANY_OF">
-                Any one credential in this group is sufficient
+                Any one credential in this group is enough
               </option>
             </select>
 
@@ -1120,7 +1116,7 @@ export default function ServiceCredentialRequirements({
               disabled={isPending || !newGroupName.trim()}
               className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isPending ? "Creating group..." : "Create requirement group"}
+              {isPending ? "Creating group..." : "Add requirement group"}
             </button>
           </div>
         </form>

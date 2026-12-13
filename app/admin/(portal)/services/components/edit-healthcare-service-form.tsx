@@ -311,17 +311,17 @@ export default function EditHealthcareServiceForm({
           <h3 className="text-base font-semibold text-foreground">
             Basic Information
           </h3>
-
+          
           <p className="mt-1 text-sm text-muted-foreground">
             Update the service name and the information used to describe it.
           </p>
         </div>
-
+        
         <div>
           <label htmlFor="service-name" className={labelClassName}>
             Service name <span className="text-destructive">*</span>
           </label>
-
+          
           <input
             id="service-name"
             value={name}
@@ -333,12 +333,12 @@ export default function EditHealthcareServiceForm({
             disabled={isPending}
           />
         </div>
-
+        
         <div>
           <label htmlFor="service-category" className={labelClassName}>
             Category <span className="text-destructive">*</span>
           </label>
-
+          
           <select
             id="service-category"
             value={categoryId}
@@ -354,19 +354,19 @@ export default function EditHealthcareServiceForm({
               </option>
             ))}
           </select>
-
+          
           <p className="mt-1.5 text-xs text-muted-foreground">
             {service.category.isActive
               ? "Select the category this healthcare service belongs to."
               : "This service currently belongs to an inactive category. You can keep it assigned or select an active category."}
           </p>
         </div>
-
+        
         <div>
           <label htmlFor="short-description" className={labelClassName}>
             Short description
           </label>
-
+          
           <textarea
             id="short-description"
             value={shortDescription}
@@ -378,12 +378,12 @@ export default function EditHealthcareServiceForm({
             disabled={isPending}
           />
         </div>
-
+        
         <div>
           <label htmlFor="description" className={labelClassName}>
             Full description
           </label>
-
+          
           <textarea
             id="description"
             value={description}
@@ -396,20 +396,20 @@ export default function EditHealthcareServiceForm({
           />
         </div>
       </section>
-
+      
       {/* Service image */}
       <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">
             Service Image
           </h3>
-
+          
           <p className="mt-1 text-sm text-muted-foreground">
             Manage the image displayed for this healthcare service. JPEG, PNG
             and WebP images are supported, up to 5 MB.
           </p>
         </div>
-
+        
         {imagePreview ? (
           <div className="space-y-3">
             <div className="relative aspect-video w-full max-w-md overflow-hidden rounded-lg border border-border bg-muted">
@@ -422,7 +422,7 @@ export default function EditHealthcareServiceForm({
                 sizes="(max-width: 768px) 100vw, 448px"
               />
             </div>
-
+            
             <button
               type="button"
               onClick={handleRemoveImage}
@@ -444,12 +444,12 @@ export default function EditHealthcareServiceForm({
             </div>
           </div>
         )}
-
+        
         <div className="max-w-md">
           <label htmlFor="service-image" className={labelClassName}>
             {service.image ? "Replace service image" : "Upload service image"}
           </label>
-
+          
           <input
             ref={imageInputRef}
             id="service-image"
@@ -459,13 +459,13 @@ export default function EditHealthcareServiceForm({
             disabled={isPending}
             className="block w-full text-sm text-foreground file:mr-4 file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/20 disabled:opacity-50"
           />
-
+          
           {imageError && (
             <p className="mt-2 text-xs text-destructive" role="alert">
               {imageError}
             </p>
           )}
-
+          
           {selectedImage && (
             <p className="mt-2 text-xs text-muted-foreground">
               Selected: {selectedImage.name}
@@ -473,25 +473,25 @@ export default function EditHealthcareServiceForm({
           )}
         </div>
       </section>
-
+      
       {/* Appointment settings */}
       <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">
             Appointment Settings
           </h3>
-
+          
           <p className="mt-1 text-sm text-muted-foreground">
             Configure the basic appointment arrangements for this service.
           </p>
         </div>
-
+        
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="duration" className={labelClassName}>
               Default duration (minutes)
             </label>
-
+            
             <input
               id="duration"
               type="number"
@@ -505,17 +505,17 @@ export default function EditHealthcareServiceForm({
               placeholder="e.g. 30"
               disabled={isPending}
             />
-
+            
             <p className="mt-1.5 text-xs text-muted-foreground">
               Can be configured later.
             </p>
           </div>
-
+          
           <div>
             <label htmlFor="buffer" className={labelClassName}>
               Buffer time (minutes)
             </label>
-
+            
             <input
               id="buffer"
               type="number"
@@ -527,16 +527,16 @@ export default function EditHealthcareServiceForm({
               required
               disabled={isPending}
             />
-
+            
             <p className="mt-1.5 text-xs text-muted-foreground">
               Time between appointments.
             </p>
           </div>
         </div>
-
+        
         <div>
           <p className={labelClassName}>Supported appointment modes</p>
-
+          
           <div className="space-y-3">
             {appointmentModeOptions.map((mode) => (
               <label
@@ -550,12 +550,12 @@ export default function EditHealthcareServiceForm({
                   className="mt-1 size-4 accent-primary"
                   disabled={isPending}
                 />
-
+                
                 <span>
                   <span className="block text-sm font-medium text-foreground">
                     {mode.label}
                   </span>
-
+                  
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {mode.description}
                   </span>
@@ -563,29 +563,29 @@ export default function EditHealthcareServiceForm({
               </label>
             ))}
           </div>
-
+          
           <p className="mt-1.5 text-xs text-muted-foreground">
             You can configure supported modes now or later.
           </p>
         </div>
       </section>
-
+      
       {/* Pricing */}
       <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">Pricing</h3>
-
+          
           <p className="mt-1 text-sm text-muted-foreground">
             Choose how pricing should be presented to visitors. No payment is
             collected through this setting.
           </p>
         </div>
-
+        
         <div>
           <label htmlFor="pricing-type" className={labelClassName}>
             Pricing type
           </label>
-
+          
           <select
             id="pricing-type"
             value={pricingType}
@@ -602,13 +602,13 @@ export default function EditHealthcareServiceForm({
             ))}
           </select>
         </div>
-
+        
         {requiresPrice && (
           <div>
             <label htmlFor="price-amount" className={labelClassName}>
               Amount (NGN) <span className="text-destructive">*</span>
             </label>
-
+            
             <input
               id="price-amount"
               type="number"
@@ -617,9 +617,9 @@ export default function EditHealthcareServiceForm({
               value={priceAmount}
               onChange={(event) => {
                 const value = event.target.value;
-
+                
                 setPriceAmount(value);
-
+                
                 if (value.trim() === "") {
                   setPriceError("");
                 } else if (
@@ -640,13 +640,13 @@ export default function EditHealthcareServiceForm({
               aria-invalid={Boolean(priceError)}
               aria-describedby="price-amount-help"
             />
-
+            
             {priceError && (
               <p className="mt-1.5 text-xs text-destructive" role="alert">
                 {priceError}
               </p>
             )}
-
+            
             <p
               id="price-amount-help"
               className="mt-1.5 text-xs text-muted-foreground"
@@ -657,19 +657,19 @@ export default function EditHealthcareServiceForm({
           </div>
         )}
       </section>
-
+      
       {/* Additional information */}
       <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">
             Additional Information
           </h3>
-
+          
           <p className="mt-1 text-sm text-muted-foreground">
             Optional instructions and listing arrangement.
           </p>
         </div>
-
+        
         <div>
           <label
             htmlFor="pre-appointment-instructions"
@@ -677,7 +677,7 @@ export default function EditHealthcareServiceForm({
           >
             Pre-appointment instructions
           </label>
-
+          
           <textarea
             id="pre-appointment-instructions"
             value={preAppointmentInstructions}
@@ -691,12 +691,12 @@ export default function EditHealthcareServiceForm({
             disabled={isPending}
           />
         </div>
-
+        
         <div className="max-w-xs">
           <label htmlFor="sort-order" className={labelClassName}>
             Display order
           </label>
-
+          
           <input
             id="sort-order"
             type="number"
@@ -708,13 +708,13 @@ export default function EditHealthcareServiceForm({
             required
             disabled={isPending}
           />
-
+          
           <p className="mt-1.5 text-xs text-muted-foreground">
             Lower numbers appear first.
           </p>
         </div>
       </section>
-
+      
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <button
           type="button"
@@ -724,7 +724,7 @@ export default function EditHealthcareServiceForm({
         >
           Cancel
         </button>
-
+        
         <button
           type="submit"
           disabled={isPending}
