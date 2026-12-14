@@ -55,8 +55,8 @@
 |---|---|
 | Dashboard | Overview UI implemented; live data integration not audited |
 | Appointments | Initial UI implemented; operational workflows outstanding |
-| Healthcare Professionals | Profiles, profile editing, credentials and professional-service assignments implemented; eligibility, locations and availability outstanding |
-| Healthcare Services | Core category and service management implemented; credential requirement management and image upload implemented; image replacement and cleanup testing outstanding |
+| Healthcare Professionals | Profiles, profile editing, credentials, professional-service assignments and file-integrity validation implemented; eligibility, locations and availability outstanding |
+| Healthcare Services | Core category and service management implemented; credential requirement management, image upload and server-side image signature validation implemented; image replacement and cleanup testing outstanding |
 | Enquiries | Not started |
 | Health Resources | Not started |
 | Training | Not started |
@@ -229,7 +229,8 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 
 **Outstanding**
 
-- [ ] Add server-side image signature validation to the professional image upload endpoint.
+- [x] Add server-side JPEG, PNG and WebP signature validation to the professional image upload endpoint.
+- [x] Test valid image uploads and rejection of renamed or MIME-mismatched files; confirm rejected files are not uploaded to R2.
 - [ ] Test image upload failure and cleanup edge cases.
 - [ ] Complete broader profile-editing permission tests across relevant roles.
 
@@ -254,13 +255,21 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Keep document acceptance separate from credential verification.
 - [x] Reset verified credentials to PENDING when their details are edited.
 
+**Completed file-integrity and retrieval checks**
+
+- [x] Add server-side size and file-signature validation when retrieving private credential documents from R2.
+- [x] Verify retrieved object size against database metadata before returning the document.
+- [x] Verify retrieved PDF, JPEG and PNG signatures against the stored MIME type.
+- [x] Preserve authenticated, permission-protected inline viewing and download behaviour.
+- [x] Test credential document viewing and downloading.
+- [x] Add and upload a further credential with supporting documents for a newly approved and activated healthcare professional to confirm the credential flow works.
+
 **Outstanding testing and refinements**
 
 - [ ] Test complete credential lifecycle: create, upload, review, verify, edit and re-verify.
 - [ ] Test replacement uploads, rejection, acceptance, version history and preservation of accepted versions.
 - [ ] Test independent-review restrictions.
 - [ ] Test private document retrieval for authorised and unauthorised roles.
-- [ ] Verify retrieved object size against database metadata.
 - [ ] Test R2 cleanup when professional creation fails after image upload.
 - [ ] Test upload and database failure handling for credential documents.
 - [ ] Review audit-log coverage for professional and credential changes.
@@ -344,12 +353,14 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Test profile approval/rejection and required rejection reason.
 - [ ] Test activation/deactivation and required deactivation reason.
 - [ ] Test allowed and denied actions across relevant roles.
-- [ ] Test profile image upload, replacement, cancellation and preservation of the existing image.
-- [ ] Test server-side image signature validation.
-- [ ] Test image cleanup after failed profile updates.
+- [x] Test professional image signature validation, including valid formats and rejection of renamed or MIME-mismatched files.
+- [x] Test healthcare service image signature validation, including rejection of renamed or MIME-mismatched files.
+- [ ] Test profile image replacement, cancellation, preservation of the existing image and cleanup after failed profile updates.
 - [ ] Test credential creation/editing and verified-credential reset.
 - [ ] Test verification outcomes and independent-review restrictions.
-- [ ] Test document validation, versioning, review and private retrieval.
+- [x] Test credential document upload and supporting-document flow with a newly approved and activated professional.
+- [x] Test private credential document retrieval, file-size/signature validation, inline viewing and download.
+- [ ] Test remaining document versioning, review and independent-review scenarios.
 - [x] Test professional-service assignment creation and persistence.
 - [x] Test multiple services per professional.
 - [x] Test assignment appointment-mode configuration and editing.
@@ -359,7 +370,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Test location assignment and availability conflict rules.
 - [ ] Test responsive behaviour and accessibility.
 
-**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows, professional-service assignments and profile editing are implemented. Profile editing includes image replacement and audit logging. Server-side image signature validation, eligibility, locations and availability remain outstanding.
+**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows, professional-service assignments and profile editing are implemented. Profile editing includes image replacement and audit logging. Server-side professional image signature validation and private credential-document size/signature validation are implemented and tested. Professional eligibility, locations and availability remain outstanding.
 
 ---
 
@@ -486,6 +497,8 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Configure optional credential requirement groups and credentials during service creation.
 - [x] Save service creation and nested credential requirements transactionally.
 - [x] Apply separate `services.manageRequirements` permission checks to credential requirement management.
+- [x] Add server-side JPEG, PNG and WebP signature validation to the healthcare service image upload endpoint.
+- [x] Test invalid signatures and confirm rejected files are not uploaded to R2.
 - [ ] Test service image replacement and cleanup, including failure handling.
 - [ ] Connect credential requirement changes to professional eligibility recalculation.
 - [ ] Prevent in-person booking until a verified healthcare location is configured.
@@ -519,6 +532,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Test deletion of individual credentials and requirement groups.
 - [ ] Test professional eligibility recalculation after credential requirement changes.
 - [x] Test service image upload and confirm successful R2 storage.
+- [x] Test server-side service image signature validation, including rejection of renamed and MIME-mismatched files.
 - [x] Upload and verify images for all five provisional healthcare services.
 - [ ] Test image replacement and cleanup.
 - [ ] Test upload and database failure handling.
@@ -584,7 +598,11 @@ Do not begin these until the current priority modules and dependencies are suffi
 
 - [ ] Test authentication and allowed/denied role actions.
 - [ ] Test public endpoints for validation, Turnstile, rate limits, idempotency and duplicate submissions before launch.
-- [ ] Test private file access for authorised and unauthorised users.
+- [x] Add server-side signature validation to professional and service image upload endpoints.
+- [x] Add size and signature integrity validation to private credential document retrieval.
+- [x] Test valid image uploads and rejection of invalid image signatures/MIME mismatches.
+- [x] Test credential document viewing and downloading.
+- [ ] Complete broader private file access tests for authorised and unauthorised roles.
 - [ ] Review audit-log coverage for sensitive administrative actions.
 - [ ] Review administrative account security and MFA.
 
@@ -686,18 +704,25 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [x] Handle old and newly uploaded image cleanup around profile update failures.
 - [x] Test profile editing and image replacement.
 - [x] Align profile image upload styling with the credential document upload interface.
-- [ ] Add server-side image signature validation to the professional image upload endpoint.
+- [x] Add server-side JPEG, PNG and WebP signature validation to the professional image upload endpoint.
+- [x] Test invalid signatures and rejected uploads.
 - [ ] Complete broader permission and image failure-handling tests.
 
-### Immediate next step: Healthcare Professionals — Profile Editing Refinements
+### Completed: File Integrity Validation — Image Uploads and Credential Retrieval
 
-1. Inspect the current professional image upload endpoint.
-2. Implement server-side image signature validation.
-3. Test invalid file signatures and rejected uploads.
-4. Test image cleanup and database failure handling.
-5. Complete remaining profile-editing permission tests.
+- [x] Add server-side JPEG, PNG and WebP signature validation to professional image uploads.
+- [x] Add server-side JPEG, PNG and WebP signature validation to healthcare service image uploads.
+- [x] Test valid images and reject files with renamed extensions or mismatched MIME types.
+- [x] Confirm rejected image files are not uploaded to R2.
+- [x] Add retrieved-file size validation against database metadata for private credential documents.
+- [x] Add PDF, JPEG and PNG signature validation before returning private credential documents.
+- [x] Preserve authentication, permission checks, inline viewing and download behaviour.
+- [x] Test credential document retrieval and the upload/supporting-document flow with a newly approved and activated professional.
+- [x] Run `npx tsc --noEmit`.
+- [x] Run `npm run lint`.
+- [x] Commit and push the completed changes.
 
-### Then: Professional Eligibility
+### Immediate next step: Professional Eligibility
 
 1. Implement eligibility calculation using profile, operational status and credentials.
 2. Evaluate service assignments, appointment modes and location requirements.
@@ -736,7 +761,10 @@ Do not begin these until the current priority modules and dependencies are suffi
 - The profile edit form supports image preview, cancellation of a selected replacement and preservation of the current image when no replacement is selected.
 - The profile image upload interface has been aligned visually with the credential document upload interface.
 - The previous profile image is deleted after a successful replacement; newly uploaded images are handled during failed profile updates.
-- Server-side image signature validation for the professional image upload endpoint remains outstanding.
+- Server-side JPEG, PNG and WebP signature validation for the professional image upload endpoint is implemented and tested.
+- Server-side JPEG, PNG and WebP signature validation for the healthcare service image upload endpoint is implemented and tested.
+- Private credential document retrieval verifies the stored file size and PDF/JPEG/PNG signature before returning the file; inline viewing and download were tested.
+- A further credential with supporting documents was uploaded for a newly approved and activated professional to confirm the flow.
 - Broader profile-editing permission and image failure-handling tests remain outstanding.
 - Professional eligibility, locations and availability remain outstanding.
 - Service creation, editing, activation/deactivation and appointment acceptance are implemented.
@@ -758,7 +786,10 @@ Do not begin these until the current priority modules and dependencies are suffi
 - Service image uploads have been tested successfully, and all five provisional healthcare services have images stored in R2.
 - Image replacement, cleanup and failure-handling tests remain outstanding.
 - Healthcare Service image upload is complete; do not repeat its implementation.
-- The next development priority is Healthcare Professionals — Profile Editing refinements, beginning with server-side image signature validation.
+- The professional and service image upload endpoints now validate actual JPEG, PNG and WebP file signatures; invalid renamed or MIME-mismatched files are rejected before R2 upload.
+- The private credential document retrieval endpoint now validates retrieved object size and PDF/JPEG/PNG signatures before returning documents.
+- The credential document upload/supporting-document flow was confirmed with a further credential for a newly approved and activated healthcare professional.
+- The next development priority is Professional Eligibility, followed by professional locations and availability.
 - Appointment acceptance is not the public appointment booking workflow.
 - Appointments currently use hardcoded demonstration data.
 - Dashboard live-data coverage has not been audited.
