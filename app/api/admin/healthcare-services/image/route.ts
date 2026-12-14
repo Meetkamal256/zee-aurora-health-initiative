@@ -13,6 +13,39 @@ const ALLOWED_IMAGE_TYPES = {
   "image/webp": "webp",
 } as const;
 
+function hasValidImageSignature(
+  buffer: Buffer,
+  mimeType: keyof typeof ALLOWED_IMAGE_TYPES,
+): boolean {
+  if (mimeType === "image/jpeg") {
+    return (
+      buffer.length >= 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff
+    );
+  }
+  
+  if (mimeType === "image/png") {
+    const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    
+    return (
+      buffer.length >= signature.length &&
+      signature.every((byte, index) => buffer[index] === byte)
+    );
+  }
+  
+  if (mimeType === "image/webp") {
+    return (
+      buffer.length >= 12 &&
+      buffer.toString("ascii", 0, 4) === "RIFF" &&
+      buffer.toString("ascii", 8, 12) === "WEBP"
+    );
+  }
+  
+  return false;
+}
+
 export async function POST(request: Request) {
   // Allow administrators who can create OR update services,
   // provided they also have permission to upload media.
@@ -20,7 +53,7 @@ export async function POST(request: Request) {
     services: ["create"],
     media: ["upload"],
   });
-
+  
   const canUpdate = await hasAdminPermission({
     services: ["update"],
     media: ["upload"],
@@ -57,6 +90,20 @@ export async function POST(request: Request) {
     );
   }
 
+  const fileBuffer = Buffer.from(await file.arrayBuffer());
+
+  if (
+    !hasValidImageSignature(
+      fileBuffer,
+      file.type as keyof typeof ALLOWED_IMAGE_TYPES,
+    )
+  ) {
+    return NextResponse.json(
+      { error: "The file content does not match its declared image type." },
+      { status: 400 },
+    );
+  }
+
   const bucket = process.env.R2_BUCKET_NAME;
   const publicUrl = process.env.R2_PUBLIC_URL;
 
@@ -80,13 +127,13 @@ export async function POST(request: Request) {
         Bucket: bucket,
         ContentType: file.type,
         Key: key,
-        Body: Buffer.from(await file.arrayBuffer()),
+        Body: fileBuffer,
         CacheControl: "public, max-age=31536000, immutable",
       }),
     );
-    
+
     const url = `${publicUrl.replace(/\/$/, "")}/${key}`;
-    
+
     return NextResponse.json({
       message: "Healthcare service image uploaded successfully.",
       key,
@@ -94,7 +141,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("R2 healthcare service image upload failed:", error);
-    
+
     return NextResponse.json(
       { error: "Unable to upload image. Please try again." },
       { status: 500 },
