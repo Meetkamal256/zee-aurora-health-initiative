@@ -227,6 +227,35 @@ async function ProfessionalDetailsContent({
           </div>
         </section>
 
+        {/* Profile Review */}
+        {canReviewProfessionalProfile && (
+          <section className="mt-6 rounded-xl border border-border bg-background p-6">
+            <div className="mb-5">
+              <h3 className="text-lg font-semibold text-foreground">
+                Profile Review
+              </h3>
+
+              <p className="mt-1 text-sm text-brand-grey">
+                Review and approve or reject this healthcare professional&apos;s
+                profile.
+              </p>
+            </div>
+
+            <ProfileReviewForm professionalId={professional.id} />
+          </section>
+        )}
+
+        {/* Operational Status */}
+        {canUpdateOperationalStatus && (
+          <section className="mt-6 rounded-xl border border-border bg-background p-6">
+            <OperationalStatusForm
+              professionalId={professional.id}
+              operationalStatus={professional.operationalStatus}
+              profileStatus={professional.profileStatus}
+            />
+          </section>
+        )}
+
         {/* Professional Service Assignments */}
         <ProfessionalServiceAssignments
           professionalId={professional.id}
@@ -816,35 +845,6 @@ async function ProfessionalDetailsContent({
                 })}
               </div>
             )}
-          </section>
-        )}
-
-        {/* Operational Status */}
-        {canUpdateOperationalStatus && (
-          <section className="mt-6 rounded-xl border border-border bg-background p-6">
-            <OperationalStatusForm
-              professionalId={professional.id}
-              operationalStatus={professional.operationalStatus}
-              profileStatus={professional.profileStatus}
-            />
-          </section>
-        )}
-
-        {/* Profile Review */}
-        {canReviewProfessionalProfile && (
-          <section className="mt-6 rounded-xl border border-border bg-background p-6">
-            <div className="mb-5">
-              <h3 className="text-lg font-semibold text-foreground">
-                Profile Review
-              </h3>
-
-              <p className="mt-1 text-sm text-brand-grey">
-                Review and approve or reject this healthcare professional&apos;s
-                profile.
-              </p>
-            </div>
-
-            <ProfileReviewForm professionalId={professional.id} />
           </section>
         )}
       </div>
