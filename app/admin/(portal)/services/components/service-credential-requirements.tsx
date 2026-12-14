@@ -123,12 +123,12 @@ export default function ServiceCredentialRequirements({
   canManageRequirements,
 }: ServiceCredentialRequirementsProps) {
   const router = useRouter();
-  
+
   const [groups, setGroups] = useState<CredentialRequirementGroup[]>(() =>
     normaliseGroups(initialGroups),
   );
   const [isPending, startTransition] = useTransition();
-  
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -467,17 +467,18 @@ export default function ServiceCredentialRequirements({
   }
 
   return (
-    <section className="space-y-6 rounded-xl border border-border bg-background p-5 sm:p-6">
+    <section className="space-y-5 rounded-xl border border-border bg-background p-5">
       {/* Section introduction */}
-      <div className="space-y-2">
+      <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-foreground">
-              Service Qualification Requirements
+              Professional Credential Requirements
             </h3>
+
             <p className="mt-1 text-sm text-muted-foreground">
-              Define the credentials required to provide this healthcare
-              service.
+              Specify the professional qualifications required to provide this
+              healthcare service.
             </p>
           </div>
 
@@ -485,77 +486,45 @@ export default function ServiceCredentialRequirements({
             {groups.length} {groups.length === 1 ? "group" : "groups"}
           </span>
         </div>
-
-        <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
-          <p className="text-sm font-medium text-foreground">
-            How requirement groups work
-          </p>
-
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-border bg-background p-3">
-              <p className="text-sm font-semibold text-foreground">
-                All credentials required
-              </p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Every credential listed in this group is required for this
-                service.
-              </p>
-              <p className="mt-2 text-xs font-medium text-primary">
-                Example: Degree AND practising licence.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-border bg-background p-3">
-              <p className="text-sm font-semibold text-foreground">
-                Any one credential is enough
-              </p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                At least one of the credentials listed in this group is
-                required.
-              </p>
-              <p className="mt-2 text-xs font-medium text-primary">
-                Example: Specialist certification OR training certificate.
-              </p>
-            </div>
-          </div>
-
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            You can create multiple groups, each with its own matching rule.
-            Choose the rule that best describes the credentials required for
-            this service.
-          </p>
-        </div>
       </div>
 
       {/* Feedback messages */}
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
         >
-          <span className="font-semibold">Error:</span>
-          <span>{error}</span>
+          {error}
         </div>
       )}
 
       {success && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-foreground"
+          className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-foreground"
         >
-          <span className="font-semibold">Success:</span>
-          <span>{success}</span>
+          {success}
         </div>
       )}
 
-      {!canManageRequirements && (
-        <div className="rounded-lg border border-border bg-muted/40 p-3">
-          <p className="text-sm font-medium text-foreground">
-            View-only access
+      {/* Permission message and matching rule explanation */}
+      {!canManageRequirements ? (
+        <div className="rounded-lg border border-border bg-muted/30 p-4">
+          <p className="text-sm text-muted-foreground">
+            You do not have permission to configure professional credential
+            requirements. An authorised administrator can manage them.
           </p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            You can view the credentials required for this service, but you do
-            not have permission to add, edit or remove them.
+        </div>
+      ) : (
+        <div className="rounded-lg bg-muted/40 p-4">
+          <p className="text-sm text-muted-foreground">
+            <strong className="text-foreground">ALL_OF:</strong> A professional
+            must hold every credential in the group.
+          </p>
+
+          <p className="mt-2 text-sm text-muted-foreground">
+            <strong className="text-foreground">ANY_OF:</strong> A professional
+            must hold at least one credential in the group.
           </p>
         </div>
       )}
@@ -566,24 +535,22 @@ export default function ServiceCredentialRequirements({
           <h4 className="text-sm font-semibold text-foreground">
             Requirement groups
           </h4>
+
           <p className="mt-1 text-xs text-muted-foreground">
-            View and manage the credentials currently required for this service.
+            Review and manage the credentials currently required for this
+            service.
           </p>
         </div>
 
         {groups.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border px-5 py-8 text-center">
-            <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <span className="text-xl">+</span>
-            </div>
-
-            <p className="mt-3 text-sm font-semibold text-foreground">
+          <div className="rounded-lg border border-dashed border-border p-5 text-center">
+            <p className="text-sm font-medium text-foreground">
               No requirements added yet
             </p>
 
-            <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {canManageRequirements
-                ? "Start by adding a requirement group. You can then specify the credentials needed for this service."
+                ? "Add a requirement group to define the credentials needed for this service."
                 : "No credential requirements have been configured for this service yet."}
             </p>
           </div>
@@ -592,426 +559,397 @@ export default function ServiceCredentialRequirements({
         {groups.map((group, index) => (
           <article
             key={group.id}
-            className="overflow-hidden rounded-xl border border-border"
+            className="space-y-4 rounded-lg border border-border p-4"
           >
             {/* Group heading */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
                   REQUIREMENT GROUP {index + 1}
                 </p>
-                <p className="mt-1 text-sm font-semibold text-foreground">
+
+                <h5 className="mt-1 text-sm font-semibold text-foreground">
                   {group.name}
+                </h5>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+                  {group.requirements.length}{" "}
+                  {group.requirements.length === 1
+                    ? "credential"
+                    : "credentials"}
+                </span>
+              </div>
+            </div>
+
+            {/* Group configuration */}
+            <div className="space-y-4">
+              <div>
+                <label
+                  htmlFor={`group-name-${group.id}`}
+                  className={labelClassName}
+                >
+                  Group name
+                </label>
+
+                <input
+                  id={`group-name-${group.id}`}
+                  value={group.name}
+                  onChange={(event) =>
+                    updateGroupField(group.id, "name", event.target.value)
+                  }
+                  className={inputClassName}
+                  maxLength={120}
+                  disabled={!canManageRequirements || isPending}
+                  placeholder="e.g. Professional Qualifications"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor={`group-description-${group.id}`}
+                  className={labelClassName}
+                >
+                  Description (optional)
+                </label>
+
+                <textarea
+                  id={`group-description-${group.id}`}
+                  value={group.description ?? ""}
+                  onChange={(event) =>
+                    updateGroupField(
+                      group.id,
+                      "description",
+                      event.target.value,
+                    )
+                  }
+                  className={inputClassName}
+                  rows={2}
+                  maxLength={1000}
+                  disabled={!canManageRequirements || isPending}
+                  placeholder="Explain the qualifications required, if necessary."
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor={`group-match-${group.id}`}
+                  className={labelClassName}
+                >
+                  Credential matching rule
+                </label>
+
+                <select
+                  id={`group-match-${group.id}`}
+                  value={group.matchMode}
+                  onChange={(event) =>
+                    updateGroupField(group.id, "matchMode", event.target.value)
+                  }
+                  className={inputClassName}
+                  disabled={!canManageRequirements || isPending}
+                >
+                  <option value="ALL_OF">
+                    ALL_OF — All credentials required
+                  </option>
+
+                  <option value="ANY_OF">
+                    ANY_OF — Any one credential required
+                  </option>
+                </select>
+
+                <p className="mt-2 rounded-lg bg-muted/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+                  {getMatchModeDescription(group.matchMode)}
                 </p>
               </div>
 
-              <span className="rounded-full bg-background px-3 py-1 text-xs text-muted-foreground">
-                {group.requirements.length}{" "}
-                {group.requirements.length === 1 ? "credential" : "credentials"}
-              </span>
+              {canManageRequirements && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateGroup(group)}
+                    disabled={isPending || !group.name.trim()}
+                    className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isPending ? "Saving..." : "Save group changes"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteGroup(group)}
+                    disabled={isPending}
+                    className="rounded-lg border border-destructive/30 px-4 py-2.5 text-sm font-medium text-destructive transition hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Remove group
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="space-y-5 p-4">
-              {/* Group configuration */}
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor={`group-name-${group.id}`}
-                    className={labelClassName}
-                  >
-                    Group name
-                  </label>
+            {/* Individual credentials */}
+            <div className="space-y-4 border-t border-border pt-4">
+              <div>
+                <h5 className="text-sm font-medium text-foreground">
+                  Required credentials
+                </h5>
 
-                  <input
-                    id={`group-name-${group.id}`}
-                    value={group.name}
-                    onChange={(event) =>
-                      updateGroupField(group.id, "name", event.target.value)
-                    }
-                    className={inputClassName}
-                    maxLength={120}
-                    disabled={!canManageRequirements || isPending}
-                    placeholder="e.g. Core Requirements"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor={`group-description-${group.id}`}
-                    className={labelClassName}
-                  >
-                    Description (optional)
-                  </label>
-
-                  <textarea
-                    id={`group-description-${group.id}`}
-                    value={group.description ?? ""}
-                    onChange={(event) =>
-                      updateGroupField(
-                        group.id,
-                        "description",
-                        event.target.value,
-                      )
-                    }
-                    className={inputClassName}
-                    rows={2}
-                    maxLength={1000}
-                    disabled={!canManageRequirements || isPending}
-                    placeholder="Explain the purpose of this requirement group."
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor={`group-match-${group.id}`}
-                    className={labelClassName}
-                  >
-                    How should these requirements be matched?
-                  </label>
-
-                  <select
-                    id={`group-match-${group.id}`}
-                    value={group.matchMode}
-                    onChange={(event) =>
-                      updateGroupField(
-                        group.id,
-                        "matchMode",
-                        event.target.value,
-                      )
-                    }
-                    className={inputClassName}
-                    disabled={!canManageRequirements || isPending}
-                  >
-                    <option value="ALL_OF">
-                      All listed credentials are required
-                    </option>
-                    <option value="ANY_OF">
-                      Any one listed credential is enough
-                    </option>
-                  </select>
-
-                  <p className="mt-2 rounded-lg bg-muted/50 px-3 py-2 text-xs leading-5 text-muted-foreground">
-                    {getMatchModeDescription(group.matchMode)}
-                  </p>
-                </div>
-
-                {canManageRequirements && (
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateGroup(group)}
-                      disabled={isPending || !group.name.trim()}
-                      className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      Save group changes
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteGroup(group)}
-                      disabled={isPending}
-                      className="rounded-lg border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      Remove group
-                    </button>
-                  </div>
-                )}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Each entry should describe one credential required for this
+                  service.
+                </p>
               </div>
 
-              {/* Individual credentials */}
-              <div className="space-y-3 border-t border-border pt-5">
-                <div>
-                  <h5 className="text-sm font-semibold text-foreground">
-                    Required credentials
-                  </h5>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    Add the specific credentials required for this service. Each
-                    entry should describe one credential.
+              {group.requirements.length === 0 && (
+                <div className="rounded-lg border border-dashed border-border p-4">
+                  <p className="text-sm text-muted-foreground">
+                    No credentials added to this group yet.
                   </p>
                 </div>
+              )}
 
-                {group.requirements.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-border p-4">
+              {group.requirements.map((requirement, requirementIndex) => (
+                <div
+                  key={requirement.id}
+                  className="space-y-3 rounded-lg bg-muted/30 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-foreground">
-                      No credentials added to this group
+                      Credential {requirementIndex + 1}
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {canManageRequirements
-                        ? "Use the form below to add the first required credential."
-                        : "There are currently no credentials in this group."}
-                    </p>
+
+                    <span className="rounded-full bg-background px-2.5 py-1 text-xs text-muted-foreground">
+                      {getCredentialTypeLabel(requirement.credentialType)}
+                    </span>
                   </div>
-                )}
 
-                {group.requirements.map((requirement, requirementIndex) => (
-                  <div
-                    key={requirement.id}
-                    className="space-y-4 rounded-lg border border-border bg-muted/20 p-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-foreground">
-                        CREDENTIAL {requirementIndex + 1}
-                      </p>
-
-                      <span className="rounded-full bg-background px-2.5 py-1 text-xs text-muted-foreground">
-                        {getCredentialTypeLabel(requirement.credentialType)}
-                      </span>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor={`credential-type-${requirement.id}`}
-                          className={labelClassName}
-                        >
-                          Credential type
-                        </label>
-
-                        <select
-                          id={`credential-type-${requirement.id}`}
-                          value={requirement.credentialType}
-                          onChange={(event) =>
-                            updateRequirementField(
-                              group.id,
-                              requirement.id,
-                              "credentialType",
-                              event.target.value,
-                            )
-                          }
-                          className={inputClassName}
-                          disabled={!canManageRequirements || isPending}
-                        >
-                          {credentialTypeOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor={`credential-name-${requirement.id}`}
-                          className={labelClassName}
-                        >
-                          Credential name
-                        </label>
-
-                        <input
-                          id={`credential-name-${requirement.id}`}
-                          value={requirement.credentialName ?? ""}
-                          onChange={(event) =>
-                            updateRequirementField(
-                              group.id,
-                              requirement.id,
-                              "credentialName",
-                              event.target.value,
-                            )
-                          }
-                          className={inputClassName}
-                          maxLength={200}
-                          placeholder="e.g. Bachelor of Physiotherapy"
-                          disabled={!canManageRequirements || isPending}
-                        />
-                      </div>
-                    </div>
-
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label
-                        htmlFor={`credential-issuer-${requirement.id}`}
+                        htmlFor={`credential-type-${requirement.id}`}
                         className={labelClassName}
                       >
-                        Issuing organisation (optional)
+                        Credential type
                       </label>
 
-                      <input
-                        id={`credential-issuer-${requirement.id}`}
-                        value={requirement.issuingBody ?? ""}
+                      <select
+                        id={`credential-type-${requirement.id}`}
+                        value={requirement.credentialType}
                         onChange={(event) =>
                           updateRequirementField(
                             group.id,
                             requirement.id,
-                            "issuingBody",
+                            "credentialType",
+                            event.target.value,
+                          )
+                        }
+                        className={inputClassName}
+                        disabled={!canManageRequirements || isPending}
+                      >
+                        {credentialTypeOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor={`credential-name-${requirement.id}`}
+                        className={labelClassName}
+                      >
+                        Credential name
+                      </label>
+
+                      <input
+                        id={`credential-name-${requirement.id}`}
+                        value={requirement.credentialName ?? ""}
+                        onChange={(event) =>
+                          updateRequirementField(
+                            group.id,
+                            requirement.id,
+                            "credentialName",
                             event.target.value,
                           )
                         }
                         className={inputClassName}
                         maxLength={200}
-                        placeholder="e.g. University or professional regulatory body"
+                        placeholder="e.g. Bachelor of Nursing"
                         disabled={!canManageRequirements || isPending}
                       />
-
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        Enter the organisation that awards or regulates this
-                        credential. Leave blank if it does not apply.
-                      </p>
                     </div>
-
-                    {canManageRequirements && (
-                      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleUpdateRequirement(group.id, requirement)
-                          }
-                          disabled={
-                            isPending || !requirement.credentialName?.trim()
-                          }
-                          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Save credential
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDeleteRequirement(group.id, requirement)
-                          }
-                          disabled={isPending}
-                          className="rounded-lg border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Remove credential
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Add a credential */}
-              {canManageRequirements && (
-                <form
-                  onSubmit={(event) => handleCreateRequirement(event, group.id)}
-                  className="space-y-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-4"
-                >
-                  <div>
-                    <h5 className="text-sm font-semibold text-foreground">
-                      Add a required credential
-                    </h5>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      Enter one credential at a time. You can add more to this
-                      group after saving.
-                    </p>
                   </div>
 
                   <div>
                     <label
-                      htmlFor={`new-type-${group.id}`}
+                      htmlFor={`credential-issuer-${requirement.id}`}
                       className={labelClassName}
                     >
-                      Credential type
-                    </label>
-
-                    <select
-                      id={`new-type-${group.id}`}
-                      value={
-                        newRequirements[group.id]?.credentialType ??
-                        emptyRequirement.credentialType
-                      }
-                      onChange={(event) =>
-                        updateNewRequirement(
-                          group.id,
-                          "credentialType",
-                          event.target.value,
-                        )
-                      }
-                      className={inputClassName}
-                      disabled={isPending}
-                    >
-                      {credentialTypeOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      {
-                        credentialTypeOptions.find(
-                          (option) =>
-                            option.value ===
-                            (newRequirements[group.id]?.credentialType ??
-                              emptyRequirement.credentialType),
-                        )?.description
-                      }
-                    </p>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor={`new-name-${group.id}`}
-                      className={labelClassName}
-                    >
-                      Credential name
-                      <span className="ml-1 text-destructive">*</span>
+                      Issuing body
                     </label>
 
                     <input
-                      id={`new-name-${group.id}`}
-                      value={newRequirements[group.id]?.credentialName ?? ""}
+                      id={`credential-issuer-${requirement.id}`}
+                      value={requirement.issuingBody ?? ""}
                       onChange={(event) =>
-                        updateNewRequirement(
+                        updateRequirementField(
                           group.id,
-                          "credentialName",
-                          event.target.value,
-                        )
-                      }
-                      className={inputClassName}
-                      maxLength={200}
-                      placeholder="e.g. Bachelor of Physiotherapy"
-                      required
-                      disabled={isPending}
-                    />
-
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      Use the official or commonly recognised name of the
-                      credential.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor={`new-issuer-${group.id}`}
-                      className={labelClassName}
-                    >
-                      Issuing organisation (optional)
-                    </label>
-
-                    <input
-                      id={`new-issuer-${group.id}`}
-                      value={newRequirements[group.id]?.issuingBody ?? ""}
-                      onChange={(event) =>
-                        updateNewRequirement(
-                          group.id,
+                          requirement.id,
                           "issuingBody",
                           event.target.value,
                         )
                       }
                       className={inputClassName}
                       maxLength={200}
-                      placeholder="e.g. University or professional regulatory body"
-                      disabled={isPending}
+                      placeholder="e.g. Nursing and Midwifery Council of Nigeria"
+                      disabled={!canManageRequirements || isPending}
                     />
-
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      Enter the organisation responsible for issuing or
-                      regulating the credential. This field is optional.
-                    </p>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={
-                      isPending ||
-                      !newRequirements[group.id]?.credentialName?.trim()
-                    }
-                    className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isPending ? "Adding credential..." : "Add credential"}
-                  </button>
-                </form>
-              )}
+                  {canManageRequirements && (
+                    <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleUpdateRequirement(group.id, requirement)
+                        }
+                        disabled={
+                          isPending || !requirement.credentialName?.trim()
+                        }
+                        className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Save credential
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDeleteRequirement(group.id, requirement)
+                        }
+                        disabled={isPending}
+                        className="rounded-lg border border-destructive/30 px-4 py-2.5 text-sm font-medium text-destructive transition hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Remove credential
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
+
+            {/* Add a credential */}
+            {canManageRequirements && (
+              <form
+                onSubmit={(event) => handleCreateRequirement(event, group.id)}
+                className="space-y-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-4"
+              >
+                <div>
+                  <h5 className="text-sm font-semibold text-foreground">
+                    Add a required credential
+                  </h5>
+
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Enter one credential at a time. You can add more to this
+                    group after saving.
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor={`new-type-${group.id}`}
+                    className={labelClassName}
+                  >
+                    Credential type
+                  </label>
+
+                  <select
+                    id={`new-type-${group.id}`}
+                    value={
+                      newRequirements[group.id]?.credentialType ??
+                      emptyRequirement.credentialType
+                    }
+                    onChange={(event) =>
+                      updateNewRequirement(
+                        group.id,
+                        "credentialType",
+                        event.target.value,
+                      )
+                    }
+                    className={inputClassName}
+                    disabled={isPending}
+                  >
+                    {credentialTypeOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor={`new-name-${group.id}`}
+                    className={labelClassName}
+                  >
+                    Credential name
+                    <span className="ml-1 text-destructive">*</span>
+                  </label>
+
+                  <input
+                    id={`new-name-${group.id}`}
+                    value={newRequirements[group.id]?.credentialName ?? ""}
+                    onChange={(event) =>
+                      updateNewRequirement(
+                        group.id,
+                        "credentialName",
+                        event.target.value,
+                      )
+                    }
+                    className={inputClassName}
+                    maxLength={200}
+                    placeholder="e.g. Bachelor of Nursing"
+                    required
+                    disabled={isPending}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor={`new-issuer-${group.id}`}
+                    className={labelClassName}
+                  >
+                    Issuing body
+                  </label>
+
+                  <input
+                    id={`new-issuer-${group.id}`}
+                    value={newRequirements[group.id]?.issuingBody ?? ""}
+                    onChange={(event) =>
+                      updateNewRequirement(
+                        group.id,
+                        "issuingBody",
+                        event.target.value,
+                      )
+                    }
+                    className={inputClassName}
+                    maxLength={200}
+                    placeholder="e.g. Nursing and Midwifery Council of Nigeria"
+                    disabled={isPending}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={
+                    isPending ||
+                    !newRequirements[group.id]?.credentialName?.trim()
+                  }
+                  className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isPending ? "Adding credential..." : "Add credential"}
+                </button>
+              </form>
+            )}
           </article>
         ))}
       </div>
@@ -1023,17 +961,11 @@ export default function ServiceCredentialRequirements({
           className="space-y-5 rounded-xl border border-border p-4 sm:p-5"
         >
           <div>
-            <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                +
-              </span>
+            <h4 className="text-sm font-semibold text-foreground">
+              Add a requirement group
+            </h4>
 
-              <h4 className="text-sm font-semibold text-foreground">
-                Add a requirement group
-              </h4>
-            </div>
-
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Group related credentials together. For example, you could create
               one group for basic requirements and another for specialist
               requirements.
@@ -1052,14 +984,10 @@ export default function ServiceCredentialRequirements({
               onChange={(event) => setNewGroupName(event.target.value)}
               className={inputClassName}
               maxLength={120}
-              placeholder="e.g. Core Requirements"
+              placeholder="e.g. Professional Qualifications"
               required
               disabled={isPending}
             />
-
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Choose a short name that describes the purpose of this group.
-            </p>
           </div>
 
           <div>
@@ -1074,14 +1002,14 @@ export default function ServiceCredentialRequirements({
               className={inputClassName}
               rows={3}
               maxLength={1000}
-              placeholder="Explain which credentials belong in this group and why they are needed."
+              placeholder="Explain the qualifications required, if necessary."
               disabled={isPending}
             />
           </div>
 
           <div>
             <label htmlFor="new-group-match" className={labelClassName}>
-              How should these requirements be matched?
+              Credential matching rule
             </label>
 
             <select
@@ -1093,11 +1021,10 @@ export default function ServiceCredentialRequirements({
               className={inputClassName}
               disabled={isPending}
             >
-              <option value="ALL_OF">
-                All credentials in this group are required
-              </option>
+              <option value="ALL_OF">ALL_OF — All credentials required</option>
+
               <option value="ANY_OF">
-                Any one credential in this group is enough
+                ANY_OF — Any one credential required
               </option>
             </select>
 
