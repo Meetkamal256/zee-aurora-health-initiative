@@ -78,21 +78,21 @@ const allowedCredentialFiles = {
 
 async function deleteUploadedImage(imageKey?: string | null) {
   if (!imageKey) return;
-
+  
   // Only allow deletion of generated professional image keys.
   if (
     !/^healthcare-professionals\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(imageKey)
   ) {
     return;
   }
-
+  
   const bucket = process.env.R2_BUCKET_NAME;
-
+  
   if (!bucket) {
     console.error("R2 bucket configuration is missing.");
     return;
   }
-
+  
   try {
     await r2.send(
       new DeleteObjectCommand({
@@ -107,20 +107,20 @@ async function deleteUploadedImage(imageKey?: string | null) {
 
 function parseDateOnly(value?: string) {
   if (!value) return null;
-
+  
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
   }
-
+  
   const date = new Date(`${value}T00:00:00.000Z`);
-
+  
   if (
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
     return null;
   }
-
+  
   return date;
 }
 
@@ -131,54 +131,54 @@ export async function createProfessional(
   const canCreate = await hasAdminPermission({
     professionals: ["create"],
   });
-
+  
   if (!canCreate) {
     await deleteUploadedImage(input.imageKey);
-
+    
     return {
       success: false,
       message: "You are not authorised to create professionals.",
     };
   }
-
+  
   // 2. Clean the submitted information.
   const firstName =
     typeof input.firstName === "string" ? input.firstName.trim() : "";
-
+  
   const lastName =
     typeof input.lastName === "string" ? input.lastName.trim() : "";
-
+  
   const jobTitle =
     typeof input.jobTitle === "string" ? input.jobTitle.trim() : "";
-
+  
   const email = typeof input.email === "string" ? input.email.trim() : "";
-
+  
   const phone = typeof input.phone === "string" ? input.phone.trim() : "";
-
+  
   const specialty =
     typeof input.specialty === "string" ? input.specialty.trim() : "";
-
+  
   const bio = typeof input.bio === "string" ? input.bio.trim() : "";
-
+  
   // 3. Validate required information.
   if (!firstName || !lastName || !jobTitle) {
     await deleteUploadedImage(input.imageKey);
-
+    
     return {
       success: false,
       message: "First name, last name and job title are required.",
     };
   }
-
+  
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     await deleteUploadedImage(input.imageKey);
-
+    
     return {
       success: false,
       message: "Please provide a valid email address.",
     };
   }
-
+  
   // 4. Save the professional in the database.
   try {
     await prisma.healthcareProfessional.create({
@@ -193,22 +193,275 @@ export async function createProfessional(
         image: input.imageKey || null,
       },
     });
-
+    
     // 5. Refresh the professionals listing.
     revalidatePath("/admin/healthcare-professionals");
-
+    
     return {
       success: true,
       message: "Healthcare professional created successfully.",
     };
   } catch (error) {
     console.error("Failed to create healthcare professional:", error);
-
+    
     await deleteUploadedImage(input.imageKey);
-
+    
     return {
       success: false,
       message: "Unable to create the professional. Please try again.",
+    };
+  }
+}
+
+
+type UpdateProfessionalProfileInput = {
+  professionalId: string;
+  firstName: string;
+  lastName: string;
+  jobTitle: string;
+  email: string;
+  phone: string;
+  specialty: string;
+  bio: string;
+  imageKey?: string | null;
+};
+
+type UpdateProfessionalProfileResult = {
+  success: boolean;
+  message: string;
+};
+
+export async function updateProfessionalProfile(
+  input: UpdateProfessionalProfileInput,
+): Promise<UpdateProfessionalProfileResult> {
+  // 1. Authenticate the administrator.
+  const session = await getAdminSession();
+
+  if (!session) {
+    await deleteUploadedImage(input?.imageKey);
+
+    return {
+      success: false,
+      message: "You must be logged in to update professional profiles.",
+    };
+  }
+
+  // 2. Check profile update permission.
+  const role = session.user.role as
+    | "superadmin"
+    | "admin"
+    | "appointmentManager"
+    | "contentManager";
+
+  const canUpdate = await hasAdminPermissionForRole(role, {
+    professionals: ["update"],
+  });
+
+  if (!canUpdate) {
+    await deleteUploadedImage(input?.imageKey);
+
+    return {
+      success: false,
+      message: "You are not authorised to update professional profiles.",
+    };
+  }
+
+  // 3. Clean the submitted information.
+  const professionalId =
+    typeof input?.professionalId === "string"
+      ? input.professionalId.trim()
+      : "";
+
+  const firstName =
+    typeof input?.firstName === "string" ? input.firstName.trim() : "";
+
+  const lastName =
+    typeof input?.lastName === "string" ? input.lastName.trim() : "";
+
+  const jobTitle =
+    typeof input?.jobTitle === "string" ? input.jobTitle.trim() : "";
+
+  const email = typeof input?.email === "string" ? input.email.trim() : "";
+
+  const phone = typeof input?.phone === "string" ? input.phone.trim() : "";
+
+  const specialty =
+    typeof input?.specialty === "string" ? input.specialty.trim() : "";
+
+  const bio = typeof input?.bio === "string" ? input.bio.trim() : "";
+
+  const imageKey =
+    typeof input?.imageKey === "string" ? input.imageKey.trim() : "";
+
+  // 4. Validate the submitted information.
+  if (!professionalId) {
+    await deleteUploadedImage(imageKey);
+
+    return {
+      success: false,
+      message: "A valid professional ID is required.",
+    };
+  }
+
+  if (!firstName || !lastName || !jobTitle) {
+    await deleteUploadedImage(imageKey);
+
+    return {
+      success: false,
+      message: "First name, last name and job title are required.",
+    };
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    await deleteUploadedImage(imageKey);
+
+    return {
+      success: false,
+      message: "Please provide a valid email address.",
+    };
+  }
+
+  if (
+    imageKey &&
+    !/^healthcare-professionals\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(imageKey)
+  ) {
+    return {
+      success: false,
+      message: "The uploaded professional image is invalid.",
+    };
+  }
+
+  try {
+    // 5. Update the profile and record the changes atomically.
+    const result = await prisma.$transaction(async (tx) => {
+      const professional = await tx.healthcareProfessional.findUnique({
+        where: { id: professionalId },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          jobTitle: true,
+          email: true,
+          phone: true,
+          specialty: true,
+          bio: true,
+          image: true,
+        },
+      });
+
+      if (!professional) {
+        return { kind: "not-found" as const };
+      }
+
+      const newImageKey = imageKey || professional.image;
+
+      const hasChanges =
+        professional.firstName !== firstName ||
+        professional.lastName !== lastName ||
+        professional.jobTitle !== jobTitle ||
+        professional.email !== (email || null) ||
+        professional.phone !== (phone || null) ||
+        professional.specialty !== (specialty || null) ||
+        professional.bio !== (bio || null) ||
+        professional.image !== newImageKey;
+
+      if (!hasChanges) {
+        return { kind: "unchanged" as const };
+      }
+
+      await tx.healthcareProfessional.update({
+        where: { id: professional.id },
+        data: {
+          firstName,
+          lastName,
+          jobTitle,
+          email: email || null,
+          phone: phone || null,
+          specialty: specialty || null,
+          bio: bio || null,
+          ...(imageKey ? { image: imageKey } : {}),
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorUserId: session.user.id,
+          action: "PROFESSIONAL_PROFILE_UPDATED",
+          entityType: "HealthcareProfessional",
+          entityId: professional.id,
+          previousValues: {
+            firstName: professional.firstName,
+            lastName: professional.lastName,
+            jobTitle: professional.jobTitle,
+            email: professional.email,
+            phone: professional.phone,
+            specialty: professional.specialty,
+            bio: professional.bio,
+            image: professional.image,
+          },
+          newValues: {
+            firstName,
+            lastName,
+            jobTitle,
+            email: email || null,
+            phone: phone || null,
+            specialty: specialty || null,
+            bio: bio || null,
+            image: newImageKey,
+          },
+        },
+      });
+
+      return {
+        kind: "success" as const,
+        previousImageKey: professional.image,
+        newImageKey,
+      };
+    });
+
+    // 6. Handle the transaction result.
+    if (result.kind === "not-found") {
+      await deleteUploadedImage(imageKey);
+
+      return {
+        success: false,
+        message: "The healthcare professional was not found.",
+      };
+    }
+
+    if (result.kind === "unchanged") {
+      return {
+        success: true,
+        message: "No changes were made to the professional profile.",
+      };
+    }
+
+    // 7. Delete the previous image only after the database update succeeds.
+    if (
+      imageKey &&
+      result.previousImageKey &&
+      result.previousImageKey !== result.newImageKey
+    ) {
+      await deleteUploadedImage(result.previousImageKey);
+    }
+
+    // 8. Refresh the professionals list and details page.
+    revalidatePath("/admin/healthcare-professionals");
+    revalidatePath(`/admin/healthcare-professionals/${professionalId}`);
+
+    return {
+      success: true,
+      message: "Healthcare professional profile updated successfully.",
+    };
+  } catch (error) {
+    console.error("Failed to update healthcare professional profile:", error);
+
+    // The previous database image remains untouched if the transaction fails.
+    await deleteUploadedImage(imageKey);
+
+    return {
+      success: false,
+      message: "Unable to update the professional profile. Please try again.",
     };
   }
 }
@@ -220,7 +473,7 @@ export async function createCredential(
   const canCreate = await hasAdminPermission({
     credentials: ["create"],
   });
-
+  
   if (!canCreate) {
     return {
       success: false,
