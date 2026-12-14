@@ -117,13 +117,24 @@ async function ProfessionalDetailsContent({
             </p>
           </div>
 
-          <Link
-            href="/admin/healthcare-professionals"
-            className="inline-flex w-fit items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            <span aria-hidden="true">←</span>
-            Back to Professionals
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {canReviewProfessionalProfile && (
+              <Link
+                href={`/admin/healthcare-professionals/${professional.id}/edit`}
+                className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary bg-primary px-4 py-2.5 text-sm font-medium text-brand-white! transition-colors hover:border-brand-secondary hover:bg-brand-secondary! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              >
+                Edit Profile
+              </Link>
+            )}
+
+            <Link
+              href="/admin/healthcare-professionals"
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <span aria-hidden="true">←</span>
+              Back to Professionals
+            </Link>
+          </div>
         </div>
 
         {/* Profile overview */}

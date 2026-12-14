@@ -14,12 +14,17 @@ const ALLOWED_IMAGE_TYPES = {
 } as const;
 
 export async function POST(request: Request) {
-  const canUpload = await hasAdminPermission({
+  const canUploadForCreation = await hasAdminPermission({
     professionals: ["create"],
     media: ["upload"],
   });
   
-  if (!canUpload) {
+  const canUploadForEditing = await hasAdminPermission({
+    professionals: ["update"],
+    media: ["upload"],
+  });
+  
+  if (!canUploadForCreation && !canUploadForEditing) {
     return NextResponse.json(
       { error: "You are not authorised to upload professional images." },
       { status: 403 },
