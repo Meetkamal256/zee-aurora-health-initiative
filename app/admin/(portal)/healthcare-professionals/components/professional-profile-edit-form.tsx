@@ -34,36 +34,36 @@ export function ProfessionalProfileEditForm({
   const [phone, setPhone] = useState(professional.phone ?? "");
   const [specialty, setSpecialty] = useState(professional.specialty ?? "");
   const [bio, setBio] = useState(professional.bio ?? "");
-  
+
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState("");
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formMessage, setFormMessage] = useState("");
   const [messageType, setMessageType] = useState<MessageType>("success");
-  
+
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   const router = useRouter();
-  
+
   function clearSelectedImage() {
     setSelectedImage(null);
     setImagePreview(null);
     setImageError("");
-    
+
     if (imageInputRef.current) {
       imageInputRef.current.value = "";
     }
   }
-  
+
   function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    
+
     if (!file) return;
-    
+
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    
+
     if (!allowedTypes.includes(file.type)) {
       setImageError("Only JPEG, PNG and WebP images are allowed.");
       setSelectedImage(null);
@@ -71,7 +71,7 @@ export function ProfessionalProfileEditForm({
       event.target.value = "";
       return;
     }
-    
+
     if (file.size === 0 || file.size > 5 * 1024 * 1024) {
       setImageError(
         "Image must be greater than 0 bytes and no larger than 5 MB.",
@@ -81,46 +81,46 @@ export function ProfessionalProfileEditForm({
       event.target.value = "";
       return;
     }
-    
+
     setImageError("");
     setSelectedImage(file);
     setImagePreview(URL.createObjectURL(file));
   }
-  
+
   useEffect(() => {
     if (!imagePreview) return;
-    
+
     return () => {
       URL.revokeObjectURL(imagePreview);
     };
   }, [imagePreview]);
-  
+
   useEffect(() => {
     if (!formMessage || messageType !== "success") return;
-    
+
     const timeoutId = window.setTimeout(() => {
       setFormMessage("");
     }, 5000);
-    
+
     return () => {
       window.clearTimeout(timeoutId);
     };
   }, [formMessage, messageType]);
-  
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    
+
     setIsSubmitting(true);
     setFormMessage("");
-    
+
     try {
       let imageKey: string | null = null;
-      
+
       // Upload a replacement image when one has been selected.
       if (selectedImage) {
         const formData = new FormData();
         formData.append("file", selectedImage);
-        
+
         const uploadResponse = await fetch(
           "/api/admin/healthcare-professionals/image",
           {
@@ -128,16 +128,16 @@ export function ProfessionalProfileEditForm({
             body: formData,
           },
         );
-        
+
         const uploadResult = await uploadResponse.json();
-        
+
         if (!uploadResponse.ok) {
           throw new Error(uploadResult.error || "Image upload failed.");
         }
-        
+
         imageKey = uploadResult.key;
       }
-      
+
       const result = await updateProfessionalProfile({
         professionalId: professional.id,
         firstName,
@@ -149,19 +149,19 @@ export function ProfessionalProfileEditForm({
         bio,
         imageKey,
       });
-      
+
       if (!result.success) {
         throw new Error(result.message);
       }
-      
+
       setMessageType("success");
       setFormMessage(result.message);
-      
+
       // Clear the selected replacement preview.
       clearSelectedImage();
-      
-     router.push("/admin/healthcare-professionals");
-     router.refresh();
+
+      router.push("/admin/healthcare-professionals");
+      router.refresh();
     } catch (error) {
       setMessageType("error");
       setFormMessage(
@@ -354,6 +354,33 @@ export function ProfessionalProfileEditForm({
             </div>
           )}
 
+          <label
+            htmlFor="edit-image"
+            className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center transition ${
+              isSubmitting
+                ? "cursor-not-allowed opacity-60"
+                : "cursor-pointer hover:border-primary hover:bg-primary/10"
+            }`}
+          >
+            <span className="mb-2 text-2xl text-primary">↑</span>
+
+            <span className="break-all text-sm font-semibold text-foreground">
+              {selectedImage
+                ? selectedImage.name
+                : "Select an image from your device"}
+            </span>
+
+            <span className="mt-1 text-xs text-brand-grey">
+              {selectedImage
+                ? "Click to choose a different image"
+                : "Click here to browse your images"}
+            </span>
+
+            <span className="mt-3 rounded-md bg-primary px-4 py-2 text-sm font-medium text-brand-white!">
+              Choose image
+            </span>
+          </label>
+
           <input
             ref={imageInputRef}
             id="edit-image"
@@ -362,7 +389,7 @@ export function ProfessionalProfileEditForm({
             accept="image/jpeg,image/png,image/webp"
             disabled={isSubmitting}
             onChange={handleImageChange}
-            className="block w-full text-sm text-brand-grey file:mr-4 file:rounded-lg file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-medium file:text-foreground"
+            className="sr-only"
           />
 
           {imageError && (
@@ -376,14 +403,14 @@ export function ProfessionalProfileEditForm({
               type="button"
               disabled={isSubmitting}
               onClick={clearSelectedImage}
-              className="mt-2 text-sm font-medium text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-3 text-sm font-medium text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancel image replacement
             </button>
           )}
 
           <p className="mt-2 text-xs text-brand-grey">
-            JPEG, PNG or WebP. Maximum file size: 5 MB.
+            Accepted formats: JPEG, PNG and WebP. Maximum size: 5 MB.
           </p>
         </div>
       )}
