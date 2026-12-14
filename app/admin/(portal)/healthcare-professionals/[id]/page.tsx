@@ -20,6 +20,7 @@ import AdminLoading from "../../components/admin-loading";
 import { getProfessionalById } from "../data/get-professional-by-id";
 import { OperationalStatusForm } from "../components/operational-status-form";
 import { ProfessionalServiceAssignments } from "../components/professional-service-assignments";
+import { FaArrowLeft } from "react-icons/fa";
 
 interface ProfessionalDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -129,9 +130,9 @@ async function ProfessionalDetailsContent({
 
             <Link
               href="/admin/healthcare-professionals"
-              className="inline-flex w-fit items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="inline-flex w-fit items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-brand-secondary hover:bg-brand-secondary hover:text-brand-white! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
-              <span aria-hidden="true">←</span>
+              <FaArrowLeft size={14} />
               Back to Professionals
             </Link>
           </div>

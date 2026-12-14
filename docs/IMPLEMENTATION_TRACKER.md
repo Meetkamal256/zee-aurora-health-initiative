@@ -51,19 +51,19 @@
 
 ## 2. Current Project Status
 
-| Module                          | Status                                                                                                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard                       | Overview UI implemented; live data integration not audited                                                                                                          |
-| Appointments                    | Initial UI implemented; operational workflows outstanding                                                                                                           |
-| Healthcare Professionals        | Profiles, credentials and professional-service assignments implemented; profile editing, eligibility, locations and availability outstanding                        |
-| Healthcare Services             | Core category and service management implemented; credential requirement management and image upload implemented; image replacement and cleanup testing outstanding |
-| Enquiries                       | Not started                                                                                                                                                         |
-| Health Resources                | Not started                                                                                                                                                         |
-| Training                        | Not started                                                                                                                                                         |
-| CMS / Content Management        | Not started                                                                                                                                                         |
-| Media Library                   | Not started                                                                                                                                                         |
-| Notifications / Background Jobs | Not started                                                                                                                                                         |
-| Operational Reports             | Not started                                                                                                                                                         |
+| Module | Status |
+|---|---|
+| Dashboard | Overview UI implemented; live data integration not audited |
+| Appointments | Initial UI implemented; operational workflows outstanding |
+| Healthcare Professionals | Profiles, profile editing, credentials and professional-service assignments implemented; eligibility, locations and availability outstanding |
+| Healthcare Services | Core category and service management implemented; credential requirement management and image upload implemented; image replacement and cleanup testing outstanding |
+| Enquiries | Not started |
+| Health Resources | Not started |
+| Training | Not started |
+| CMS / Content Management | Not started |
+| Media Library | Not started |
+| Notifications / Background Jobs | Not started |
+| Operational Reports | Not started |
 
 Modules marked Not started should receive detailed implementation plans only when development reaches them.
 
@@ -212,13 +212,26 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Approve or reject profiles; rejection requires a reason.
 - [x] Activate and deactivate professionals; deactivation requires a reason.
 - [x] Prevent activation unless the profile is approved.
+- [x] Edit existing professional profiles.
+- [x] Update first name, last name, job title, email, phone, specialty and bio.
+- [x] Preserve existing profile information when optional fields are not changed.
+- [x] Support profile image replacement through profile editing.
+- [x] Preserve the existing profile image when no replacement is selected.
+- [x] Preview a selected replacement image before saving.
+- [x] Allow administrators to cancel a selected image replacement.
+- [x] Validate image format and maximum file size in the profile edit form.
+- [x] Add profile-editing permission checks.
+- [x] Enforce image upload permissions separately from profile update permissions.
+- [x] Record profile updates in the audit log, including previous and new values.
+- [x] Delete the previous profile image after a successful replacement.
+- [x] Handle uploaded image cleanup when the profile update fails.
+- [x] Align the profile image upload UI with the credential document upload styling.
 
 **Outstanding**
 
-- [ ] Edit existing professional profiles.
 - [ ] Add server-side image signature validation to the professional image upload endpoint.
-- [ ] Support image replacement through profile editing.
-- [ ] Confirm appropriate profile-editing permissions and UI visibility.
+- [ ] Test image upload failure and cleanup edge cases.
+- [ ] Complete broader profile-editing permission tests across relevant roles.
 
 ### 5.2 Credentials and supporting documents
 
@@ -331,6 +344,9 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Test profile approval/rejection and required rejection reason.
 - [ ] Test activation/deactivation and required deactivation reason.
 - [ ] Test allowed and denied actions across relevant roles.
+- [ ] Test profile image upload, replacement, cancellation and preservation of the existing image.
+- [ ] Test server-side image signature validation.
+- [ ] Test image cleanup after failed profile updates.
 - [ ] Test credential creation/editing and verified-credential reset.
 - [ ] Test verification outcomes and independent-review restrictions.
 - [ ] Test document validation, versioning, review and private retrieval.
@@ -343,7 +359,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Test location assignment and availability conflict rules.
 - [ ] Test responsive behaviour and accessibility.
 
-**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows and professional-service assignments are implemented. Profile editing, eligibility, locations and availability remain outstanding.
+**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows, professional-service assignments and profile editing are implemented. Profile editing includes image replacement and audit logging. Server-side image signature validation, eligibility, locations and availability remain outstanding.
 
 ---
 
@@ -655,15 +671,31 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [ ] Test image replacement and cleanup.
 - [ ] Test upload and database failure handling.
 
-### Immediate next step: Healthcare Professionals — Profile Editing
+### Completed: Healthcare Professionals — Profile Editing
 
-1. Inspect existing professional profile creation and image-upload workflows.
-2. Review the existing profile model and update actions before making changes.
-3. Implement editing of existing professional profiles.
-4. Add image signature validation to the professional image upload endpoint.
-5. Support profile image replacement.
-6. Add appropriate permission checks and audit logging.
-7. Test profile updates, validation, permissions and image handling.
+- [x] Inspect existing professional profile creation and image-upload workflows.
+- [x] Review the existing profile model and update actions before making changes.
+- [x] Implement editing of existing professional profiles.
+- [x] Implement profile updates for supported personal and professional information fields.
+- [x] Add appropriate profile-update permission checks.
+- [x] Add separate permission checks for profile image uploads.
+- [x] Add audit logging for profile updates.
+- [x] Support profile image replacement through Cloudflare R2.
+- [x] Preserve the existing image when no replacement is selected.
+- [x] Add image preview and cancellation before saving.
+- [x] Handle old and newly uploaded image cleanup around profile update failures.
+- [x] Test profile editing and image replacement.
+- [x] Align profile image upload styling with the credential document upload interface.
+- [ ] Add server-side image signature validation to the professional image upload endpoint.
+- [ ] Complete broader permission and image failure-handling tests.
+
+### Immediate next step: Healthcare Professionals — Profile Editing Refinements
+
+1. Inspect the current professional image upload endpoint.
+2. Implement server-side image signature validation.
+3. Test invalid file signatures and rejected uploads.
+4. Test image cleanup and database failure handling.
+5. Complete remaining profile-editing permission tests.
 
 ### Then: Professional Eligibility
 
@@ -697,7 +729,16 @@ Do not begin these until the current priority modules and dependencies are suffi
 - Appointment modes on an assignment must be supported by its associated healthcare service.
 - Appointment Managers can view healthcare professionals and assignments but cannot manage assignments.
 - Content Managers do not have access to the Healthcare Professionals module.
-- Profile editing, eligibility, locations and availability remain outstanding.
+- Professional profile editing is implemented, including updates to supported profile fields.
+- Profile editing uses a separate update action and preserves profile review status, operational status, website visibility and existing relationships.
+- Profile updates are recorded in the audit log with previous and new values.
+- Profile image replacement is implemented through the existing Cloudflare R2 upload workflow.
+- The profile edit form supports image preview, cancellation of a selected replacement and preservation of the current image when no replacement is selected.
+- The profile image upload interface has been aligned visually with the credential document upload interface.
+- The previous profile image is deleted after a successful replacement; newly uploaded images are handled during failed profile updates.
+- Server-side image signature validation for the professional image upload endpoint remains outstanding.
+- Broader profile-editing permission and image failure-handling tests remain outstanding.
+- Professional eligibility, locations and availability remain outstanding.
 - Service creation, editing, activation/deactivation and appointment acceptance are implemented.
 - Service pricing and appointment-mode updates already exist in the service edit form and server action. Do not build duplicate management features.
 - Targeted pricing and appointment-mode functional tests have passed.
@@ -717,7 +758,7 @@ Do not begin these until the current priority modules and dependencies are suffi
 - Service image uploads have been tested successfully, and all five provisional healthcare services have images stored in R2.
 - Image replacement, cleanup and failure-handling tests remain outstanding.
 - Healthcare Service image upload is complete; do not repeat its implementation.
-- The next development priority is Healthcare Professionals — Profile Editing.
+- The next development priority is Healthcare Professionals — Profile Editing refinements, beginning with server-side image signature validation.
 - Appointment acceptance is not the public appointment booking workflow.
 - Appointments currently use hardcoded demonstration data.
 - Dashboard live-data coverage has not been audited.
