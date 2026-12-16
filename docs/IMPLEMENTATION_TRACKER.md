@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)  
-**Last updated:** 14 December 2026  
+**Last updated:** 16 December 2026  
 **Status:** Active development  
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -55,7 +55,7 @@
 |---|---|
 | Dashboard | Overview UI implemented; live data integration not audited |
 | Appointments | Initial UI implemented; operational workflows outstanding |
-| Healthcare Professionals | Profiles, profile editing, credentials, professional-service assignments and file-integrity validation implemented; eligibility, locations and availability outstanding |
+| Healthcare Professionals | Profiles, profile editing, credentials, professional-service assignments, eligibility evaluation and file-integrity validation implemented; locations and availability outstanding |
 | Healthcare Services | Core category and service management implemented; credential requirement management, image upload and server-side image signature validation implemented; image replacement and cleanup testing outstanding |
 | Enquiries | Not started |
 | Health Resources | Not started |
@@ -277,16 +277,41 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 
 ### 5.3 Professional eligibility
 
-- [ ] Implement professional eligibility calculation.
-- [ ] Evaluate profile approval and operational status.
-- [ ] Evaluate required credential types, names and issuing bodies.
-- [ ] Evaluate verification state and credential expiry.
-- [ ] Evaluate service assignment, supported appointment mode and location requirements.
-- [ ] Recalculate eligibility when professional status or credential state changes.
-- [ ] Recalculate eligibility when service credential requirements change.
-- [ ] Prevent ineligible professionals from new appointment assignments.
-- [ ] Flag affected existing appointments for review when eligibility changes; do not automatically cancel them.
-- [ ] If an exceptional override is approved, restrict it to Super Admin, require reason, expiry and audit, and never bypass legal/regulatory requirements.
+**Implemented**
+
+- [x] Implement dynamic professional eligibility calculation without introducing a separate eligibility table or migration.
+- [x] Evaluate professional profile approval and operational status.
+- [x] Evaluate service eligibility approval, activation, appointment acceptance and active category status.
+- [x] Evaluate required credential types, names and issuing bodies using the configured matching rules.
+- [x] Evaluate credential verification status, issue dates and expiry dates.
+- [x] Support ALL_OF groups, requiring every credential in the group to match.
+- [x] Support ANY_OF groups, requiring at least one credential in the group to match.
+- [x] Require every configured requirement group to pass.
+- [x] Evaluate that assignment appointment modes are valid and supported by the service.
+- [x] Keep administrative assignment status separate from professional eligibility; an active assignment may remain active while ineligible.
+- [x] Prevent ineligible professionals from being newly assigned to a service.
+- [x] Recheck current professional credentials and service requirements server-side when creating a service assignment.
+- [x] Recalculate and display eligibility for existing assignments when professional details are fetched.
+- [x] Restore eligibility when credential mismatches are corrected and the affected credential is verified again.
+
+**Outstanding / deferred**
+
+- [ ] Automatically refresh the professional details page and assignment UI after credential mutations without requiring a manual browser refresh.
+- [ ] Connect eligibility changes to appointment workflows and flag affected existing appointments for review; do not automatically cancel them.
+- [ ] Evaluate location requirements when professional locations and appointment workflows are implemented.
+- [ ] Consider exceptional overrides only if an approved business need arises; any override must be restricted, justified, time-limited and audited, and must never bypass legal/regulatory requirements.
+
+**Eligibility rules and implementation notes**
+
+- Eligibility is calculated per professional-service assignment, not as a single global professional status.
+- Assignment activation/deactivation is an administrator-controlled state separate from eligibility.
+- An active but ineligible assignment must not be used for new appointment assignments.
+- Existing appointments must not be automatically cancelled if eligibility later changes; affected appointments should be flagged for administrator review once appointment workflows exist.
+- Credential document acceptance is separate from credential verification. Eligibility relies on the credential's verification status.
+- Editing a verified credential resets it to PENDING and requires re-verification.
+- Availability is separate from eligibility; an eligible professional is not necessarily available for a requested slot.
+- Credential matching is exact for credential type and normalised (trimmed and case-insensitive) for configured credential name and issuing body.
+- Location eligibility remains outstanding until professional locations and appointment workflows are implemented.
 
 ### 5.4 Professional-service assignments
 
@@ -323,10 +348,12 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Verify deactivation is rejected without a reason.
 - [x] Verify deactivation succeeds with a reason.
 - [x] Verify reactivation succeeds when prerequisites are satisfied.
+- [x] Verify an active assignment can remain active while the professional is ineligible.
+- [x] Verify eligibility is restored after correcting credential name/issuing-body mismatches and re-verifying the credential.
 - [x] Run `npx tsc --noEmit`.
 - [x] Run `npm run lint`.
 
-**Important distinction:** Assignment does not establish complete professional eligibility. Credential requirements, eligibility calculation and location restrictions remain separate work.
+**Important distinction:** Assignment status and professional eligibility are separate. An assignment may remain administratively active while ineligible, but it must not be used for new appointments until eligibility is restored. Location restrictions remain outstanding.
 
 ### 5.5 Professional locations
 
@@ -366,11 +393,13 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Test assignment appointment-mode configuration and editing.
 - [x] Test assignment activation/deactivation and required reason.
 - [x] Test assignment permissions for Super Admin, Admin and Appointment Manager.
-- [ ] Test eligibility calculations and recalculation triggers.
+- [x] Test eligibility calculations, credential matching and eligibility restoration after correcting mismatches and re-verifying credentials.
+- [ ] Test automatic client-side refresh after credential mutations (deferred).
+- [ ] Test eligibility integration with location assignments and appointment availability when those workflows are implemented.
 - [ ] Test location assignment and availability conflict rules.
 - [ ] Test responsive behaviour and accessibility.
 
-**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows, professional-service assignments and profile editing are implemented. Profile editing includes image replacement and audit logging. Server-side professional image signature validation and private credential-document size/signature validation are implemented and tested. Professional eligibility, locations and availability remain outstanding.
+**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows, professional-service assignments, profile editing and core professional eligibility evaluation are implemented. Profile editing includes image replacement and audit logging. Server-side professional image signature validation and private credential-document size/signature validation are implemented and tested. Professional locations and availability remain outstanding. Automatic client-side refresh of eligibility after credential changes is a deferred UX improvement.
 
 ---
 
@@ -500,7 +529,7 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Add server-side JPEG, PNG and WebP signature validation to the healthcare service image upload endpoint.
 - [x] Test invalid signatures and confirm rejected files are not uploaded to R2.
 - [ ] Test service image replacement and cleanup, including failure handling.
-- [ ] Connect credential requirement changes to professional eligibility recalculation.
+- [x] Ensure eligibility evaluation uses the current service credential requirement groups when professional details are fetched and when a new assignment is created.
 - [ ] Prevent in-person booking until a verified healthcare location is configured.
 - [ ] Flag affected existing appointments when operational service settings change; do not silently alter or cancel them.
 - [ ] Preserve historical appointment service snapshots.
@@ -530,7 +559,8 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [x] Run TypeScript checks after integrating credential requirements into service creation.
 - [ ] Test service creation with and without credential requirements across relevant permission levels.
 - [ ] Test deletion of individual credentials and requirement groups.
-- [ ] Test professional eligibility recalculation after credential requirement changes.
+- [x] Confirm eligibility evaluation reads the current saved service credential requirements.
+- [x] Test credential mismatch detection and restoration after correcting the credential and re-verifying it.
 - [x] Test service image upload and confirm successful R2 storage.
 - [x] Test server-side service image signature validation, including rejection of renamed and MIME-mismatched files.
 - [x] Upload and verify images for all five provisional healthcare services.
@@ -722,14 +752,25 @@ Do not begin these until the current priority modules and dependencies are suffi
 - [x] Run `npm run lint`.
 - [x] Commit and push the completed changes.
 
-### Immediate next step: Professional Eligibility
+### Completed: Healthcare Professionals — Professional Eligibility
 
-1. Implement eligibility calculation using profile, operational status and credentials.
-2. Evaluate service assignments, appointment modes and location requirements.
-3. Implement recalculation triggers, including changes to service credential requirements.
-4. Test eligibility outcomes and affected existing appointment handling.
+- [x] Implement dynamic eligibility calculation per professional-service assignment.
+- [x] Evaluate profile approval and operational status.
+- [x] Evaluate service approval, activation, appointment acceptance and category status.
+- [x] Match credential type, configured name and issuing body.
+- [x] Evaluate credential verification status and date validity.
+- [x] Implement ALL_OF and ANY_OF requirement group evaluation.
+- [x] Validate assignment appointment modes against service-supported modes.
+- [x] Keep assignment administrative status separate from eligibility.
+- [x] Enforce eligibility checks server-side when creating a service assignment.
+- [x] Display eligibility results for existing assignments.
+- [x] Test eligible and ineligible outcomes, including restoration after correcting credential mismatches and re-verifying credentials.
+- [x] Confirm that an active but ineligible assignment remains administratively active and is blocked from new appointment use.
+- [ ] Improve automatic client-side refresh after credential mutations (deferred UX improvement).
+- [ ] Integrate eligibility changes with appointment review workflows once appointments are implemented.
+- [ ] Integrate location requirements after professional locations are implemented.
 
-### Then: Professional Locations and Availability
+### Immediate next step: Professional Locations and Availability
 
 1. Implement professional-location assignments.
 2. Implement availability periods and appointment-mode/location relationships.
@@ -766,7 +807,9 @@ Do not begin these until the current priority modules and dependencies are suffi
 - Private credential document retrieval verifies the stored file size and PDF/JPEG/PNG signature before returning the file; inline viewing and download were tested.
 - A further credential with supporting documents was uploaded for a newly approved and activated professional to confirm the flow.
 - Broader profile-editing permission and image failure-handling tests remain outstanding.
-- Professional eligibility, locations and availability remain outstanding.
+- Core professional eligibility evaluation is implemented and functionally tested, including ALL_OF/ANY_OF credential requirements, credential matching, verification/date checks, assignment-mode checks and server-side assignment protection.
+- Professional locations and availability remain outstanding.
+- Automatic client-side refresh of eligibility after credential mutations is a deferred UX improvement; the server-side assignment action independently rechecks current database records.
 - Service creation, editing, activation/deactivation and appointment acceptance are implemented.
 - Service pricing and appointment-mode updates already exist in the service edit form and server action. Do not build duplicate management features.
 - Targeted pricing and appointment-mode functional tests have passed.
@@ -789,7 +832,7 @@ Do not begin these until the current priority modules and dependencies are suffi
 - The professional and service image upload endpoints now validate actual JPEG, PNG and WebP file signatures; invalid renamed or MIME-mismatched files are rejected before R2 upload.
 - The private credential document retrieval endpoint now validates retrieved object size and PDF/JPEG/PNG signatures before returning documents.
 - The credential document upload/supporting-document flow was confirmed with a further credential for a newly approved and activated healthcare professional.
-- The next development priority is Professional Eligibility, followed by professional locations and availability.
+- The next development priority is Professional Locations and Availability. After those are implemented, proceed to Appointments and integrate professional eligibility, locations and availability into professional selection.
 - Appointment acceptance is not the public appointment booking workflow.
 - Appointments currently use hardcoded demonstration data.
 - Dashboard live-data coverage has not been audited.
