@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { FiPlus } from "react-icons/fi";
 
 import AvailabilityStatusTabs from "./availability-status-tabs";
 import AvailabilityFilters from "./availability-filters";
+import AvailabilityTable from "./availability-table";
 import Pagination from "../../components/pagination";
 
 type AvailabilityRecord = {
@@ -118,6 +121,16 @@ export default function AvailabilityList({
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <Link
+          href="/admin/availability/new"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-brand-white! transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <FiPlus className="h-4 w-4" aria-hidden="true" />
+          Create Availability
+        </Link>
+      </div>
+
       <AvailabilityStatusTabs
         availability={availability}
         activeStatus={activeStatus}
@@ -131,12 +144,7 @@ export default function AvailabilityList({
         onModeChange={handleModeChange}
       />
 
-      <div className="rounded-xl border border-border bg-background p-5">
-        <p className="text-sm text-brand-grey">
-          {totalItems} availability{" "}
-          {totalItems === 1 ? "schedule" : "schedules"} found.
-        </p>
-      </div>
+      <AvailabilityTable availability={paginatedAvailability} />
 
       {totalItems > 0 && (
         <Pagination
