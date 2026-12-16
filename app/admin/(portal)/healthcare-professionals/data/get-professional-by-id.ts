@@ -3,6 +3,8 @@ import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { getAdminSession, hasAdminPermissionForRole } from "@/lib/auth/session";
 
+import { evaluateProfessionalEligibility } from "../lib/evaluate-professional-eligibility";
+
 export async function getProfessionalById(id: string) {
   // Authenticate the administrator once.
   const session = await getAdminSession();
@@ -10,7 +12,7 @@ export async function getProfessionalById(id: string) {
   if (!session) {
     return null;
   }
-
+  
   const role = session.user.role as
     | "superadmin"
     | "admin"
@@ -46,11 +48,30 @@ export async function getProfessionalById(id: string) {
               id: true,
               name: true,
               slug: true,
+              eligibilityStatus: true,
               isActive: true,
               acceptsAppointments: true,
+              category: {
+                select: {
+                  isActive: true,
+                },
+              },
               appointmentModes: {
                 select: {
                   mode: true,
+                },
+              },
+              credentialRequirementGroups: {
+                select: {
+                  name: true,
+                  matchMode: true,
+                  requirements: {
+                    select: {
+                      credentialType: true,
+                      credentialName: true,
+                      issuingBody: true,
+                    },
+                  },
                 },
               },
             },
@@ -80,11 +101,11 @@ export async function getProfessionalById(id: string) {
       },
     },
   });
-  
+
   if (!professional) {
     return null;
   }
-  
+
   // Retrieve services that are eligible for a new assignment.
   // Only administrators with the appropriate permission need this data.
   const assignableServices = canManageServices
@@ -117,8 +138,56 @@ export async function getProfessionalById(id: string) {
         },
       })
     : [];
-  
-  // Only retrieve credentials and their records when the user
+
+  // Retrieve credentials needed for eligibility evaluation.
+  // Only the fields required by the evaluator are selected.
+  const eligibilityCredentials = await prisma.professionalCredential.findMany({
+    where: { professionalId: id },
+    select: {
+      credentialName: true,
+      credentialType: true,
+      issuingBody: true,
+      issueDate: true,
+      expiryDate: true,
+      verificationStatus: true,
+    },
+  });
+
+  // Calculate eligibility independently for every service assignment.
+  const servicesWithEligibility = professional.services.map((assignment) => {
+    const eligibility = evaluateProfessionalEligibility({
+      professional: {
+        profileStatus: professional.profileStatus,
+        operationalStatus: professional.operationalStatus,
+        credentials: eligibilityCredentials,
+      },
+      service: {
+        eligibilityStatus: assignment.service.eligibilityStatus,
+        isActive: assignment.service.isActive,
+        acceptsAppointments: assignment.service.acceptsAppointments,
+        category: assignment.service.category,
+        appointmentModes: assignment.service.appointmentModes,
+        credentialRequirementGroups:
+          assignment.service.credentialRequirementGroups,
+      },
+      assignment: {
+        isActive: assignment.isActive,
+        modes: assignment.modes,
+      },
+    });
+
+    return {
+      ...assignment,
+      eligibility: canReadCredentials
+        ? eligibility
+        : {
+            isEligible: eligibility.isEligible,
+            reasons: [],
+          },
+    };
+  });
+
+  // Only retrieve detailed credential records when the user
   // has explicit permission to read credential information.
   const credentials = canReadCredentials
     ? await prisma.professionalCredential.findMany({
@@ -167,11 +236,12 @@ export async function getProfessionalById(id: string) {
         },
       })
     : [];
-  
+
   const publicUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
-  
+
   return {
     ...professional,
+    services: servicesWithEligibility,
     credentials,
     canReadCredentials,
     canManageServices,

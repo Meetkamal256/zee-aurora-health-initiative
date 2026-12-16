@@ -247,11 +247,7 @@ export function evaluateProfessionalEligibility({
   if (service.eligibilityStatus !== "APPROVED") {
     reasons.push("The healthcare service has not been approved.");
   }
-
-  if (!service.isActive) {
-    reasons.push("The healthcare service is not active.");
-  }
-
+  
   if (!service.acceptsAppointments) {
     reasons.push("The healthcare service is not accepting appointments.");
   }

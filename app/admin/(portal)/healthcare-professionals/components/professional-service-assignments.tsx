@@ -23,6 +23,10 @@ type ServiceOption = {
 type ProfessionalServiceAssignment = {
   id: string;
   isActive: boolean;
+  eligibility: {
+    isEligible: boolean;
+    reasons: string[];
+  };
   modes: {
     mode: AppointmentMode;
   }[];
@@ -43,6 +47,7 @@ interface ProfessionalServiceAssignmentsProps {
   assignments: ProfessionalServiceAssignment[];
   assignableServices: ServiceOption[];
   canManageServices: boolean;
+  canReadCredentials: boolean;
 }
 
 type Feedback = {
@@ -76,12 +81,13 @@ export function ProfessionalServiceAssignments({
   assignments,
   assignableServices,
   canManageServices,
+  canReadCredentials,
 }: ProfessionalServiceAssignmentsProps) {
   const router = useRouter();
-  
+
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [newModes, setNewModes] = useState<AppointmentMode[]>([]);
-  
+
   const [editingAssignmentId, setEditingAssignmentId] = useState<string | null>(
     null,
   );
@@ -220,6 +226,15 @@ export function ProfessionalServiceAssignments({
     assignment: ProfessionalServiceAssignment,
     status: "ACTIVE" | "INACTIVE",
   ) {
+    if (status === "ACTIVE" && !assignment.eligibility.isEligible) {
+      setFeedback({
+        type: "error",
+        message:
+          "This assignment cannot be activated because the professional is not currently eligible for this service.",
+      });
+      return;
+    }
+
     const reason = deactivationReason.trim();
 
     if (status === "INACTIVE" && !reason) {
@@ -282,7 +297,7 @@ export function ProfessionalServiceAssignments({
 
         <p className="mt-1 text-sm text-brand-grey">
           Manage the healthcare services this professional is authorised to
-          provide and the appointment modes available for each service.
+          provide, their appointment modes, and their current eligibility.
         </p>
       </div>
 
@@ -315,6 +330,7 @@ export function ProfessionalServiceAssignments({
           assignments.map((assignment) => {
             const isEditing = editingAssignmentId === assignment.id;
             const isDeactivating = deactivatingAssignmentId === assignment.id;
+            const isEligible = assignment.eligibility.isEligible;
 
             const supportedModes = assignment.service.appointmentModes.map(
               (item) => item.mode,
@@ -336,15 +352,79 @@ export function ProfessionalServiceAssignments({
                     </p>
                   </div>
 
-                  <span
-                    className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
-                      assignment.isActive
-                        ? "bg-success-muted text-success"
-                        : "bg-muted text-brand-grey"
-                    }`}
-                  >
-                    {assignment.isActive ? "Active" : "Inactive"}
-                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <span
+                      className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
+                        assignment.isActive
+                          ? "bg-success-muted text-success"
+                          : "bg-muted text-brand-grey"
+                      }`}
+                    >
+                      Assignment: {assignment.isActive ? "Active" : "Inactive"}
+                    </span>
+
+                    <span
+                      className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
+                        isEligible
+                          ? "bg-success-muted text-success"
+                          : "bg-warning-muted text-warning"
+                      }`}
+                    >
+                      {isEligible ? "Eligible" : "Ineligible"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Eligibility information */}
+                <div
+                  className={`mt-4 rounded-lg border p-4 ${
+                    isEligible
+                      ? "border-success/30 bg-success-muted/20"
+                      : "border-warning/30 bg-warning-muted/20"
+                  }`}
+                >
+                  <p className="text-sm font-semibold text-foreground">
+                    {isEligible
+                      ? "Eligibility requirements are satisfied"
+                      : "Eligibility requirements are not currently satisfied"}
+                  </p>
+
+                  {!isEligible && (
+                    <>
+                      {canReadCredentials &&
+                      assignment.eligibility.reasons.length > 0 ? (
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground">
+                          {assignment.eligibility.reasons.map(
+                            (reason, index) => (
+                              <li key={`${assignment.id}-reason-${index}`}>
+                                {reason}
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-sm text-brand-grey">
+                          Detailed eligibility reasons are unavailable with your
+                          current permissions.
+                        </p>
+                      )}
+
+                      {assignment.isActive && (
+                        <p className="mt-3 text-sm font-medium text-foreground">
+                          This assignment remains administratively active but
+                          must not be used for new appointment assignments until
+                          eligibility is restored.
+                        </p>
+                      )}
+                    </>
+                  )}
+
+                  {isEligible && !assignment.isActive && (
+                    <p className="mt-2 text-sm text-brand-grey">
+                      The professional meets the eligibility requirements, but
+                      this assignment is currently inactive.
+                    </p>
+                  )}
                 </div>
 
                 {/* Appointment modes */}
@@ -435,7 +515,12 @@ export function ProfessionalServiceAssignments({
                       <button
                         type="button"
                         onClick={() => handleStatusUpdate(assignment, "ACTIVE")}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !isEligible}
+                        title={
+                          !isEligible
+                            ? "The professional must meet the eligibility requirements before this assignment can be activated."
+                            : undefined
+                        }
                         className={`${buttonClassName} bg-primary text-white hover:bg-primary/90`}
                       >
                         Activate Assignment
@@ -598,7 +683,8 @@ export function ProfessionalServiceAssignments({
 
       {!canManageServices && (
         <p className="mt-5 border-t border-border pt-4 text-xs text-brand-grey">
-          You have read-only access to this professional&apos;s service assignments.
+          You have read-only access to this professional&apos;s service
+          assignments.
         </p>
       )}
     </section>

@@ -3,6 +3,8 @@
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { revalidatePath } from "next/cache";
 
+import { evaluateProfessionalEligibility } from "./lib/evaluate-professional-eligibility";
+
 import {
   getAdminSession,
   hasAdminPermission,
@@ -78,21 +80,21 @@ const allowedCredentialFiles = {
 
 async function deleteUploadedImage(imageKey?: string | null) {
   if (!imageKey) return;
-  
+
   // Only allow deletion of generated professional image keys.
   if (
     !/^healthcare-professionals\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(imageKey)
   ) {
     return;
   }
-  
+
   const bucket = process.env.R2_BUCKET_NAME;
-  
+
   if (!bucket) {
     console.error("R2 bucket configuration is missing.");
     return;
   }
-  
+
   try {
     await r2.send(
       new DeleteObjectCommand({
@@ -107,20 +109,20 @@ async function deleteUploadedImage(imageKey?: string | null) {
 
 function parseDateOnly(value?: string) {
   if (!value) return null;
-  
+
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
   }
-  
+
   const date = new Date(`${value}T00:00:00.000Z`);
-  
+
   if (
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
     return null;
   }
-  
+
   return date;
 }
 
@@ -131,54 +133,54 @@ export async function createProfessional(
   const canCreate = await hasAdminPermission({
     professionals: ["create"],
   });
-  
+
   if (!canCreate) {
     await deleteUploadedImage(input.imageKey);
-    
+
     return {
       success: false,
       message: "You are not authorised to create professionals.",
     };
   }
-  
+
   // 2. Clean the submitted information.
   const firstName =
     typeof input.firstName === "string" ? input.firstName.trim() : "";
-  
+
   const lastName =
     typeof input.lastName === "string" ? input.lastName.trim() : "";
-  
+
   const jobTitle =
     typeof input.jobTitle === "string" ? input.jobTitle.trim() : "";
-  
+
   const email = typeof input.email === "string" ? input.email.trim() : "";
-  
+
   const phone = typeof input.phone === "string" ? input.phone.trim() : "";
-  
+
   const specialty =
     typeof input.specialty === "string" ? input.specialty.trim() : "";
-  
+
   const bio = typeof input.bio === "string" ? input.bio.trim() : "";
-  
+
   // 3. Validate required information.
   if (!firstName || !lastName || !jobTitle) {
     await deleteUploadedImage(input.imageKey);
-    
+
     return {
       success: false,
       message: "First name, last name and job title are required.",
     };
   }
-  
+
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     await deleteUploadedImage(input.imageKey);
-    
+
     return {
       success: false,
       message: "Please provide a valid email address.",
     };
   }
-  
+
   // 4. Save the professional in the database.
   try {
     await prisma.healthcareProfessional.create({
@@ -193,26 +195,25 @@ export async function createProfessional(
         image: input.imageKey || null,
       },
     });
-    
+
     // 5. Refresh the professionals listing.
     revalidatePath("/admin/healthcare-professionals");
-    
+
     return {
       success: true,
       message: "Healthcare professional created successfully.",
     };
   } catch (error) {
     console.error("Failed to create healthcare professional:", error);
-    
+
     await deleteUploadedImage(input.imageKey);
-    
+
     return {
       success: false,
       message: "Unable to create the professional. Please try again.",
     };
   }
 }
-
 
 type UpdateProfessionalProfileInput = {
   professionalId: string;
@@ -473,7 +474,7 @@ export async function createCredential(
   const canCreate = await hasAdminPermission({
     credentials: ["create"],
   });
-  
+
   if (!canCreate) {
     return {
       success: false,
@@ -1980,6 +1981,16 @@ export async function createProfessionalServiceAssignment(input: {
           id: true,
           profileStatus: true,
           operationalStatus: true,
+          credentials: {
+            select: {
+              credentialName: true,
+              credentialType: true,
+              issuingBody: true,
+              issueDate: true,
+              expiryDate: true,
+              verificationStatus: true,
+            },
+          },
         },
       });
 
@@ -2013,6 +2024,19 @@ export async function createProfessionalServiceAssignment(input: {
               mode: true,
             },
           },
+          credentialRequirementGroups: {
+            select: {
+              name: true,
+              matchMode: true,
+              requirements: {
+                select: {
+                  credentialType: true,
+                  credentialName: true,
+                  issuingBody: true,
+                },
+              },
+            },
+          },
         },
       });
 
@@ -2033,6 +2057,33 @@ export async function createProfessionalServiceAssignment(input: {
 
       if (modes.some((mode) => !supportedModes.includes(mode))) {
         return { kind: "invalid-modes" as const };
+      }
+
+      const eligibility = evaluateProfessionalEligibility({
+        professional: {
+          profileStatus: professional.profileStatus,
+          operationalStatus: professional.operationalStatus,
+          credentials: professional.credentials,
+        },
+        service: {
+          eligibilityStatus: service.eligibilityStatus,
+          isActive: service.isActive,
+          acceptsAppointments: service.acceptsAppointments,
+          category: service.category,
+          appointmentModes: service.appointmentModes,
+          credentialRequirementGroups: service.credentialRequirementGroups,
+        },
+        assignment: {
+          isActive: true,
+          modes: modes.map((mode) => ({ mode })),
+        },
+      });
+
+      if (!eligibility.isEligible) {
+        return {
+          kind: "ineligible" as const,
+          reasons: eligibility.reasons,
+        };
       }
 
       const existingAssignment = await tx.professionalService.findFirst({
@@ -2126,6 +2177,13 @@ export async function createProfessionalServiceAssignment(input: {
         success: false,
         message:
           "One or more selected appointment modes are not supported by this service.",
+      };
+    }
+
+    if (result.kind === "ineligible") {
+      return {
+        success: false,
+        message: `This professional is not eligible for the selected service: ${result.reasons.join(" ")}`,
       };
     }
 
@@ -2343,6 +2401,7 @@ export async function updateProfessionalServiceAssignmentModes(input: {
 // ACTIVATE / DEACTIVATE PROFESSIONAL-SERVICE ASSIGNMENT
 // ============================================================
 
+
 export async function updateProfessionalServiceAssignmentStatus(input: {
   assignmentId: string;
   status: "ACTIVE" | "INACTIVE";
@@ -2423,6 +2482,16 @@ export async function updateProfessionalServiceAssignmentStatus(input: {
               id: true,
               profileStatus: true,
               operationalStatus: true,
+              credentials: {
+                select: {
+                  credentialName: true,
+                  credentialType: true,
+                  issuingBody: true,
+                  issueDate: true,
+                  expiryDate: true,
+                  verificationStatus: true,
+                },
+              },
             },
           },
           service: {
@@ -2438,6 +2507,19 @@ export async function updateProfessionalServiceAssignmentStatus(input: {
               appointmentModes: {
                 select: {
                   mode: true,
+                },
+              },
+              credentialRequirementGroups: {
+                select: {
+                  name: true,
+                  matchMode: true,
+                  requirements: {
+                    select: {
+                      credentialType: true,
+                      credentialName: true,
+                      issuingBody: true,
+                    },
+                  },
                 },
               },
             },
@@ -2456,33 +2538,32 @@ export async function updateProfessionalServiceAssignmentStatus(input: {
       }
 
       if (isActive) {
-        if (
-          assignment.professional.profileStatus !== "APPROVED" ||
-          assignment.professional.operationalStatus !== "ACTIVE"
-        ) {
-          return { kind: "professional-unavailable" as const };
-        }
+        const eligibility = evaluateProfessionalEligibility({
+          professional: {
+            profileStatus: assignment.professional.profileStatus,
+            operationalStatus: assignment.professional.operationalStatus,
+            credentials: assignment.professional.credentials,
+          },
+          service: {
+            eligibilityStatus: assignment.service.eligibilityStatus,
+            isActive: assignment.service.isActive,
+            acceptsAppointments: assignment.service.acceptsAppointments,
+            category: assignment.service.category,
+            appointmentModes: assignment.service.appointmentModes,
+            credentialRequirementGroups:
+              assignment.service.credentialRequirementGroups,
+          },
+          assignment: {
+            isActive: true,
+            modes: assignment.modes,
+          },
+        });
 
-        if (
-          assignment.service.eligibilityStatus !== "APPROVED" ||
-          !assignment.service.isActive ||
-          !assignment.service.acceptsAppointments ||
-          !assignment.service.category.isActive
-        ) {
-          return { kind: "service-unavailable" as const };
-        }
-
-        const supportedModes = assignment.service.appointmentModes.map(
-          (item) => item.mode,
-        );
-
-        const assignedModes = assignment.modes.map((item) => item.mode);
-
-        if (
-          assignedModes.length === 0 ||
-          assignedModes.some((mode) => !supportedModes.includes(mode))
-        ) {
-          return { kind: "invalid-modes" as const };
+        if (!eligibility.isEligible) {
+          return {
+            kind: "ineligible" as const,
+            reasons: eligibility.reasons,
+          };
         }
       }
 
@@ -2510,44 +2591,27 @@ export async function updateProfessionalServiceAssignmentStatus(input: {
           },
         },
       });
-
+      
       return {
         kind: "success" as const,
         professionalId: assignment.professionalId,
       };
     });
-
+    
     if (result.kind === "not-found") {
       return {
         success: false,
         message: "The service assignment was not found.",
       };
     }
-
-    if (result.kind === "professional-unavailable") {
+    
+    if (result.kind === "ineligible") {
       return {
         success: false,
-        message:
-          "The professional must have an approved profile and active operational status before this assignment can be activated.",
+        message: `This professional is not currently eligible for this service. ${result.reasons.join(" ")}`,
       };
     }
-
-    if (result.kind === "service-unavailable") {
-      return {
-        success: false,
-        message:
-          "The healthcare service must be approved, active, accepting appointments and belong to an active category.",
-      };
-    }
-
-    if (result.kind === "invalid-modes") {
-      return {
-        success: false,
-        message:
-          "The assignment must have valid appointment modes supported by the healthcare service before activation.",
-      };
-    }
-
+    
     if (result.kind === "unchanged") {
       return {
         success: true,
@@ -2556,7 +2620,7 @@ export async function updateProfessionalServiceAssignmentStatus(input: {
     }
 
     revalidatePath(`/admin/healthcare-professionals/${result.professionalId}`);
-
+    
     return {
       success: true,
       message:
@@ -2566,10 +2630,11 @@ export async function updateProfessionalServiceAssignmentStatus(input: {
     };
   } catch (error) {
     console.error("Failed to update professional-service assignment:", error);
-
+    
     return {
       success: false,
       message: "Unable to update the service assignment. Please try again.",
     };
   }
 }
+

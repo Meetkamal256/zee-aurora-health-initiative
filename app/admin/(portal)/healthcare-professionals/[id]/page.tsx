@@ -263,6 +263,7 @@ async function ProfessionalDetailsContent({
           assignments={professional.services}
           assignableServices={professional.assignableServices}
           canManageServices={professional.canManageServices}
+          canReadCredentials={professional.canReadCredentials}
         />
 
         {/* Professional Credentials */}
