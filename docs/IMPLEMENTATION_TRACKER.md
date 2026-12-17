@@ -67,16 +67,16 @@
 ------------------------------------------------------------------------
 
 ## 2. Current Project Status
-
+  
   ---------------------------------------------------------------------
   Module                             Status
   ---------------------------------- ----------------------------------
   Dashboard                          Overview UI implemented; live data
                                      integration not audited
-
+  
   Appointments                       Initial UI implemented;
                                      operational workflows outstanding
-
+  
   Healthcare Professionals           Profiles, credentials,
                                      professional-service assignments
                                      and eligibility evaluation
@@ -88,7 +88,7 @@
                                      tested; professional locations,
                                      exceptions and broader
                                      availability testing outstanding
-
+  
   Healthcare Services                Core category and service
                                      management implemented; credential
                                      requirement management, image
@@ -96,19 +96,19 @@
                                      signature validation implemented;
                                      image replacement and cleanup
                                      testing outstanding
-
+  
   Enquiries                          Not started
-
+  
   Health Resources                   Not started
-
+  
   Training                           Not started
-
+  
   CMS / Content Management           Not started
-
+  
   Media Library                      Not started
-
+  
   Notifications / Background Jobs    Not started
-
+  
   Operational Reports                Not started
   ---------------------------------------------------------------------
 
@@ -266,9 +266,71 @@ eligibility, locations and availability.
 
 ------------------------------------------------------------------------
 
-## 5. Healthcare Professionals
+## 5. Healthcare Locations
 
-### 5.1 Professional profiles
+### Current status
+
+Healthcare Locations management has not yet been implemented. The existing
+Prisma schema contains a `HealthcareLocation` model, but no healthcare
+locations have been created for this workflow and no professionals have
+been associated with a location.
+
+### 5.1 Location management
+
+-   [ ] Inspect the existing `HealthcareLocation` model, relationships,
+    constraints and database state.
+-   [ ] Inspect existing admin navigation, permissions, data access and
+    audit-log conventions.
+-   [ ] Implement a database-backed locations listing with useful search,
+    filters, status tabs and pagination.
+-   [ ] Implement healthcare location creation with server-side
+    validation for required name, type and address fields.
+-   [ ] Support optional description, additional address details,
+    contact information and coordinates where supported by the schema.
+-   [ ] Handle unique slug conflicts and other database constraints.
+-   [ ] Implement individual location detail viewing.
+-   [ ] Implement editing of existing locations.
+-   [ ] Implement activation and deactivation.
+-   [ ] Define safeguards for deactivation when active professional
+    assignments, availability schedules or future appointments depend
+    on the location.
+-   [ ] Preserve location records and relationships; do not delete
+    locations with operational or historical references.
+-   [ ] Add server-side permission checks for reading, creating, editing
+    and changing location status.
+-   [ ] Add audit logging for creation, updates and status changes.
+-   [ ] Ensure inactive locations cannot be selected for new professional
+    assignments or location-specific availability.
+-   [ ] Reuse the existing schema unless inspection proves a migration
+    is necessary.
+
+### 5.2 Healthcare Locations testing
+
+-   [ ] Test valid and invalid location creation and required fields.
+-   [ ] Test duplicate slug handling.
+-   [ ] Test listing, search, filters, status tabs and pagination.
+-   [ ] Test location detail viewing and editing, including persistence.
+-   [ ] Test activation/deactivation and dependency safeguards.
+-   [ ] Verify inactive locations are excluded from new assignment choices.
+-   [ ] Test audit-log entries and allowed/denied role actions.
+-   [ ] Run `npx tsc --noEmit` and `npm run lint`.
+-   [ ] Test loading, empty and error states, responsive behaviour and
+    accessibility.
+
+### 5.3 Dependencies and implementation notes
+
+-   Healthcare Locations management must be completed before Professional
+    Location Assignments can be tested end to end.
+-   Inspect the existing `HealthcareLocation` and `ProfessionalLocation`
+    models before deciding whether a migration is needed.
+-   No healthcare locations have been created for this workflow.
+-   No healthcare professionals have been associated with a location.
+
+------------------------------------------------------------------------
+
+## 6. Healthcare Professionals
+
+### 6.1 Professional profiles
 
 **Implemented**
 
@@ -317,7 +379,7 @@ eligibility, locations and availability.
 -   [ ] Complete broader profile-editing permission tests across
     relevant roles.
 
-### 5.2 Credentials and supporting documents
+### 6.2 Credentials and supporting documents
 
 **Implemented**
 
@@ -380,7 +442,7 @@ eligibility, locations and availability.
 -   [ ] Review accessible error announcements in credential review
     forms.
 
-### 5.3 Professional eligibility
+### 6.3 Professional eligibility
 
 **Implemented**
 
@@ -450,7 +512,7 @@ eligibility, locations and availability.
 -   Location eligibility remains outstanding until professional
     locations and appointment workflows are implemented.
 
-### 5.4 Professional-service assignments
+### 6.4 Professional-service assignments
 
 **Implemented**
 
@@ -506,15 +568,34 @@ eligibility are separate. An assignment may remain administratively
 active while ineligible, but it must not be used for new appointments
 until eligibility is restored. Location restrictions remain outstanding.
 
-### 5.5 Professional locations
+### 6.5 Professional locations
 
--   [ ] Assign professionals to healthcare locations.
--   [ ] Activate/deactivate professional-location assignments.
--   [ ] Use location assignments for availability and appointment
-    eligibility.
--   [ ] Preserve relevant history and audit changes.
+**Prerequisite:** Complete Section 5, Healthcare Locations, first. No
+healthcare locations have been created and no professional-location
+assignments have been completed or tested.
 
-### 5.6 Professional availability and exceptions
+-   [ ] Review the existing `ProfessionalLocation` model, relationships
+    and constraints.
+-   [ ] Return to the professional-location assignment code already
+    started and review it against the completed locations workflow.
+-   [ ] Assign approved, operationally active professionals to active
+    healthcare locations.
+-   [ ] Prevent duplicate assignments and reactivate existing inactive
+    assignments rather than creating duplicates.
+-   [ ] Activate/deactivate assignments and require a reason for
+    deactivation.
+-   [ ] Prevent activation when the professional is not approved and
+    active or the location is inactive.
+-   [ ] Preserve assignment records and history; do not delete records
+    to represent deactivation.
+-   [ ] Record assignment creation and status changes in the audit log.
+-   [ ] Enforce server-side permissions.
+-   [ ] Use active location assignments for location-specific availability
+    and appointment eligibility after those workflows are implemented.
+-   [ ] Test creation, duplicate prevention, activation, deactivation,
+    reactivation, permissions and audit logging.
+
+### 6.6 Professional availability and exceptions
 
 **Implemented**
 
@@ -576,7 +657,7 @@ until eligibility is restored. Location restrictions remain outstanding.
 -   [ ] Complete role-based permission testing, responsive checks and
     accessibility review.
 
-### 5.7 Professional module testing
+### 6.7 Professional module testing
 
 -   [ ] Test profile creation and editing.
 -   [ ] Test profile approval/rejection and required rejection reason.
@@ -641,9 +722,9 @@ deferred UX improvement.
 
 ------------------------------------------------------------------------
 
-## 6. Healthcare Services
+## 7. Healthcare Services
 
-### 6.1 Service categories
+### 7.1 Service categories
 
 **Implemented**
 
@@ -670,7 +751,7 @@ deferred UX improvement.
 -   [ ] Test modal keyboard accessibility, Escape, focus handling and
     focus restoration.
 
-### 6.2 Individual healthcare services
+### 7.2 Individual healthcare services
 
 **Implemented**
 
@@ -728,7 +809,7 @@ deferred UX improvement.
 -   [x] Keep credential requirement management available as a separate
     section on the individual service edit page.
 
-### 6.3 Service pricing and appointment modes
+### 7.3 Service pricing and appointment modes
 
 **Existing implementation**
 
@@ -763,7 +844,7 @@ deferred UX improvement.
 -   [ ] Verify existing appointment snapshots are not modified by
     service updates once appointment workflows exist.
 
-### 6.4 Service activation and appointment acceptance safeguards
+### 7.4 Service activation and appointment acceptance safeguards
 
 **Implemented**
 
@@ -793,7 +874,7 @@ deferred UX improvement.
 -   [x] Service records and relationships are preserved during
     deactivation.
 
-### 6.5 Remaining service workflows
+### 7.5 Remaining service workflows
 
 -   [x] Professional-to-service assignment management.
 -   [x] Configure professional appointment modes for each service
@@ -827,7 +908,7 @@ deferred UX improvement.
     settings change; do not silently alter or cancel them.
 -   [ ] Preserve historical appointment service snapshots.
 
-### 6.6 Service testing
+### 7.6 Service testing
 
 -   [ ] Test service creation validation and duplicate slug handling.
 -   [ ] Test eligibility approval/rejection and rejection reasons.
@@ -874,14 +955,14 @@ deferred UX improvement.
     exist.
 -   [ ] Test responsive behaviour and accessibility.
 
-### 6.7 Important service workflow distinction
+### 7.7 Important service workflow distinction
 
 Appointment acceptance controls whether a service is open to appointment
 requests. It does not mean the public appointment request, review,
 proposal, patient response or confirmation workflow has been
 implemented. Those remain part of the Appointments module.
 
-### 6.8 Admin navigation access
+### 7.8 Admin navigation access
 
 -   [x] Healthcare Services navigation item is visible only to Super
     Admin and Admin.
@@ -893,7 +974,7 @@ implemented. Those remain part of the Appointments module.
 
 **File:** `app/admin/(portal)/components/admin-sidebar.tsx`
 
-### 6.9 Service development data
+### 7.9 Service development data
 
 Five provisional records were created for development/testing:
 
@@ -910,7 +991,7 @@ before production.
 
 ------------------------------------------------------------------------
 
-## 7. Modules Not Started
+## 8. Modules Not Started
 
 Do not begin these until the current priority modules and dependencies
 are sufficiently complete.
@@ -927,7 +1008,7 @@ are sufficiently complete.
 
 ------------------------------------------------------------------------
 
-## 8. Project-wide Testing and Production Readiness
+## 9. Project-wide Testing and Production Readiness
 
 ### Development and database
 
@@ -993,7 +1074,7 @@ are sufficiently complete.
 
 ------------------------------------------------------------------------
 
-## 9. Current Implementation Order
+## 10. Current Implementation Order
 
 ### Completed: Service Pricing and Appointment Modes
 
@@ -1005,13 +1086,11 @@ are sufficiently complete.
 
 ### Completed: Healthcare Professionals --- Professional-Service Assignments
 
--   [x] Inspect existing Prisma models and professional/service
-    workflows.
--   [x] Implement assignment management.
--   [x] Configure supported appointment modes for each assignment.
+-   [x] Inspect existing Prisma models and professional/service workflows.
+-   [x] Implement assignment management and appointment-mode configuration.
 -   [x] Add permission checks and audit logging.
 -   [x] Support multiple service assignments per professional.
--   [x] Implement activation and deactivation with reason validation.
+-   [x] Implement activation/deactivation with reason validation.
 -   [x] Test assignment creation, persistence, mode editing, activation
     and deactivation.
 -   [x] Verify Appointment Manager read-only access.
@@ -1019,58 +1098,36 @@ are sufficiently complete.
 
 ### Completed: Healthcare Services --- Credential Requirement Management
 
--   [x] Inspect the existing Prisma credential requirement models and
-    relationships.
--   [x] Implement ALL_OF and ANY_OF requirement groups.
--   [x] Implement individual credential requirements within those
-    groups.
+-   [x] Implement ALL_OF and ANY_OF requirement groups and individual
+    credential requirements.
 -   [x] Add appropriate permission checks and audit logging.
--   [x] Implement creation and editing of requirement groups.
--   [x] Implement creation and editing of individual credentials.
+-   [x] Implement creation and editing of requirement groups and
+    individual credentials.
 -   [x] Verify saved groups and credentials are retrieved and displayed
     under the correct healthcare service.
 -   [x] Add optional credential requirement configuration to the Create
     Healthcare Service form.
--   [x] Support multiple requirement groups and individual credentials
-    during service creation.
 -   [x] Save the service and its credential requirements in one Prisma
     transaction.
--   [x] Enforce the separate `services.manageRequirements` permission.
--   [x] Allow service creation without credential requirements when the
-    administrator does not have the relevant management permission.
 -   [x] Reuse the existing Prisma schema; no migration required.
--   [x] Run TypeScript checks after the Create form integration.
 -   [ ] Test service creation with and without credential requirements
     across relevant permission levels.
 -   [ ] Test deletion of individual credentials and requirement groups.
 -   [ ] Connect requirement changes to professional eligibility
-    recalculation.
--   [ ] Test eligibility outcomes after requirement changes.
+    recalculation and test outcomes.
 
 ### Completed: Healthcare Services --- Image Upload
 
--   [x] Inspect existing service image fields and current upload/storage
-    patterns.
--   [x] Use the existing Cloudflare R2 public bucket for service images.
--   [x] Implement service image upload.
--   [x] Store uploaded image keys in the existing
-    `HealthcareService.image` field.
+-   [x] Implement service image upload using Cloudflare R2.
+-   [x] Store uploaded image keys in `HealthcareService.image`.
 -   [x] Confirm successful uploads and image storage in R2.
 -   [x] Upload images for all five provisional healthcare services.
--   [ ] Test image replacement and cleanup.
--   [ ] Test upload and database failure handling.
+-   [ ] Test image replacement, cleanup and failure handling.
 
 ### Completed: Healthcare Professionals --- Profile Editing
 
--   [x] Inspect existing professional profile creation and image-upload
-    workflows.
--   [x] Review the existing profile model and update actions before
-    making changes.
 -   [x] Implement editing of existing professional profiles.
--   [x] Implement profile updates for supported personal and
-    professional information fields.
--   [x] Add appropriate profile-update permission checks.
--   [x] Add separate permission checks for profile image uploads.
+-   [x] Add profile-update and separate image-upload permission checks.
 -   [x] Add audit logging for profile updates.
 -   [x] Support profile image replacement through Cloudflare R2.
 -   [x] Preserve the existing image when no replacement is selected.
@@ -1078,106 +1135,126 @@ are sufficiently complete.
 -   [x] Handle old and newly uploaded image cleanup around profile
     update failures.
 -   [x] Test profile editing and image replacement.
--   [x] Align profile image upload styling with the credential document
-    upload interface.
--   [x] Add server-side JPEG, PNG and WebP signature validation to the
-    professional image upload endpoint.
+-   [x] Add server-side JPEG, PNG and WebP signature validation.
 -   [x] Test invalid signatures and rejected uploads.
 -   [ ] Complete broader permission and image failure-handling tests.
 
 ### Completed: File Integrity Validation --- Image Uploads and Credential Retrieval
 
--   [x] Add server-side JPEG, PNG and WebP signature validation to
-    professional image uploads.
--   [x] Add server-side JPEG, PNG and WebP signature validation to
+-   [x] Add server-side image signature validation to professional and
     healthcare service image uploads.
--   [x] Test valid images and reject files with renamed extensions or
-    mismatched MIME types.
+-   [x] Test valid images and reject renamed or MIME-mismatched files.
 -   [x] Confirm rejected image files are not uploaded to R2.
--   [x] Add retrieved-file size validation against database metadata for
-    private credential documents.
--   [x] Add PDF, JPEG and PNG signature validation before returning
-    private credential documents.
+-   [x] Validate retrieved private credential document size and
+    PDF/JPEG/PNG signatures.
 -   [x] Preserve authentication, permission checks, inline viewing and
     download behaviour.
--   [x] Test credential document retrieval and the
-    upload/supporting-document flow with a newly approved and activated
-    professional.
--   [x] Run `npx tsc --noEmit`.
--   [x] Run `npm run lint`.
+-   [x] Test credential document retrieval and supporting-document flow.
+-   [x] Run `npx tsc --noEmit` and `npm run lint`.
 -   [x] Commit and push the completed changes.
 
 ### Completed: Healthcare Professionals --- Professional Eligibility
 
 -   [x] Implement dynamic eligibility calculation per
     professional-service assignment.
--   [x] Evaluate professional profile approval and operational status.
--   [x] Evaluate service approval, activation, appointment acceptance
-    and category status.
--   [x] Match configured credential requirements using ALL_OF and ANY_OF
-    groups.
--   [x] Evaluate credential verification status and date validity.
--   [x] Validate assignment appointment modes against service-supported
-    modes.
+-   [x] Evaluate professional profile, service, category, credentials,
+    verification/date validity and appointment modes.
 -   [x] Keep assignment administrative status separate from eligibility.
--   [x] Enforce eligibility checks server-side when creating a service
-    assignment.
+-   [x] Enforce eligibility checks server-side when creating assignments.
 -   [x] Display eligibility results for existing assignments.
--   [x] Test eligible and ineligible outcomes, including restoration
-    after correcting credential mismatches and re-verifying credentials.
+-   [x] Test eligible/ineligible outcomes and restoration after correcting
+    credential mismatches and re-verifying credentials.
 
-### In progress: Healthcare Professionals --- Availability
+### Completed: Healthcare Professionals --- Global Availability Management
 
--   [x] Implement the database-backed Availability listing.
--   [x] Implement status tabs, search, appointment-mode filtering and
-    pagination.
--   [x] Implement the initial global schedule creation form and server
-    action.
--   [x] Add professional eligibility filtering for schedule creation.
--   [x] Validate schedule times and effective dates server-side.
--   [x] Prevent overlapping active global schedules within the same
+-   [x] Implement the database-backed Availability listing, filters,
+    status tabs and pagination.
+-   [x] Implement global schedule creation and server-side validation.
+-   [x] Prevent overlapping active global schedules in the same
     professional/day/mode scope.
 -   [x] Add transactional audit logging and permission checks.
 -   [x] Reuse the existing Prisma schema without a migration.
--   [ ] Complete end-to-end creation testing with an eligible
-    professional.
+-   [x] Implement schedule editing and activation/deactivation.
+-   [x] Apply overlap and effective-date validation to editing and
+    reactivation.
+-   [x] Functionally test editing, activation/deactivation, persistence
+    and invalid time/date rejection.
+-   [x] Run `npx tsc --noEmit` and `npm run lint`.
+-   [x] Commit and push editing and status-management changes.
+
+### Next: Healthcare Locations Management
+
+1.  Inspect the existing `HealthcareLocation` Prisma model, relationships,
+    constraints and database state.
+2.  Inspect existing admin navigation, permission statements, data
+    access patterns and audit-log conventions.
+3.  Implement location listing and creation.
+4.  Implement location details and editing.
+5.  Implement activation/deactivation with safeguards for dependent
+    assignments and operational records.
+6.  Add permission checks and audit logging.
+7.  Test the complete location-management workflow, including validation,
+    persistence, status changes and role permissions.
+8.  Run `npx tsc --noEmit` and `npm run lint`.
+
+### After Healthcare Locations: Professional Location Assignments
+
+1.  Return to the existing Professional Location Assignments work.
+2.  Review the current assignment actions, component, permissions and
+    professional detail query against the completed locations workflow.
+3.  Create test healthcare locations and assign an approved, active
+    professional to an active location.
+4.  Test duplicate prevention, activation, deactivation, reactivation,
+    audit logging and permissions.
+5.  Run TypeScript and lint checks before marking the feature complete.
+
+### After Professional Location Assignments: Location-specific Availability
+
+1.  Associate location-specific schedules with an active
+    professional-location assignment and active healthcare location.
+2.  Validate location-aware schedule creation, editing, activation and
+    overlap rules.
+3.  Preserve existing global schedule behaviour.
+4.  Test location-specific availability and interactions with global
+    schedules.
+
+### After Location-specific Availability: Availability Exceptions
+
+1.  Implement exceptions for annual leave, sick leave, training,
+    personal time and other approved reasons.
+2.  Support professional-specific and organisation/location-wide
+    exceptions as designed.
+3.  Flag conflicts for review once appointment workflows exist.
+4.  Test exception workflows and their scheduling effects.
+
+### Remaining Availability Work
+
+-   [ ] Complete end-to-end global schedule creation testing against a
+    real eligible professional.
 -   [ ] Test overlap validation and concurrent submissions against
     actual records.
--   [x] Implement schedule editing and activation/deactivation.
--   [ ] Implement professional-location assignments and
-    location-specific availability.
--   [ ] Implement availability exceptions.
--   [ ] Complete permission, responsive and accessibility testing.
+-   [ ] Resolve or verify pre-existing conflicting test schedules.
+-   [ ] Complete broader Availability permission testing.
+-   [ ] Complete responsive and accessibility checks.
 
-### Immediate next step: Continue completing Availability
+**Completed in the global availability milestone:** Global schedule
+listing, creation, editing and activation/deactivation workflows are
+implemented. Editing, activation/deactivation, invalid time/date
+validation and persistence were functionally tested. `npx tsc --noEmit`
+and `npm run lint` passed, and the editing/status-management changes
+were committed and pushed. Global schedule creation edge-case testing
+and broader permission testing remain outstanding.
 
-1.  Complete end-to-end testing of schedule creation, including
-    persistence, adjacent time periods, effective-date boundaries and
-    concurrent submissions.
-2.  Complete broader permission testing for Availability across relevant
-    administrator roles.
-3.  Implement professional-location assignments, then support
-    location-specific availability.
-4.  Implement availability exceptions and test their effects on
-    scheduling.
-5.  Complete responsive and accessibility checks.
-
-**Completed in this milestone:** Global schedule editing and
-activation/deactivation are implemented. Editing,
-activation/deactivation, invalid time/date validation and persistence
-were functionally tested. `npx tsc --noEmit` and `npm run lint` both
-passed, and the changes were committed and pushed.
-
-### After Healthcare Professionals
+### After Healthcare Professionals and Availability
 
 1.  Appointments --- database-backed list and operational workflows.
-2.  Integrate professional eligibility, locations, regular availability
-    and exceptions into professional selection.
+2.  Integrate professional eligibility, healthcare locations, regular
+    availability and exceptions into professional selection.
 3.  Continue with other modules when their dependencies are ready.
 
 ------------------------------------------------------------------------
 
-## 10. Important Current Handover Notes
+## 11. Important Current Handover Notes
 
 -   Healthcare Services folder audit is complete. Do not repeat the full
     inventory audit.
@@ -1286,9 +1363,14 @@ passed, and the changes were committed and pushed.
 -   The Availability implementation reuses the existing Prisma schema;
     no migration was required.
 
--   Professional-location assignments, location-specific schedules,
-    exceptions and broader end-to-end/permission testing remain
-    outstanding.
+-   Healthcare Locations management has not yet been implemented. No
+    healthcare locations have been created for this workflow and no
+    professionals have been assigned to locations.
+-   Professional Location Assignments have been started in code but
+    are not complete or functionally tested. They depend on Healthcare
+    Locations management being implemented first.
+-   Location-specific schedules, exceptions and broader
+    end-to-end/permission testing remain outstanding.
 
 -   Automatic client-side refresh of eligibility after credential
     mutations is a deferred UX improvement; the server-side assignment
@@ -1366,19 +1448,25 @@ passed, and the changes were committed and pushed.
     confirmed with a further credential for a newly approved and
     activated healthcare professional.
 
--   The current development priority is completing Availability. The
-    database-backed listing, global schedule creation, editing and
-    activation/deactivation workflows are implemented using the existing
-    Prisma schema, with permission checks, validation, overlap
-    safeguards and audit logging. Schedule editing,
-    activation/deactivation and invalid-input handling have been
-    functionally tested; TypeScript and lint checks passed, and the
-    latest changes were committed and pushed. Next complete the
-    remaining schedule-creation edge-case and permission tests, then
-    implement professional-location assignments, location-specific
-    availability and exceptions. After these dependencies are
-    sufficiently complete, proceed to Appointments and integrate
-    eligibility, locations and availability into professional selection.
+-   The immediate development priority is Healthcare Locations
+    management. The existing Prisma schema contains the
+    `HealthcareLocation` model, but the location-management workflow has
+    not been implemented and no locations have been created for this
+    workflow. Inspect the model and existing admin patterns before
+    implementing listing, creation, details, editing,
+    activation/deactivation, permissions and audit logging.
+-   Professional Location Assignments have been started in code but are
+    not complete or functionally tested. The assignment UI and server
+    actions depend on existing healthcare locations, so complete
+    Healthcare Locations first, then return to test and finish
+    professional-location assignments.
+-   After professional-location assignments, implement
+    location-specific availability, then availability exceptions.
+    Complete remaining global schedule creation edge-case and permission
+    tests, as well as broader responsive and accessibility checks.
+    Proceed to Appointments only after these dependencies are
+    sufficiently complete, integrating eligibility, locations and
+    availability into professional selection.
 
 -   Appointment acceptance is not the public appointment booking
     workflow.

@@ -38,6 +38,11 @@ export async function getProfessionalById(id: string) {
     professionals: ["manageServices"],
   });
 
+  // Check whether the administrator can manage location assignments.
+  const canManageLocations = await hasAdminPermissionForRole(role, {
+    professionals: ["manageLocations"],
+  });
+
   const professional = await prisma.healthcareProfessional.findUnique({
     where: { id },
     include: {
@@ -132,6 +137,34 @@ export async function getProfessionalById(id: string) {
               mode: true,
             },
           },
+        },
+        orderBy: {
+          name: "asc",
+        },
+      })
+    : [];
+
+  // Retrieve active locations that have never been assigned
+  // to this professional, including locations with inactive assignments.
+  const assignableLocations = canManageLocations
+    ? await prisma.healthcareLocation.findMany({
+        where: {
+          isActive: true,
+          professionals: {
+            none: {
+              professionalId: id,
+            },
+          },
+        },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          type: true,
+          addressLine1: true,
+          city: true,
+          state: true,
+          country: true,
         },
         orderBy: {
           name: "asc",
@@ -246,6 +279,8 @@ export async function getProfessionalById(id: string) {
     canReadCredentials,
     canManageServices,
     assignableServices,
+    canManageLocations,
+    assignableLocations,
     image:
       professional.image && !professional.image.startsWith("http")
         ? publicUrl

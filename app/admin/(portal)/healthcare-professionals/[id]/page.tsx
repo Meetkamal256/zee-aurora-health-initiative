@@ -14,6 +14,7 @@ import { CredentialDocumentReviewForm } from "../components/credential-document-
 import { CredentialEditSection } from "../components/credential-edit-section";
 import { CredentialVerificationForm } from "../components/credential-verification-form";
 import { ProfileReviewForm } from "../components/profile-review-form";
+import { ProfessionalLocationAssignments } from "../components/professional-location-assignments";
 
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
@@ -265,6 +266,14 @@ async function ProfessionalDetailsContent({
           canManageServices={professional.canManageServices}
           canReadCredentials={professional.canReadCredentials}
         />
+        
+        {/* Professional Location Assignments */}
+        <ProfessionalLocationAssignments
+          professionalId={professional.id}
+          assignments={professional.locations}
+          assignableLocations={professional.assignableLocations}
+          canManageLocations={professional.canManageLocations}
+        />
 
         {/* Professional Credentials */}
         {professional.canReadCredentials && (
@@ -409,15 +418,6 @@ async function ProfessionalDetailsContent({
                         credential={credential}
                         canEdit={canUpdateCredentials}
                       />
-
-                      {/* Credential verification */}
-                      {canVerifyCredentials && (
-                        <div className="mt-5 rounded-lg border border-border bg-muted/30 p-4">
-                          <CredentialVerificationForm
-                            credentialId={credential.id}
-                          />
-                        </div>
-                      )}
 
                       {/* Supporting documents */}
                       <div className="mt-5">
@@ -770,6 +770,15 @@ async function ProfessionalDetailsContent({
                           </details>
                         )}
                       </div>
+
+                      {/* Credential verification */}
+                      {canVerifyCredentials && (
+                        <div className="mt-5 rounded-lg border border-border bg-muted/30 p-4">
+                          <CredentialVerificationForm
+                            credentialId={credential.id}
+                          />
+                        </div>
+                      )}
 
                       {/* Credential verification history */}
                       <div className="mt-6 border-t border-border pt-5">

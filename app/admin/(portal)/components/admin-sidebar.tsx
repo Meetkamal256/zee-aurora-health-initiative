@@ -20,6 +20,7 @@ import {
   FiBell,
   FiBarChart2,
   FiShield,
+  FiMapPin,
 } from "react-icons/fi";
 
 import { useAdminSidebar } from "./admin-sidebar-provider";
@@ -64,6 +65,12 @@ const navigationGroups = [
         label: "Healthcare Professionals",
         href: "/admin/healthcare-professionals",
         icon: FiUserCheck,
+        roles: ["superadmin", "admin", "appointmentManager"],
+      },
+      {
+        label: "Healthcare Locations",
+        href: "/admin/locations",
+        icon: FiMapPin,
         roles: ["superadmin", "admin", "appointmentManager"],
       },
       {
