@@ -80,21 +80,21 @@ const allowedCredentialFiles = {
 
 async function deleteUploadedImage(imageKey?: string | null) {
   if (!imageKey) return;
-
+  
   // Only allow deletion of generated professional image keys.
   if (
     !/^healthcare-professionals\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(imageKey)
   ) {
     return;
   }
-
+  
   const bucket = process.env.R2_BUCKET_NAME;
-
+  
   if (!bucket) {
     console.error("R2 bucket configuration is missing.");
     return;
   }
-
+  
   try {
     await r2.send(
       new DeleteObjectCommand({
@@ -109,20 +109,20 @@ async function deleteUploadedImage(imageKey?: string | null) {
 
 function parseDateOnly(value?: string) {
   if (!value) return null;
-
+  
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
   }
 
   const date = new Date(`${value}T00:00:00.000Z`);
-
+  
   if (
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
     return null;
   }
-
+  
   return date;
 }
 

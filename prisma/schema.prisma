@@ -844,12 +844,12 @@ model ProfessionalLocation {
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
-
+  
   professional HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
   location     HealthcareLocation     @relation(fields: [locationId], references: [id], onDelete: Restrict)
-
+  
   availability ProfessionalAvailability[]
-
+  
   @@unique([professionalId, locationId])
   @@index([locationId, isActive])
   @@map("professional_locations")
@@ -871,7 +871,7 @@ model ProfessionalAvailability {
 
   professional         HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
   professionalLocation ProfessionalLocation?  @relation(fields: [professionalLocationId], references: [id], onDelete: Restrict)
-
+  
   @@index([professionalId, dayOfWeek, mode, isActive])
   @@index([professionalLocationId])
   @@map("professional_availabilities")
