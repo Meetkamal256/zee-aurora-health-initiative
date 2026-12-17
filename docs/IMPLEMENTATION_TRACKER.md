@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)  
-**Last updated:** 16 December 2026  
+**Last updated:** 17 December 2026  
 **Status:** Active development  
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -55,7 +55,7 @@
 |---|---|
 | Dashboard | Overview UI implemented; live data integration not audited |
 | Appointments | Initial UI implemented; operational workflows outstanding |
-| Healthcare Professionals | Profiles, profile editing, credentials, professional-service assignments, eligibility evaluation and file-integrity validation implemented; locations and availability outstanding |
+| Healthcare Professionals | Profiles, credentials, professional-service assignments and eligibility evaluation implemented; global availability listing and initial schedule creation implemented; professional locations and remaining availability workflows outstanding |
 | Healthcare Services | Core category and service management implemented; credential requirement management, image upload and server-side image signature validation implemented; image replacement and cleanup testing outstanding |
 | Enquiries | Not started |
 | Health Resources | Not started |
@@ -364,15 +364,42 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 
 ### 5.6 Professional availability and exceptions
 
-- [ ] Create multiple availability periods per day.
-- [ ] Associate availability with appointment mode and, where relevant, location.
-- [ ] Set effective-from and effective-until dates.
-- [ ] Edit and deactivate availability periods.
+**Implemented**
+
+- [x] Create the admin Availability page and retrieve schedule records from the database.
+- [x] Display professional, location/global scope, appointment mode, day, working hours, effective period and active status.
+- [x] Add All, Active and Inactive status tabs.
+- [x] Add search by professional and location.
+- [x] Add appointment-mode filtering.
+- [x] Add pagination to the availability listing.
+- [x] Add the initial Create Availability page and form.
+- [x] Load eligible professionals for schedule creation (approved profile and active operational status).
+- [x] Create global availability schedules associated with a professional and appointment mode.
+- [x] Support multiple days and time periods through separate schedule records.
+- [x] Support optional effective-from and effective-until dates.
+- [x] Validate submitted days, appointment modes, times and effective-date ranges server-side.
+- [x] Prevent end times that are not later than start times.
+- [x] Prevent overlapping active global schedules for the same professional, day and appointment mode when their effective-date windows overlap.
+- [x] Allow adjacent time periods that do not overlap.
+- [x] Record schedule creation in the audit log within the database transaction.
+- [x] Enforce server-side availability read and create permissions.
+- [x] Reuse the existing Prisma schema; no migration was required for the initial global schedule workflow.
+
+**Outstanding**
+
+- [ ] Complete end-to-end testing of the Create Availability page and form against a real eligible professional.
+- [ ] Test server-side validation and overlap handling against existing database records, including concurrent submissions.
+- [ ] Resolve or verify any pre-existing conflicting test schedules before further functional testing.
+- [ ] Implement editing of availability periods.
+- [ ] Implement activation/deactivation of availability periods.
+- [ ] Apply overlap and effective-date validation consistently to editing and reactivation.
+- [ ] Implement professional-location assignments before introducing location-specific schedules.
+- [ ] Associate location-specific availability with an active professional-location assignment and active healthcare location.
 - [ ] Create exceptions for annual leave, sick leave, training, personal time and other approved reasons.
 - [ ] Support professional-specific and organisation/location-wide exceptions as designed.
-- [ ] Check confirmed bookings and active holds before saving availability changes.
+- [ ] Check confirmed bookings and active holds before changing or deactivating schedules once appointment workflows exist.
 - [ ] Flag conflicts for review rather than silently changing existing appointments.
-- [ ] Add role-appropriate permissions and server-side checks.
+- [ ] Complete role-based permission testing, responsive checks and accessibility review.
 
 ### 5.7 Professional module testing
 
@@ -397,9 +424,16 @@ The appointments page and its filters, list, table and status tabs exist. The pa
 - [ ] Test automatic client-side refresh after credential mutations (deferred).
 - [ ] Test eligibility integration with location assignments and appointment availability when those workflows are implemented.
 - [ ] Test location assignment and availability conflict rules.
+- [ ] Test Availability listing filters, tabs and pagination with representative database records.
+- [ ] Test global schedule creation with an approved and active professional.
+- [ ] Test invalid time ranges and invalid effective-date ranges.
+- [ ] Test overlapping and adjacent schedules for the same professional, day and appointment mode.
+- [ ] Test effective-date overlap boundaries and concurrent schedule submissions.
+- [ ] Test availability permissions for Super Admin, Admin, Appointment Manager and unauthorised roles.
+- [ ] Test availability editing, activation/deactivation and exception workflows when implemented.
 - [ ] Test responsive behaviour and accessibility.
 
-**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows, professional-service assignments, profile editing and core professional eligibility evaluation are implemented. Profile editing includes image replacement and audit logging. Server-side professional image signature validation and private credential-document size/signature validation are implemented and tested. Professional locations and availability remain outstanding. Automatic client-side refresh of eligibility after credential changes is a deferred UX improvement.
+**Audit status:** The Healthcare Professionals folder has been reviewed. Profile creation, listing, detail viewing, profile review, operational status management, credential/document workflows, professional-service assignments, profile editing and core professional eligibility evaluation are implemented. Profile editing includes image replacement and audit logging. Server-side professional image signature validation and private credential-document size/signature validation are implemented and tested. Professional-location assignments remain outstanding. The Availability listing and initial global schedule-creation workflow are implemented; schedule editing, activation/deactivation, location-specific schedules, exceptions and broader testing remain outstanding. Automatic client-side refresh of eligibility after credential changes is a deferred UX improvement.
 
 ---
 
@@ -755,33 +789,47 @@ Do not begin these until the current priority modules and dependencies are suffi
 ### Completed: Healthcare Professionals — Professional Eligibility
 
 - [x] Implement dynamic eligibility calculation per professional-service assignment.
-- [x] Evaluate profile approval and operational status.
+- [x] Evaluate professional profile approval and operational status.
 - [x] Evaluate service approval, activation, appointment acceptance and category status.
-- [x] Match credential type, configured name and issuing body.
+- [x] Match configured credential requirements using ALL_OF and ANY_OF groups.
 - [x] Evaluate credential verification status and date validity.
-- [x] Implement ALL_OF and ANY_OF requirement group evaluation.
 - [x] Validate assignment appointment modes against service-supported modes.
 - [x] Keep assignment administrative status separate from eligibility.
 - [x] Enforce eligibility checks server-side when creating a service assignment.
 - [x] Display eligibility results for existing assignments.
 - [x] Test eligible and ineligible outcomes, including restoration after correcting credential mismatches and re-verifying credentials.
-- [x] Confirm that an active but ineligible assignment remains administratively active and is blocked from new appointment use.
-- [ ] Improve automatic client-side refresh after credential mutations (deferred UX improvement).
-- [ ] Integrate eligibility changes with appointment review workflows once appointments are implemented.
-- [ ] Integrate location requirements after professional locations are implemented.
 
-### Immediate next step: Professional Locations and Availability
+### In progress: Healthcare Professionals — Availability
 
-1. Implement professional-location assignments.
-2. Implement availability periods and appointment-mode/location relationships.
-3. Implement availability exceptions.
-4. Add conflict checks and audit logging.
-5. Test permissions and scheduling constraints.
+- [x] Implement the database-backed Availability listing.
+- [x] Implement status tabs, search, appointment-mode filtering and pagination.
+- [x] Implement the initial global schedule creation form and server action.
+- [x] Add professional eligibility filtering for schedule creation.
+- [x] Validate schedule times and effective dates server-side.
+- [x] Prevent overlapping active global schedules within the same professional/day/mode scope.
+- [x] Add transactional audit logging and permission checks.
+- [x] Reuse the existing Prisma schema without a migration.
+- [ ] Complete end-to-end creation testing with an eligible professional.
+- [ ] Test overlap validation and concurrent submissions against actual records.
+- [ ] Implement schedule editing and activation/deactivation.
+- [ ] Implement professional-location assignments and location-specific availability.
+- [ ] Implement availability exceptions.
+- [ ] Complete permission, responsive and accessibility testing.
+
+### Immediate next step: Complete Availability
+
+1. Verify the Create Availability page works end to end with an approved and active professional.
+2. Test schedule creation, persistence, overlap rejection, adjacent time periods and effective-date boundaries.
+3. Implement schedule editing and activation/deactivation with the same validation safeguards.
+4. Implement professional-location assignments, then support location-specific schedules.
+5. Implement availability exceptions and test their effects on scheduling.
+6. Complete role-permission and responsive/accessibility checks.
 
 ### After Healthcare Professionals
 
 1. Appointments — database-backed list and operational workflows.
-2. Other modules when their dependencies are ready.
+2. Integrate professional eligibility, locations, regular availability and exceptions into professional selection.
+3. Continue with other modules when their dependencies are ready.
 
 ---
 
@@ -808,7 +856,13 @@ Do not begin these until the current priority modules and dependencies are suffi
 - A further credential with supporting documents was uploaded for a newly approved and activated professional to confirm the flow.
 - Broader profile-editing permission and image failure-handling tests remain outstanding.
 - Core professional eligibility evaluation is implemented and functionally tested, including ALL_OF/ANY_OF credential requirements, credential matching, verification/date checks, assignment-mode checks and server-side assignment protection.
-- Professional locations and availability remain outstanding.
+
+- Availability is a separate operational concern from professional eligibility. Eligibility does not guarantee that a professional is available for a requested appointment slot.
+- The initial Availability implementation supports global schedules only. A null professional-location relationship represents a global schedule; location-specific schedules are deferred until professional-location assignments are implemented.
+- The Availability listing is database-backed and includes status tabs, search, appointment-mode filtering and pagination.
+- The initial schedule creation workflow accepts only approved and operationally active professionals, validates working hours and effective dates, prevents overlapping active global schedules for the same professional/day/mode where effective periods overlap, and records creation in the audit log within a transaction.
+- The initial Availability implementation reuses the existing Prisma schema; no migration was required.
+- Availability schedule editing, activation/deactivation, location-specific schedules, exceptions and broader end-to-end/permission testing remain outstanding.
 - Automatic client-side refresh of eligibility after credential mutations is a deferred UX improvement; the server-side assignment action independently rechecks current database records.
 - Service creation, editing, activation/deactivation and appointment acceptance are implemented.
 - Service pricing and appointment-mode updates already exist in the service edit form and server action. Do not build duplicate management features.
@@ -832,7 +886,7 @@ Do not begin these until the current priority modules and dependencies are suffi
 - The professional and service image upload endpoints now validate actual JPEG, PNG and WebP file signatures; invalid renamed or MIME-mismatched files are rejected before R2 upload.
 - The private credential document retrieval endpoint now validates retrieved object size and PDF/JPEG/PNG signatures before returning documents.
 - The credential document upload/supporting-document flow was confirmed with a further credential for a newly approved and activated healthcare professional.
-- The next development priority is Professional Locations and Availability. After those are implemented, proceed to Appointments and integrate professional eligibility, locations and availability into professional selection.
+- The current development priority is completing Availability. The database-backed listing and initial global schedule-creation workflow are implemented using the existing Prisma schema, with permission checks, validation, overlap prevention and transactional audit logging. Next complete end-to-end creation tests, schedule editing and activation/deactivation, then implement professional-location assignments, location-specific availability and exceptions. After these dependencies are sufficiently complete, proceed to Appointments and integrate eligibility, locations and availability into professional selection.
 - Appointment acceptance is not the public appointment booking workflow.
 - Appointments currently use hardcoded demonstration data.
 - Dashboard live-data coverage has not been audited.
