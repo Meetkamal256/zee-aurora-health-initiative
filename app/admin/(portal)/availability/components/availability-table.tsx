@@ -308,7 +308,7 @@ export default function AvailabilityTable({
                       <div className="flex items-center justify-end gap-3">
                         <Link
                           href={`/admin/availability/${record.id}/edit`}
-                          className="font-medium text-primary transition hover:text-secondary hover:underline"
+                          className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-muted"
                         >
                           Edit
                         </Link>
