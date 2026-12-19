@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)\
-**Last updated:** 17 December 2026\
+**Last updated:** 19 December 2026\
 **Status:** Active development\
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -97,6 +97,12 @@
                                      image replacement and cleanup
                                      testing outstanding
   
+  Healthcare Locations               Database-backed listing, creation,
+                                     individual details, editing and
+                                     activation/deactivation implemented
+                                     and functionally tested; role-based
+                                     access verified
+
   Enquiries                          Not started
   
   Health Resources                   Not started
@@ -270,61 +276,140 @@ eligibility, locations and availability.
 
 ### Current status
 
-Healthcare Locations management has not yet been implemented. The existing
-Prisma schema contains a `HealthcareLocation` model, but no healthcare
-locations have been created for this workflow and no professionals have
-been associated with a location.
+Healthcare Locations management is implemented using the existing
+`HealthcareLocation` Prisma model and Neon database. Administrators can
+create, list, view, edit, activate and deactivate locations. The workflow
+uses server-side permission checks and audit logging. Four fictional
+development locations have been created for testing.
 
 ### 5.1 Location management
 
--   [ ] Inspect the existing `HealthcareLocation` model, relationships,
-    constraints and database state.
--   [ ] Inspect existing admin navigation, permissions, data access and
+**Implemented**
+
+-   [x] Inspect the existing `HealthcareLocation` model, relationships,
+    constraints and database state; reuse the existing schema without a
+    migration.
+-   [x] Inspect existing admin navigation, permissions, data access and
     audit-log conventions.
--   [ ] Implement a database-backed locations listing with useful search,
-    filters, status tabs and pagination.
--   [ ] Implement healthcare location creation with server-side
-    validation for required name, type and address fields.
--   [ ] Support optional description, additional address details,
-    contact information and coordinates where supported by the schema.
--   [ ] Handle unique slug conflicts and other database constraints.
--   [ ] Implement individual location detail viewing.
--   [ ] Implement editing of existing locations.
--   [ ] Implement activation and deactivation.
--   [ ] Define safeguards for deactivation when active professional
-    assignments, availability schedules or future appointments depend
-    on the location.
--   [ ] Preserve location records and relationships; do not delete
-    locations with operational or historical references.
--   [ ] Add server-side permission checks for reading, creating, editing
+-   [x] Implement a database-backed healthcare locations listing.
+-   [x] Display location name, generated slug, type, address, related
+    professional and appointment counts, and active/inactive status.
+-   [x] Implement location creation with server-side validation for
+    required name, type and address fields.
+-   [x] Support optional description, additional address details and
+    contact information.
+-   [x] Generate URL-friendly slugs from location names.
+-   [x] Handle duplicate slug/name conflicts and return a user-friendly
+    validation message.
+-   [x] Create new locations as inactive by default.
+-   [x] Implement individual location detail viewing.
+-   [x] Display location information, contact details, status, timestamps
+    and related-record counts on the individual details page.
+-   [x] Implement editing of existing locations with current values
+    pre-populated in the form.
+-   [x] Persist location edits and verify saved changes remain after
+    reloading the details page.
+-   [x] Reject an edit that attempts to use the exact name of another
+    existing location.
+-   [x] Keep active/inactive status separate from ordinary location
+    information editing.
+-   [x] Implement activation and deactivation without deleting the
+    location record or its relationships.
+-   [x] Record location creation, updates and status changes in the audit
+    log.
+-   [x] Add server-side permission checks for reading, creating, editing
     and changing location status.
--   [ ] Add audit logging for creation, updates and status changes.
--   [ ] Ensure inactive locations cannot be selected for new professional
-    assignments or location-specific availability.
--   [ ] Reuse the existing schema unless inspection proves a migration
-    is necessary.
+-   [x] Preserve location records and relationships; permanent deletion
+    is not provided.
+-   [x] Add the Healthcare Locations item to admin navigation for roles
+    with location-read permission.
 
-### 5.2 Healthcare Locations testing
+### 5.2 Healthcare Locations permissions
 
--   [ ] Test valid and invalid location creation and required fields.
--   [ ] Test duplicate slug handling.
--   [ ] Test listing, search, filters, status tabs and pagination.
--   [ ] Test location detail viewing and editing, including persistence.
--   [ ] Test activation/deactivation and dependency safeguards.
--   [ ] Verify inactive locations are excluded from new assignment choices.
--   [ ] Test audit-log entries and allowed/denied role actions.
--   [ ] Run `npx tsc --noEmit` and `npm run lint`.
--   [ ] Test loading, empty and error states, responsive behaviour and
-    accessibility.
+The implemented and tested access model is:
 
-### 5.3 Dependencies and implementation notes
+| Role | Read/view | Create | Edit | Activate/deactivate |
+|---|---|---|---|---|
+| Super Admin | Yes | Yes | Yes | Yes |
+| Admin | Yes | Yes | Yes | Yes |
+| Appointment Manager | Yes | No | No | No |
+| Content Manager | No | No | No | No |
 
--   Healthcare Locations management must be completed before Professional
-    Location Assignments can be tested end to end.
--   Inspect the existing `HealthcareLocation` and `ProfessionalLocation`
-    models before deciding whether a migration is needed.
--   No healthcare locations have been created for this workflow.
--   No healthcare professionals have been associated with a location.
+-   [x] Verify Super Admin can view and manage locations.
+-   [x] Verify Admin can view and manage locations.
+-   [x] Verify Appointment Manager can view location records but cannot
+    create, edit, activate or deactivate them.
+-   [x] Verify Content Manager has no access to the Healthcare Locations
+    module.
+-   [x] Enforce permissions on the server; hiding navigation items and
+    action buttons is not treated as the security boundary.
+
+### 5.3 Healthcare Locations testing
+
+**Functional testing completed**
+
+-   [x] Create multiple healthcare locations with different location
+    types and realistic test information.
+-   [x] Verify created locations appear in the database-backed listing.
+-   [x] Verify new locations start as inactive.
+-   [x] Verify duplicate location creation is rejected with a
+    user-friendly error.
+-   [x] Verify individual location detail pages load and display the
+    selected location's information.
+-   [x] Verify the Edit Location action is available to authorised
+    administrators.
+-   [x] Verify Appointment Manager can view details without edit access.
+-   [x] Verify Content Manager cannot access the module.
+-   [x] Verify location information can be edited and changes persist
+    after saving and reloading.
+-   [x] Verify duplicate-name edits are rejected and the existing record
+    is not overwritten.
+-   [x] Verify activation and deactivation update the displayed status.
+-   [x] Verify validation errors use the ZAHI danger/danger-muted theme
+    tokens.
+-   [x] Run `npx tsc --noEmit`.
+-   [x] Run `npm run lint`.
+
+**Outstanding**
+
+-   [ ] Test invalid and missing required fields systematically across
+    all location form fields.
+-   [ ] Test location search, filters, status tabs and pagination with a
+    broader set of representative records.
+-   [ ] Verify audit-log entries directly for creation, editing and
+    status changes.
+-   [ ] Review deactivation behaviour when active professional
+    assignments, availability schedules or future appointments depend
+    on a location. Preserve related records and relationships; do not
+    silently delete or modify them.
+-   [ ] Ensure inactive locations are excluded from new professional
+    assignments and location-specific availability.
+-   [ ] Complete responsive behaviour and accessibility testing.
+-   [ ] Test location edit slug changes with a new unique name and verify
+    the resulting details route.
+-   [ ] Review address formatting and avoid duplicated locality/country
+    text where address components overlap.
+
+### 5.4 Dependencies and implementation notes
+
+-   Healthcare Locations management is complete enough to proceed with
+    Professional Location Assignments.
+-   Four fictional locations were created for development testing:
+    `ZAHI Community Health Centre`, `ZAHI Community Outreach Centre`,
+    `ZAHI Family Medical Clinic` and `ZAHI Specialist Hospital`.
+-   These are development records and must be reviewed or replaced with
+    verified operational locations before production.
+-   Locations are not permanently deleted. Deactivation preserves
+    historical records and relationships.
+-   Location status is managed separately from descriptive, address and
+    contact information editing.
+-   Appointment Manager has read-only access. Content Manager has no
+    access to this module.
+-   Professional Location Assignments have already been started in code
+    and should now be reviewed and completed against this implemented
+    locations workflow.
+-   Location-specific availability and appointment integration remain
+    dependent on Professional Location Assignments.
 
 ------------------------------------------------------------------------
 
@@ -1182,31 +1267,53 @@ are sufficiently complete.
 -   [x] Run `npx tsc --noEmit` and `npm run lint`.
 -   [x] Commit and push editing and status-management changes.
 
-### Next: Healthcare Locations Management
+### Completed: Healthcare Locations Management
 
-1.  Inspect the existing `HealthcareLocation` Prisma model, relationships,
-    constraints and database state.
-2.  Inspect existing admin navigation, permission statements, data
-    access patterns and audit-log conventions.
-3.  Implement location listing and creation.
-4.  Implement location details and editing.
-5.  Implement activation/deactivation with safeguards for dependent
-    assignments and operational records.
-6.  Add permission checks and audit logging.
-7.  Test the complete location-management workflow, including validation,
-    persistence, status changes and role permissions.
-8.  Run `npx tsc --noEmit` and `npm run lint`.
+-   [x] Inspect the existing `HealthcareLocation` Prisma model and reuse
+    the existing schema without a migration.
+-   [x] Implement database-backed location listing and creation.
+-   [x] Implement location details and editing.
+-   [x] Implement activation/deactivation while preserving location
+    records and relationships.
+-   [x] Add server-side permission checks and audit logging for location
+    creation, updates and status changes.
+-   [x] Verify Super Admin and Admin full management access.
+-   [x] Verify Appointment Manager read-only access.
+-   [x] Verify Content Manager has no access.
+-   [x] Test creation, duplicate prevention, detail viewing, editing,
+    persistence, activation/deactivation and duplicate-name rejection
+    during editing.
+-   [x] Correct validation error styling to use the ZAHI `danger` and
+    `danger-muted` design tokens.
+-   [x] Run `npx tsc --noEmit` and `npm run lint`.
 
-### After Healthcare Locations: Professional Location Assignments
+**Remaining location follow-up:** Broader invalid-field testing, direct
+audit-log verification, dependency-aware deactivation review, slug-change
+testing, address-format review, and responsive/accessibility checks remain
+open. These do not block beginning Professional Location Assignments.
 
-1.  Return to the existing Professional Location Assignments work.
-2.  Review the current assignment actions, component, permissions and
-    professional detail query against the completed locations workflow.
-3.  Create test healthcare locations and assign an approved, active
-    professional to an active location.
-4.  Test duplicate prevention, activation, deactivation, reactivation,
-    audit logging and permissions.
-5.  Run TypeScript and lint checks before marking the feature complete.
+### Next: Healthcare Professionals --- Professional Location Assignments
+
+1.  Review the existing `ProfessionalLocation` model, relationships and
+    constraints.
+2.  Return to the professional-location assignment code already started
+    and review its actions, components, permissions and professional
+    detail query against the completed Healthcare Locations workflow.
+3.  Allow approved, operationally active professionals to be assigned to
+    active healthcare locations.
+4.  Prevent duplicate assignments and reactivate existing inactive
+    assignments rather than creating duplicates.
+5.  Implement activation/deactivation with a required reason for
+    deactivation.
+6.  Prevent activation when the professional is not approved and active
+    or the healthcare location is inactive.
+7.  Preserve assignment records and history; do not delete records to
+    represent deactivation.
+8.  Record assignment creation and status changes in the audit log.
+9.  Enforce server-side permissions and verify role access.
+10. Test creation, duplicate prevention, activation, deactivation,
+    reactivation, audit logging and permissions.
+11. Run `npx tsc --noEmit` and `npm run lint`.
 
 ### After Professional Location Assignments: Location-specific Availability
 
@@ -1363,14 +1470,32 @@ and broader permission testing remain outstanding.
 -   The Availability implementation reuses the existing Prisma schema;
     no migration was required.
 
--   Healthcare Locations management has not yet been implemented. No
-    healthcare locations have been created for this workflow and no
-    professionals have been assigned to locations.
--   Professional Location Assignments have been started in code but
-    are not complete or functionally tested. They depend on Healthcare
-    Locations management being implemented first.
--   Location-specific schedules, exceptions and broader
-    end-to-end/permission testing remain outstanding.
+-   Healthcare Locations management is implemented and functionally
+    tested: database-backed listing, creation, individual details,
+    editing, activation/deactivation, server-side permissions and audit
+    logging are in place.
+-   Four fictional healthcare locations have been created for development
+    testing. They must be replaced or verified against ZAHI's real
+    operational locations before production.
+-   Super Admin and Admin have full location-management access.
+    Appointment Manager has read-only access. Content Manager has no
+    access. These role permissions have been tested.
+-   Location creation and editing reject duplicate names/slugs with a
+    user-friendly error. Location edit changes persist after reload.
+-   Location status is managed separately from descriptive, address and
+    contact editing. Locations are deactivated rather than permanently
+    deleted so historical records and relationships are preserved.
+-   Broader invalid-field testing, direct audit-log verification,
+    dependency-aware deactivation review, slug-change testing, address
+    formatting, responsive behaviour and accessibility checks remain
+    outstanding.
+-   Professional Location Assignments have been started in code but are
+    not complete or functionally tested. They are now the immediate
+    implementation priority and can proceed against the completed
+    Healthcare Locations workflow.
+-   Location-specific schedules, availability exceptions and appointment
+    integration remain outstanding and depend on Professional Location
+    Assignments.
 
 -   Automatic client-side refresh of eligibility after credential
     mutations is a deferred UX improvement; the server-side assignment
@@ -1448,18 +1573,23 @@ and broader permission testing remain outstanding.
     confirmed with a further credential for a newly approved and
     activated healthcare professional.
 
--   The immediate development priority is Healthcare Locations
-    management. The existing Prisma schema contains the
-    `HealthcareLocation` model, but the location-management workflow has
-    not been implemented and no locations have been created for this
-    workflow. Inspect the model and existing admin patterns before
-    implementing listing, creation, details, editing,
-    activation/deactivation, permissions and audit logging.
--   Professional Location Assignments have been started in code but are
-    not complete or functionally tested. The assignment UI and server
-    actions depend on existing healthcare locations, so complete
-    Healthcare Locations first, then return to test and finish
-    professional-location assignments.
+-   Healthcare Locations management is implemented and functionally
+    tested. The existing `HealthcareLocation` Prisma model was reused
+    without a migration. Listing, creation, individual details, editing,
+    activation/deactivation, server-side permission checks and audit
+    logging are implemented. Super Admin and Admin have full management
+    access, Appointment Manager has read-only access, and Content Manager
+    has no access. Four fictional development locations have been
+    created. Broader validation, audit-log, dependency-aware
+    deactivation, slug-change, responsive and accessibility checks remain
+    outstanding.
+-   The immediate development priority is Professional Location
+    Assignments. This work has already been started in code but is not
+    complete or functionally tested. Review the existing assignment UI,
+    server actions, permissions and professional detail query against the
+    completed Healthcare Locations workflow, then implement and test
+    assignment creation, duplicate prevention, activation/deactivation,
+    reactivation and audit logging.
 -   After professional-location assignments, implement
     location-specific availability, then availability exceptions.
     Complete remaining global schedule creation edge-case and permission
