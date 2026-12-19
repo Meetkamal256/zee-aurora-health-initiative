@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FiEdit2, FiEye, FiMapPin } from "react-icons/fi";
+import { FiEdit2, FiEye, FiMapPin, FiX } from "react-icons/fi";
 
 import { updateLocationStatus } from "../actions/update-location-status";
 
@@ -53,6 +53,12 @@ export default function LocationsTable({
   const [processingLocationId, setProcessingLocationId] = useState<
     string | null
   >(null);
+
+  const [deactivatingLocation, setDeactivatingLocation] =
+    useState<HealthcareLocation | null>(null);
+
+  const [deactivationReason, setDeactivationReason] = useState("");
+
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -61,37 +67,8 @@ export default function LocationsTable({
   async function handleStatusChange(
     locationId: string,
     action: "ACTIVATE" | "DEACTIVATE",
+    reason?: string,
   ) {
-    let reason: string | undefined;
-
-    if (action === "DEACTIVATE") {
-      const enteredReason = window.prompt(
-        "Please provide a reason for deactivating this location:",
-      );
-
-      if (enteredReason === null) {
-        return;
-      }
-
-      reason = enteredReason.trim();
-
-      if (!reason) {
-        setFeedback({
-          type: "error",
-          message: "A reason is required to deactivate a location.",
-        });
-        return;
-      }
-
-      if (reason.length > 2000) {
-        setFeedback({
-          type: "error",
-          message: "The reason must not exceed 2,000 characters.",
-        });
-        return;
-      }
-    }
-
     setProcessingLocationId(locationId);
     setFeedback(null);
 
@@ -104,6 +81,8 @@ export default function LocationsTable({
       });
 
       if (result.success) {
+        setDeactivatingLocation(null);
+        setDeactivationReason("");
         router.refresh();
       }
     } catch {
@@ -114,6 +93,38 @@ export default function LocationsTable({
     } finally {
       setProcessingLocationId(null);
     }
+  }
+
+  function handleDeactivate() {
+    const reason = deactivationReason.trim();
+
+    if (!reason) {
+      setFeedback({
+        type: "error",
+        message: "A reason is required to deactivate a location.",
+      });
+      return;
+    }
+
+    if (reason.length > 2000) {
+      setFeedback({
+        type: "error",
+        message: "The reason must not exceed 2,000 characters.",
+      });
+      return;
+    }
+
+    if (!deactivatingLocation) return;
+
+    void handleStatusChange(deactivatingLocation.id, "DEACTIVATE", reason);
+  }
+
+  function closeDeactivationModal() {
+    if (processingLocationId) return;
+
+    setDeactivatingLocation(null);
+    setDeactivationReason("");
+    setFeedback(null);
   }
 
   if (locations.length === 0) {
@@ -141,8 +152,8 @@ export default function LocationsTable({
           aria-live="polite"
           className={`rounded-lg border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-green-200 bg-green-50 text-green-700"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-success/30 bg-success-muted text-success"
+              : "border-danger/30 bg-danger-muted text-danger"
           }`}
         >
           {feedback.message}
@@ -226,8 +237,8 @@ export default function LocationsTable({
                     <span
                       className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
                         location.isActive
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-100 text-gray-600"
+                          ? "bg-success-muted text-success"
+                          : "bg-muted text-brand-grey"
                       }`}
                     >
                       {location.isActive ? "Active" : "Inactive"}
@@ -266,16 +277,19 @@ export default function LocationsTable({
                         <button
                           type="button"
                           disabled={isProcessing}
-                          onClick={() =>
-                            handleStatusChange(
-                              location.id,
-                              location.isActive ? "DEACTIVATE" : "ACTIVATE",
-                            )
-                          }
+                          onClick={() => {
+                            if (location.isActive) {
+                              setDeactivatingLocation(location);
+                              setDeactivationReason("");
+                              setFeedback(null);
+                            } else {
+                              void handleStatusChange(location.id, "ACTIVATE");
+                            }
+                          }}
                           className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             location.isActive
-                              ? "border border-red-200 text-red-600 hover:bg-red-50"
-                              : "border border-green-200 text-green-700 hover:bg-green-50"
+                              ? "border border-danger/30 text-danger hover:bg-danger-muted"
+                              : "border border-success/30 text-success hover:bg-success-muted"
                           }`}
                         >
                           {isProcessing
@@ -293,6 +307,115 @@ export default function LocationsTable({
           </tbody>
         </table>
       </div>
+
+      {/* Deactivation confirmation modal */}
+      {deactivatingLocation && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeDeactivationModal();
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deactivate-location-title"
+            aria-describedby="deactivate-location-description"
+            className="w-full max-w-md rounded-xl border border-border bg-background p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3
+                  id="deactivate-location-title"
+                  className="text-lg font-semibold text-foreground"
+                >
+                  Deactivate Healthcare Location
+                </h3>
+
+                <p
+                  id="deactivate-location-description"
+                  className="mt-1 text-sm text-brand-grey"
+                >
+                  You are about to deactivate this healthcare location.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeDeactivationModal}
+                disabled={Boolean(processingLocationId)}
+                aria-label="Close dialog"
+                className="rounded-lg p-2 text-brand-grey transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+              >
+                <FiX className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-5 rounded-lg border border-border bg-muted/30 p-3">
+              <p className="text-sm font-medium text-foreground">
+                {deactivatingLocation.name}
+              </p>
+
+              <p className="mt-1 text-xs text-brand-grey">
+                {deactivatingLocation.addressLine1}, {deactivatingLocation.city}
+                , {deactivatingLocation.state}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <label
+                htmlFor="location-deactivation-reason"
+                className="mb-1.5 block text-sm font-medium text-foreground"
+              >
+                Reason for deactivation
+                <span className="ml-1 text-danger">*</span>
+              </label>
+
+              <textarea
+                id="location-deactivation-reason"
+                value={deactivationReason}
+                onChange={(event) => setDeactivationReason(event.target.value)}
+                rows={4}
+                maxLength={2000}
+                disabled={Boolean(processingLocationId)}
+                placeholder="Enter the reason for deactivating this location..."
+                className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+              />
+
+              <p className="mt-1 text-right text-xs text-brand-grey">
+                {deactivationReason.length}/2000 characters
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeDeactivationModal}
+                disabled={Boolean(processingLocationId)}
+                className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeactivate}
+                disabled={
+                  Boolean(processingLocationId) || !deactivationReason.trim()
+                }
+                className="rounded-lg bg-danger px-4 py-2.5 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {processingLocationId === deactivatingLocation.id
+                  ? "Deactivating..."
+                  : "Confirm Deactivation"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
