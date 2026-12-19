@@ -119,7 +119,7 @@ export default function AvailabilityForm({
           professional.
         </p>
       </div>
-
+      
       {!professionals.length && (
         <div
           className="rounded-lg border border-border bg-muted p-4 text-sm text-brand-grey"
@@ -129,7 +129,7 @@ export default function AvailabilityForm({
           available for scheduling.
         </div>
       )}
-
+      
       {error && (
         <div
           className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
@@ -138,7 +138,7 @@ export default function AvailabilityForm({
           {error}
         </div>
       )}
-
+      
       <form onSubmit={handleSubmit} className="space-y-8">
         <section className="space-y-5">
           <div>
@@ -149,7 +149,7 @@ export default function AvailabilityForm({
               Select the professional whose availability you want to manage.
             </p>
           </div>
-
+          
           <div>
             <label htmlFor="professionalId" className={labelClassName}>
               Healthcare Professional <span className="text-red-500">*</span>

@@ -41,7 +41,7 @@ async function NewAvailabilityContent() {
               appointment modes and days of the week.
             </p>
           </div>
-
+          
           <div className="rounded-xl border border-border bg-background p-5 shadow-sm sm:p-6 lg:p-8">
             <AvailabilityForm professionals={professionals} />
           </div>

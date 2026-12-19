@@ -779,7 +779,7 @@ async function ProfessionalDetailsContent({
                           />
                         </div>
                       )}
-
+                      
                       {/* Credential verification history */}
                       <div className="mt-6 border-t border-border pt-5">
                         <h5 className="text-sm font-semibold text-foreground">
