@@ -819,6 +819,12 @@ until eligibility is restored. Location restrictions remain outstanding.
       and receives 404 for direct access.
 - [x] Verify server-side permission checks on create, edit and status
       actions; UI visibility is not the security boundary.
+- [x] Align Availability and professional-management sidebar visibility
+      with the actual role permissions, while retaining server-side
+      authorization for direct requests.
+- [x] Verify Appointment Manager read-only access and Content Manager
+      denial for the applicable professional/availability management
+      routes.
 
 **Outstanding**
 
@@ -1258,9 +1264,11 @@ are sufficiently complete.
 
 **Tracker update: 20 December 2026.** Professional Location Assignments,
 location-specific Availability and the database-level availability
-overlap constraint have now been implemented. Availability Exceptions
-are the next feature. The direct database-behaviour test for the newly
-deployed exclusion constraint remains an explicit follow-up.
+overlap constraint have been implemented. The latest Availability and
+role/permission alignment changes have been committed and pushed.
+Availability Exceptions are the next feature. The direct
+database-behaviour test for the newly deployed exclusion constraint
+remains an explicit follow-up.
 
 ### Completed: Service Pricing and Appointment Modes
 
@@ -1430,7 +1438,12 @@ Assignments.
       scope/mode combinations, overlaps, adjacent periods, effective dates
       and activation/deactivation prerequisites.
 - [x] Verify audit logging and role-based permissions.
+- [x] Align sidebar navigation visibility with actual permissions for
+      Availability and professional-management routes.
+- [x] Verify Appointment Manager read-only access and Content Manager
+      denial where applicable.
 - [x] Run `npx tsc --noEmit` and `npm run lint`.
+- [x] Commit and push the Availability and role/permission changes.
 
 ### Completed: Database-level Professional Availability Overlap Protection
 
@@ -1565,10 +1578,18 @@ changes.
   eligibility. Eligibility does not guarantee that a professional is
   available for a requested appointment slot.
 
-- The initial Availability implementation supports global schedules
-  only. A null professional-location relationship represents a global
-  schedule; location-specific schedules are deferred until
-  professional-location assignments are implemented.
+- Availability and professional-management navigation visibility has
+  been aligned with role permissions. Super Admin and Admin have the
+  applicable management access; Appointment Manager has read-only access
+  where specified; Content Manager is denied access to restricted
+  professional/availability management routes. Server-side checks remain
+  the security boundary.
+
+- Availability supports both global schedules and location-specific
+  IN_PERSON schedules. A null professional-location relationship
+  represents a global schedule; location-specific schedules use an active
+  professional-location assignment and active healthcare location when
+  created.
 
 - The Availability listing is database-backed and includes status
   tabs, search, appointment-mode filtering and pagination.
@@ -1624,14 +1645,14 @@ changes.
   formatting, responsive behaviour and accessibility checks remain
   outstanding.
 
-- Professional Location Assignments have been started in code but are
-  not complete or functionally tested. They are now the immediate
-  implementation priority and can proceed against the completed
-  Healthcare Locations workflow.
+- Professional Location Assignments are implemented and functionally
+  tested, including duplicate prevention, reactivation, activation and
+  deactivation, reason validation, prerequisite checks, audit logging
+  and role permissions.
 
-- Location-specific schedules, availability exceptions and appointment
-  integration remain outstanding and depend on Professional Location
-  Assignments.
+- Location-specific Availability is implemented and functionally tested.
+  Availability Exceptions remain outstanding. Appointment integration
+  will build on the completed location and availability workflows.
 
 - Automatic client-side refresh of eligibility after credential
   mutations is a deferred UX improvement; the server-side assignment
