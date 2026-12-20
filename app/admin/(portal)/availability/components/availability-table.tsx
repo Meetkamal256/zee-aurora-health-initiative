@@ -56,6 +56,8 @@ type AvailabilityRecord = {
 
 interface AvailabilityTableProps {
   availability: AvailabilityRecord[];
+  canUpdate: boolean;
+  canDeactivate: boolean;
 }
 
 type Feedback = {
@@ -101,6 +103,8 @@ function formatDate(value: Date | null) {
 
 export default function AvailabilityTable({
   availability,
+  canUpdate,
+  canDeactivate,
 }: AvailabilityTableProps) {
   const [selectedSchedule, setSelectedSchedule] =
     useState<AvailabilityRecord | null>(null);
@@ -114,6 +118,10 @@ export default function AvailabilityTable({
 
   function handleStatusChange() {
     if (!selectedSchedule) return;
+
+    if (selectedSchedule.isActive ? !canDeactivate : !canUpdate) {
+      return;
+    }
 
     const scheduleId = selectedSchedule.id;
     const shouldActivate = !selectedSchedule.isActive;
@@ -206,23 +214,32 @@ export default function AvailabilityTable({
                 <th className="px-5 py-4 font-medium text-foreground">
                   Professional
                 </th>
+
                 <th className="px-5 py-4 font-medium text-foreground">
                   Location
                 </th>
+
                 <th className="px-5 py-4 font-medium text-foreground">
                   Appointment Mode
                 </th>
+
                 <th className="px-5 py-4 font-medium text-foreground">Day</th>
+
                 <th className="px-5 py-4 font-medium text-foreground">Hours</th>
+
                 <th className="px-5 py-4 font-medium text-foreground">
                   Effective Period
                 </th>
+
                 <th className="px-5 py-4 font-medium text-foreground">
                   Status
                 </th>
-                <th className="px-5 py-4 text-right font-medium text-foreground">
-                  Actions
-                </th>
+
+                {(canUpdate || canDeactivate) && (
+                  <th className="px-5 py-4 text-right font-medium text-foreground">
+                    Actions
+                  </th>
+                )}
               </tr>
             </thead>
 
@@ -260,6 +277,17 @@ export default function AvailabilityTable({
                             {record.professionalLocation.location.city},{" "}
                             {record.professionalLocation.location.state}
                           </p>
+
+                          {!record.professionalLocation.isActive ||
+                          !record.professionalLocation.location.isActive ? (
+                            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700">
+                              <FiAlertTriangle
+                                className="h-3 w-3"
+                                aria-hidden="true"
+                              />
+                              Location unavailable
+                            </span>
+                          ) : null}
                         </div>
                       ) : (
                         "Global"
@@ -291,7 +319,7 @@ export default function AvailabilityTable({
                         "Ongoing"
                       )}
                     </td>
-
+                    
                     <td className="px-5 py-4">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -304,30 +332,39 @@ export default function AvailabilityTable({
                       </span>
                     </td>
 
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-3">
-                        <Link
-                          href={`/admin/availability/${record.id}/edit`}
-                          className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-muted"
-                        >
-                          Edit
-                        </Link>
+                    {(canUpdate || canDeactivate) && (
+                      <td className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-3">
+                          {canUpdate && (
+                            <Link
+                              href={`/admin/availability/${record.id}/edit`}
+                              className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-muted"
+                            >
+                              Edit
+                            </Link>
+                          )}
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFeedback(null);
-                            setSelectedSchedule(record);
-                          }}
-                          disabled={isPending}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-brand-grey transition hover:border-secondary hover:bg-secondary/10 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <FiPower className="h-3.5 w-3.5" aria-hidden="true" />
+                          {(record.isActive ? canDeactivate : canUpdate) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFeedback(null);
+                                setSelectedSchedule(record);
+                              }}
+                              disabled={isPending}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-brand-grey transition hover:border-secondary hover:bg-secondary/10 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <FiPower
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
 
-                          {record.isActive ? "Deactivate" : "Activate"}
-                        </button>
-                      </div>
-                    </td>
+                              {record.isActive ? "Deactivate" : "Activate"}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })}

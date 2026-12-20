@@ -1,14 +1,13 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import { requireAdminSession } from "@/lib/auth/session";
+import { hasAdminPermission, requireAdminSession } from "@/lib/auth/session";
 
 import AdminHeader from "../../../components/admin-header";
 import AdminLoading from "../../../components/admin-loading";
 import AvailabilityEditForm from "../../components/availability-edit-form";
 import { getAvailabilityById } from "../../data/get-availability-by-id";
 import { getAvailabilityProfessionals } from "../../data/get-availability-professionals";
-
 
 type AvailabilityEditPageProps = {
   params: Promise<{
@@ -18,6 +17,15 @@ type AvailabilityEditPageProps = {
 
 async function AvailabilityEditContent({ params }: AvailabilityEditPageProps) {
   const session = await requireAdminSession();
+
+  const canUpdateAvailability = await hasAdminPermission({
+    availability: ["update"],
+  });
+
+  if (!canUpdateAvailability) {
+    notFound();
+  }
+
   const { id } = await params;
 
   const [availability, professionals] = await Promise.all([

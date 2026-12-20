@@ -19,6 +19,7 @@ type DayOfWeek =
 type UpdateAvailabilityInput = {
   availabilityId: string;
   professionalId: string;
+  professionalLocationId?: string | null;
   mode: AppointmentMode;
   dayOfWeek: DayOfWeek;
   startTime: string;
@@ -130,6 +131,22 @@ export async function updateAvailability(
       ? input.effectiveUntil.trim()
       : "";
 
+  const locationIdValue = input?.professionalLocationId;
+
+  if (
+    locationIdValue !== undefined &&
+    locationIdValue !== null &&
+    typeof locationIdValue !== "string"
+  ) {
+    return {
+      success: false,
+      message: "Please provide a valid healthcare location assignment.",
+    };
+  }
+
+  const professionalLocationId =
+    typeof locationIdValue === "string" ? locationIdValue.trim() || null : null;
+
   if (!availabilityId) {
     return {
       success: false,
@@ -155,6 +172,15 @@ export async function updateAvailability(
     return {
       success: false,
       message: "Please select a valid day of the week.",
+    };
+  }
+
+  // Only in-person schedules can be assigned to physical locations.
+  if (professionalLocationId && mode !== "IN_PERSON") {
+    return {
+      success: false,
+      message:
+        "Only in-person availability schedules can be assigned to a healthcare location.",
     };
   }
 
@@ -202,6 +228,7 @@ export async function updateAvailability(
   try {
     const result = await prisma.$transaction(
       async (tx) => {
+        // 4. Retrieve the existing schedule.
         const existingAvailability =
           await tx.professionalAvailability.findUnique({
             where: {
@@ -227,6 +254,7 @@ export async function updateAvailability(
           };
         }
 
+        // 5. Validate the selected professional.
         const professional = await tx.healthcareProfessional.findUnique({
           where: {
             id: professionalId,
@@ -248,8 +276,42 @@ export async function updateAvailability(
           };
         }
 
-        // Check for overlapping active schedules.
-        // Inactive schedules can be edited without blocking other schedules.
+        // 6. Validate the selected location assignment.
+        if (professionalLocationId) {
+          const assignment = await tx.professionalLocation.findFirst({
+            where: {
+              id: professionalLocationId,
+              professionalId,
+              isActive: true,
+              location: {
+                isActive: true,
+              },
+            },
+            select: {
+              id: true,
+            },
+          });
+
+          if (!assignment) {
+            // Allow an unchanged existing inactive assignment to remain
+            // associated with its schedule. This preserves historical
+            // context when editing other schedule details.
+            const isUnchangedExistingAssignment =
+              existingAvailability.professionalId === professionalId &&
+              existingAvailability.professionalLocationId ===
+                professionalLocationId;
+
+            if (!isUnchangedExistingAssignment) {
+              return {
+                kind: "location-assignment-unavailable" as const,
+              };
+            }
+          }
+        }
+
+        // 7. Check for overlapping active schedules.
+        // The current schedule is excluded from the conflict query.
+        // Inactive schedules remain editable without blocking other schedules.
         if (existingAvailability.isActive) {
           const dateConditions = [];
 
@@ -278,9 +340,6 @@ export async function updateAvailability(
                   not: availabilityId,
                 },
                 professionalId,
-                professionalLocationId:
-                  existingAvailability.professionalLocationId,
-                mode,
                 dayOfWeek,
                 isActive: true,
                 startTime: {
@@ -303,12 +362,14 @@ export async function updateAvailability(
           }
         }
 
+        // 8. Update the schedule without changing its active status.
         const updatedAvailability = await tx.professionalAvailability.update({
           where: {
             id: availabilityId,
           },
           data: {
             professionalId,
+            professionalLocationId,
             mode,
             dayOfWeek,
             startTime,
@@ -321,6 +382,7 @@ export async function updateAvailability(
           },
         });
 
+        // 9. Record previous and new values in the audit log.
         await tx.auditLog.create({
           data: {
             actorUserId: session.user.id,
@@ -343,8 +405,7 @@ export async function updateAvailability(
             },
             newValues: {
               professionalId,
-              professionalLocationId:
-                existingAvailability.professionalLocationId,
+              professionalLocationId,
               mode,
               dayOfWeek,
               startTime: startTimeValue,
@@ -366,6 +427,7 @@ export async function updateAvailability(
       },
     );
 
+    // 10. Handle expected transaction results.
     if (result.kind === "not-found") {
       return {
         success: false,
@@ -381,11 +443,19 @@ export async function updateAvailability(
       };
     }
 
+    if (result.kind === "location-assignment-unavailable") {
+      return {
+        success: false,
+        message:
+          "The selected location is no longer available for this professional. Please select an active assigned location.",
+      };
+    }
+
     if (result.kind === "overlap") {
       return {
         success: false,
         message:
-          "This schedule overlaps with an existing active schedule for the selected professional, day and appointment mode.",
+          "This schedule overlaps with another active schedule for the selected professional and day. Schedules cannot overlap across appointment modes or locations.",
       };
     }
 

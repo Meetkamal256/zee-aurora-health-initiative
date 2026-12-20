@@ -18,6 +18,7 @@ type DayOfWeek =
 
 type CreateAvailabilityInput = {
   professionalId: string;
+  professionalLocationId?: string | null;
   mode: AppointmentMode;
   dayOfWeek: DayOfWeek;
   startTime: string;
@@ -52,28 +53,28 @@ function parseTime(value: string): Date | null {
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) {
     return null;
   }
-
+  
   const [hours, minutes] = value.split(":").map(Number);
-
+  
   return new Date(Date.UTC(1970, 0, 1, hours, minutes, 0, 0));
 }
 
 function parseDateOnly(value?: string | null): Date | null {
   if (!value) return null;
-
+  
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
   }
-
+  
   const date = new Date(`${value}T00:00:00.000Z`);
-
+  
   if (
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
     return null;
   }
-
+  
   return date;
 }
 
@@ -82,102 +83,127 @@ export async function createAvailability(
 ): Promise<CreateAvailabilityResult> {
   // 1. Check authentication.
   const session = await getAdminSession();
-
+  
   if (!session) {
     return {
       success: false,
       message: "You must be logged in to create an availability schedule.",
     };
   }
-
+  
   // 2. Check availability creation permission.
   const canCreate = await hasAdminPermission({
     availability: ["create"],
   });
-
+  
   if (!canCreate) {
     return {
       success: false,
       message: "You are not authorised to create availability schedules.",
     };
   }
-
+  
   // 3. Clean and validate the submitted values.
   const professionalId =
     typeof input?.professionalId === "string"
       ? input.professionalId.trim()
       : "";
-
+  
   const mode = input?.mode;
   const dayOfWeek = input?.dayOfWeek;
-
+  
   const startTimeValue =
     typeof input?.startTime === "string" ? input.startTime.trim() : "";
-
+  
   const endTimeValue =
     typeof input?.endTime === "string" ? input.endTime.trim() : "";
-
+  
   const effectiveFromValue =
     typeof input?.effectiveFrom === "string" ? input.effectiveFrom.trim() : "";
-
+  
   const effectiveUntilValue =
     typeof input?.effectiveUntil === "string"
       ? input.effectiveUntil.trim()
       : "";
-
+  
+  const locationIdValue = input?.professionalLocationId;
+  
+  if (
+    locationIdValue !== undefined &&
+    locationIdValue !== null &&
+    typeof locationIdValue !== "string"
+  ) {
+    return {
+      success: false,
+      message: "Please provide a valid healthcare location assignment.",
+    };
+  }
+  
+  const professionalLocationId =
+    typeof locationIdValue === "string" ? locationIdValue.trim() || null : null;
+  
   if (!professionalId) {
     return {
       success: false,
       message: "Please select a healthcare professional.",
     };
   }
-
+  
   if (!APPOINTMENT_MODES.includes(mode)) {
     return {
       success: false,
       message: "Please select a valid appointment mode.",
     };
   }
-
+  
   if (!DAYS_OF_WEEK.includes(dayOfWeek)) {
     return {
       success: false,
       message: "Please select a valid day of the week.",
     };
   }
-
+  
+  // Only in-person schedules can be assigned to a physical location.
+  if (professionalLocationId && mode !== "IN_PERSON") {
+    return {
+      success: false,
+      message:
+        "Only in-person availability schedules can be assigned to a healthcare location.",
+    };
+  }
+  
   const startTime = parseTime(startTimeValue);
   const endTime = parseTime(endTimeValue);
-
+  
   if (!startTime || !endTime) {
     return {
       success: false,
       message: "Please provide valid start and end times.",
     };
   }
-
+  
   if (startTime >= endTime) {
     return {
       success: false,
       message: "The end time must be later than the start time.",
     };
   }
-
+  
   const effectiveFrom = effectiveFromValue
     ? parseDateOnly(effectiveFromValue)
     : null;
-
+  
   const effectiveUntil = effectiveUntilValue
     ? parseDateOnly(effectiveUntilValue)
     : null;
-
+  
   if (effectiveFromValue && !effectiveFrom) {
     return {
       success: false,
       message: "Please provide a valid effective start date.",
     };
   }
-
+  
   if (effectiveUntilValue && !effectiveUntil) {
     return {
       success: false,
@@ -193,8 +219,9 @@ export async function createAvailability(
   }
 
   try {
-    // 4. Check the professional and existing schedules, then create
-    // the schedule and audit record in one transaction.
+    // 4. Validate the professional and location assignment,
+    // check for conflicting schedules, and create the records
+    // within one transaction.
     const result = await prisma.$transaction(
       async (tx) => {
         const professional = await tx.healthcareProfessional.findUnique({
@@ -223,6 +250,30 @@ export async function createAvailability(
           };
         }
 
+        // Validate that the selected assignment belongs to this
+        // professional and that both the assignment and location are active.
+        if (professionalLocationId) {
+          const assignment = await tx.professionalLocation.findFirst({
+            where: {
+              id: professionalLocationId,
+              professionalId,
+              isActive: true,
+              location: {
+                isActive: true,
+              },
+            },
+            select: {
+              id: true,
+            },
+          });
+
+          if (!assignment) {
+            return {
+              kind: "location-assignment-unavailable" as const,
+            };
+          }
+        }
+
         // Build the effective-date overlap conditions.
         const dateConditions = [];
 
@@ -244,13 +295,12 @@ export async function createAvailability(
           });
         }
 
-        // Check for an overlapping active global schedule,
-        // regardless of appointment mode.
+        // Prevent overlapping active schedules for this professional,
+        // regardless of appointment mode or location.
         const overlappingSchedule = await tx.professionalAvailability.findFirst(
           {
             where: {
               professionalId,
-              professionalLocationId: null,
               dayOfWeek,
               isActive: true,
               startTime: {
@@ -276,7 +326,7 @@ export async function createAvailability(
         const availability = await tx.professionalAvailability.create({
           data: {
             professionalId,
-            professionalLocationId: null,
+            professionalLocationId,
             mode,
             dayOfWeek,
             startTime,
@@ -299,7 +349,7 @@ export async function createAvailability(
             entityId: availability.id,
             newValues: {
               professionalId,
-              professionalLocationId: null,
+              professionalLocationId,
               mode,
               dayOfWeek,
               startTime: startTimeValue,
@@ -337,11 +387,19 @@ export async function createAvailability(
       };
     }
 
+    if (result.kind === "location-assignment-unavailable") {
+      return {
+        success: false,
+        message:
+          "The selected location is no longer available for this professional. Please select an active assigned location.",
+      };
+    }
+
     if (result.kind === "overlap") {
       return {
         success: false,
         message:
-          "This schedule overlaps with an existing active schedule for the selected professional and day, regardless of appointment mode.",
+          "This schedule overlaps with another active schedule for the selected professional and day. Schedules cannot overlap across appointment modes or locations.",
       };
     }
 

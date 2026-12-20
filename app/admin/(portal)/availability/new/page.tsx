@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import { requireAdminSession } from "@/lib/auth/session";
+import { hasAdminPermission, requireAdminSession } from "@/lib/auth/session";
 
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
@@ -11,6 +11,14 @@ import { getAvailabilityProfessionals } from "../data/get-availability-professio
 
 async function NewAvailabilityContent() {
   const session = await requireAdminSession();
+
+  const canCreateAvailability = await hasAdminPermission({
+    availability: ["create"],
+  });
+
+  if (!canCreateAvailability) {
+    notFound();
+  }
 
   const professionals = await getAvailabilityProfessionals();
 
@@ -41,7 +49,7 @@ async function NewAvailabilityContent() {
               appointment modes and days of the week.
             </p>
           </div>
-          
+
           <div className="rounded-xl border border-border bg-background p-5 shadow-sm sm:p-6 lg:p-8">
             <AvailabilityForm professionals={professionals} />
           </div>

@@ -38,6 +38,24 @@ export async function getAvailabilityById(id: string) {
           operationalStatus: true,
         },
       },
+      professionalLocation: {
+        select: {
+          id: true,
+          isActive: true,
+          location: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              addressLine1: true,
+              city: true,
+              state: true,
+              country: true,
+              isActive: true,
+            },
+          },
+        },
+      },
     },
   });
 

@@ -72,6 +72,14 @@ export async function activateAvailability(
           return { kind: "already-active" as const };
         }
 
+        // A location-specific schedule is only valid for in-person appointments.
+        if (
+          availability.professionalLocationId &&
+          availability.mode !== "IN_PERSON"
+        ) {
+          return { kind: "invalid-location-mode" as const };
+        }
+
         // Check that the professional is still eligible.
         const professional = await tx.healthcareProfessional.findUnique({
           where: { id: availability.professionalId },
@@ -149,14 +157,13 @@ export async function activateAvailability(
           });
         }
 
-        // Find an overlapping active schedule in the same scope.
+        // Reject overlapping active schedules for the same professional
+        // and day, regardless of location, scope or appointment mode.
         const overlappingSchedule = await tx.professionalAvailability.findFirst(
           {
             where: {
               id: { not: availability.id },
               professionalId: availability.professionalId,
-              professionalLocationId: availability.professionalLocationId,
-              mode: availability.mode,
               dayOfWeek: availability.dayOfWeek,
               isActive: true,
               startTime: {
@@ -232,6 +239,14 @@ export async function activateAvailability(
       };
     }
 
+    if (result.kind === "invalid-location-mode") {
+      return {
+        success: false,
+        message:
+          "Only in-person availability schedules can be assigned to a healthcare location.",
+      };
+    }
+
     if (result.kind === "professional-unavailable") {
       return {
         success: false,
@@ -252,7 +267,7 @@ export async function activateAvailability(
       return {
         success: false,
         message:
-          "This schedule overlaps with another active schedule for the same professional, day, appointment mode and scheduling scope.",
+          "This schedule overlaps with another active schedule for the same professional and day. Schedules cannot overlap across locations or appointment modes.",
       };
     }
 

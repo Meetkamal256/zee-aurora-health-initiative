@@ -1,169 +1,169 @@
-  import { createAccessControl } from "better-auth/plugins/access";
-  import { defaultStatements } from "better-auth/plugins/admin/access";
+import { createAccessControl } from "better-auth/plugins/access";
+import { defaultStatements } from "better-auth/plugins/admin/access";
 
-  const statement = {
-    ...defaultStatements,
-    
-    appointments: [
-      "create",
-      "read",
-      "update",
-      "cancel",
-      "assign",
-      "void",
-      "export",
-    ],
+const statement = {
+  ...defaultStatements,
 
-    availability: ["read", "create", "update", "deactivate"],
+  appointments: [
+    "create",
+    "read",
+    "update",
+    "cancel",
+    "assign",
+    "void",
+    "export",
+  ],
 
-    professionals: [
-      "read",
-      "create",
-      "update",
-      "deactivate",
-      "manageServices",
-      "manageLocations",
-    ],
+  availability: ["read", "create", "update", "deactivate"],
 
-    credentials: [
-      "read",
-      "create",
-      "update",
-      "upload",
-      "reviewDocuments",
-      "verify",
-    ],
+  professionals: [
+    "read",
+    "create",
+    "update",
+    "deactivate",
+    "manageServices",
+    "manageLocations",
+  ],
 
-    locations: ["read", "create", "update", "deactivate"],
+  credentials: [
+    "read",
+    "create",
+    "update",
+    "upload",
+    "reviewDocuments",
+    "verify",
+  ],
 
-    services: [
-      "read",
-      "create",
-      "update",
-      "deactivate",
-      "review",
-      "manageRequirements",
-      "manageModes",
-      "managePricing",
-      "manageAppointmentAcceptance",
-    ],
+  locations: ["read", "create", "update", "deactivate"],
 
-    enquiries: ["read", "update", "assign", "close", "markSpam", "export"],
+  services: [
+    "read",
+    "create",
+    "update",
+    "deactivate",
+    "review",
+    "manageRequirements",
+    "manageModes",
+    "managePricing",
+    "manageAppointmentAcceptance",
+  ],
 
-    training: [
-      "read",
-      "create",
-      "update",
-      "manageRegistrations",
-      "manageAttendance",
-      "manageWaitlist",
-      "cancelSessions",
-      "export",
-    ],
+  enquiries: ["read", "update", "assign", "close", "markSpam", "export"],
 
-    content: [
-      "read",
-      "create",
-      "update",
-      "submitForReview",
-      "approve",
-      "publish",
-      "archive",
-    ],
+  training: [
+    "read",
+    "create",
+    "update",
+    "manageRegistrations",
+    "manageAttendance",
+    "manageWaitlist",
+    "cancelSessions",
+    "export",
+  ],
 
-    resources: [
-      "read",
-      "create",
-      "update",
-      "submitForReview",
-      "approve",
-      "publish",
-      "archive",
-    ],
+  content: [
+    "read",
+    "create",
+    "update",
+    "submitForReview",
+    "approve",
+    "publish",
+    "archive",
+  ],
 
-    media: ["read", "upload", "update", "deactivate"],
+  resources: [
+    "read",
+    "create",
+    "update",
+    "submitForReview",
+    "approve",
+    "publish",
+    "archive",
+  ],
 
-    tasks: ["read", "create", "update", "assign", "complete", "cancel"],
+  media: ["read", "upload", "update", "deactivate"],
 
-    settings: ["read", "update"],
+  tasks: ["read", "create", "update", "assign", "complete", "cancel"],
 
-    auditLogs: ["read", "export"],
+  settings: ["read", "update"],
 
-    reports: ["read", "export"],
-  } as const;
+  auditLogs: ["read", "export"],
 
-  export const ac = createAccessControl(statement);
+  reports: ["read", "export"],
+} as const;
 
-  export const superadmin = ac.newRole({
-    user: ["list", "get", "set-role", "update"],
-    session: ["list", "revoke"],
+export const ac = createAccessControl(statement);
 
-    appointments: statement.appointments,
-    availability: statement.availability,
-    professionals: statement.professionals,
-    credentials: statement.credentials,
-    locations: statement.locations,
-    services: statement.services,
-    enquiries: statement.enquiries,
-    training: statement.training,
-    content: statement.content,
-    resources: statement.resources,
-    media: statement.media,
-    tasks: statement.tasks,
-    settings: statement.settings,
-    auditLogs: statement.auditLogs,
-    reports: statement.reports,
-  });
+export const superadmin = ac.newRole({
+  user: ["list", "get", "set-role", "update"],
+  session: ["list", "revoke"],
 
-  export const admin = ac.newRole({
-    user: ["list", "get"],
-    session: ["list", "revoke"],
+  appointments: statement.appointments,
+  availability: statement.availability,
+  professionals: statement.professionals,
+  credentials: statement.credentials,
+  locations: statement.locations,
+  services: statement.services,
+  enquiries: statement.enquiries,
+  training: statement.training,
+  content: statement.content,
+  resources: statement.resources,
+  media: statement.media,
+  tasks: statement.tasks,
+  settings: statement.settings,
+  auditLogs: statement.auditLogs,
+  reports: statement.reports,
+});
 
-    appointments: statement.appointments,
-    availability: statement.availability,
-    professionals: statement.professionals,
-    credentials: statement.credentials,
-    locations: statement.locations,
-    services: statement.services,
-    enquiries: statement.enquiries,
-    training: statement.training,
-    content: statement.content,
-    resources: statement.resources,
-    media: statement.media,
-    tasks: statement.tasks,
-    settings: ["read"],
-    auditLogs: ["read"],
-    reports: ["read", "export"],
-  });
+export const admin = ac.newRole({
+  user: ["list", "get"],
+  session: ["list", "revoke"],
 
-  export const appointmentManager = ac.newRole({
-    appointments: ["create", "read", "update", "cancel", "assign"],
+  appointments: statement.appointments,
+  availability: statement.availability,
+  professionals: statement.professionals,
+  credentials: statement.credentials,
+  locations: statement.locations,
+  services: statement.services,
+  enquiries: statement.enquiries,
+  training: statement.training,
+  content: statement.content,
+  resources: statement.resources,
+  media: statement.media,
+  tasks: statement.tasks,
+  settings: ["read"],
+  auditLogs: ["read"],
+  reports: ["read", "export"],
+});
 
-    availability: statement.availability,
+export const appointmentManager = ac.newRole({
+  appointments: ["create", "read", "update", "cancel", "assign"],
 
-    professionals: ["read"],
-    locations: ["read"],
-    services: ["read"],
+  availability: ["read"],
 
-    enquiries: ["read", "update", "assign", "close"],
+  professionals: ["read"],
+  locations: ["read"],
+  services: ["read"],
 
-    training: [
-      "read",
-      "manageRegistrations",
-      "manageAttendance",
-      "manageWaitlist",
-    ],
+  enquiries: ["read", "update", "assign", "close"],
 
-    tasks: ["read", "create", "update", "complete"],
-  });
+  training: [
+    "read",
+    "manageRegistrations",
+    "manageAttendance",
+    "manageWaitlist",
+  ],
 
-  export const contentManager = ac.newRole({
-    content: statement.content,
-    resources: statement.resources,
-    
-    media: ["read", "upload", "update"],
+  tasks: ["read", "create", "update", "complete"],
+});
 
-    tasks: ["read", "create", "update", "complete"],
-  });
-  
-  export const user = ac.newRole({});
+export const contentManager = ac.newRole({
+  content: statement.content,
+  resources: statement.resources,
+
+  media: ["read", "upload", "update"],
+
+  tasks: ["read", "create", "update", "complete"],
+});
+
+export const user = ac.newRole({});

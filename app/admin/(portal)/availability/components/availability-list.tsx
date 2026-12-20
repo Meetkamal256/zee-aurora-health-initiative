@@ -51,12 +51,18 @@ type AvailabilityRecord = {
 
 interface AvailabilityListProps {
   availability: AvailabilityRecord[];
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDeactivate: boolean;
 }
 
 type ScheduleStatus = "ALL" | "ACTIVE" | "INACTIVE";
 
 export default function AvailabilityList({
   availability,
+  canCreate,
+  canUpdate,
+  canDeactivate,
 }: AvailabilityListProps) {
   const [activeStatus, setActiveStatus] = useState<ScheduleStatus>("ALL");
   const [search, setSearch] = useState("");
@@ -121,15 +127,17 @@ export default function AvailabilityList({
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
-        <Link
-          href="/admin/availability/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-brand-white! transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
-          <FiPlus className="h-4 w-4" aria-hidden="true" />
-          Create Availability
-        </Link>
-      </div>
+      {canCreate && (
+        <div className="flex justify-end">
+          <Link
+            href="/admin/availability/new"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-brand-white! transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            <FiPlus className="h-4 w-4" aria-hidden="true" />
+            Create Availability
+          </Link>
+        </div>
+      )}
 
       <AvailabilityStatusTabs
         availability={availability}
@@ -144,8 +152,12 @@ export default function AvailabilityList({
         onModeChange={handleModeChange}
       />
 
-      <AvailabilityTable availability={paginatedAvailability} />
-
+      <AvailabilityTable
+        availability={paginatedAvailability}
+        canUpdate={canUpdate}
+        canDeactivate={canDeactivate}
+      />
+      
       {totalItems > 0 && (
         <Pagination
           currentPage={currentPage}

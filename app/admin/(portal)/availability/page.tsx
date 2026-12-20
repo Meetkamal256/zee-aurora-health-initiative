@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import { requireAdminSession } from "@/lib/auth/session";
+import { hasAdminPermission, requireAdminSession } from "@/lib/auth/session";
 
 import AdminHeader from "../components/admin-header";
 import AdminLoading from "../components/admin-loading";
@@ -11,7 +11,15 @@ import AvailabilityList from "./components/availability-list";
 
 async function AvailabilityContent() {
   const session = await requireAdminSession();
-  const availability = await getAvailability();
+
+  const [availability, canCreate, canUpdate, canDeactivate] = await Promise.all(
+    [
+      getAvailability(),
+      hasAdminPermission({ availability: ["create"] }),
+      hasAdminPermission({ availability: ["update"] }),
+      hasAdminPermission({ availability: ["deactivate"] }),
+    ],
+  );
 
   if (!availability) {
     notFound();
@@ -40,7 +48,12 @@ async function AvailabilityContent() {
         </div>
 
         <section className="mt-8">
-          <AvailabilityList availability={availability} />
+          <AvailabilityList
+            availability={availability}
+            canCreate={canCreate}
+            canUpdate={canUpdate}
+            canDeactivate={canDeactivate}
+          />
         </section>
       </div>
     </main>

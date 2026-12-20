@@ -12,11 +12,27 @@ type ProfessionalOption = {
   lastName: string;
   jobTitle: string;
   specialty: string | null;
+  locations: {
+    id: string;
+    isActive: boolean;
+    location: {
+      id: string;
+      name: string;
+      type: string;
+      addressLine1: string;
+      city: string;
+      state: string;
+      country: string;
+      isActive: boolean;
+    };
+  }[];
 };
 
 type AvailabilityFormProps = {
   professionals: ProfessionalOption[];
 };
+
+type ScheduleScope = "GLOBAL" | "LOCATION";
 
 const appointmentModes = [
   { value: "IN_PERSON", label: "In Person" },
@@ -42,6 +58,8 @@ export default function AvailabilityForm({
   const [professionalId, setProfessionalId] = useState("");
   const [mode, setMode] =
     useState<(typeof appointmentModes)[number]["value"]>("IN_PERSON");
+  const [scope, setScope] = useState<ScheduleScope>("GLOBAL");
+  const [professionalLocationId, setProfessionalLocationId] = useState("");
   const [dayOfWeek, setDayOfWeek] =
     useState<(typeof daysOfWeek)[number]["value"]>("MONDAY");
   const [startTime, setStartTime] = useState("");
@@ -51,6 +69,34 @@ export default function AvailabilityForm({
 
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const selectedProfessional = professionals.find(
+    (professional) => professional.id === professionalId,
+  );
+
+  const availableLocations =
+    selectedProfessional?.locations.filter(
+      (assignment) => assignment.isActive && assignment.location.isActive,
+    ) ?? [];
+
+  function handleModeChange(value: (typeof appointmentModes)[number]["value"]) {
+    setMode(value);
+
+    if (value !== "IN_PERSON") {
+      setScope("GLOBAL");
+      setProfessionalLocationId("");
+    }
+  }
+
+  function handleProfessionalChange(value: string) {
+    setProfessionalId(value);
+    setProfessionalLocationId("");
+  }
+
+  function handleScopeChange(value: ScheduleScope) {
+    setScope(value);
+    setProfessionalLocationId("");
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,11 +109,38 @@ export default function AvailabilityForm({
       return;
     }
 
+    if (!professionalId) {
+      setError("Please select a healthcare professional.");
+      return;
+    }
+
+    if (mode === "IN_PERSON" && scope === "LOCATION") {
+      if (!professionalLocationId) {
+        setError("Please select a healthcare location.");
+        return;
+      }
+
+      const selectedAssignment = availableLocations.find(
+        (assignment) => assignment.id === professionalLocationId,
+      );
+
+      if (!selectedAssignment) {
+        setError(
+          "The selected healthcare location is no longer available. Please select an active assigned location.",
+        );
+        return;
+      }
+    }
+
     setIsSubmitting(true);
 
     try {
       const result = await createAvailability({
         professionalId,
+        professionalLocationId:
+          mode === "IN_PERSON" && scope === "LOCATION"
+            ? professionalLocationId
+            : null,
         mode,
         dayOfWeek,
         startTime,
@@ -119,7 +192,7 @@ export default function AvailabilityForm({
           professional.
         </p>
       </div>
-      
+
       {!professionals.length && (
         <div
           className="rounded-lg border border-border bg-muted p-4 text-sm text-brand-grey"
@@ -129,7 +202,7 @@ export default function AvailabilityForm({
           available for scheduling.
         </div>
       )}
-      
+
       {error && (
         <div
           className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
@@ -138,7 +211,7 @@ export default function AvailabilityForm({
           {error}
         </div>
       )}
-      
+
       <form onSubmit={handleSubmit} className="space-y-8">
         <section className="space-y-5">
           <div>
@@ -149,7 +222,7 @@ export default function AvailabilityForm({
               Select the professional whose availability you want to manage.
             </p>
           </div>
-          
+
           <div>
             <label htmlFor="professionalId" className={labelClassName}>
               Healthcare Professional <span className="text-red-500">*</span>
@@ -158,7 +231,7 @@ export default function AvailabilityForm({
             <select
               id="professionalId"
               value={professionalId}
-              onChange={(event) => setProfessionalId(event.target.value)}
+              onChange={(event) => handleProfessionalChange(event.target.value)}
               className={inputClassName}
               required
               disabled={!professionals.length || isSubmitting}
@@ -184,7 +257,8 @@ export default function AvailabilityForm({
               Schedule Configuration
             </h3>
             <p className="mt-1 text-sm text-brand-grey">
-              Choose the appointment mode, working day and available hours.
+              Choose the appointment mode, schedule scope, working day and
+              available hours.
             </p>
           </div>
 
@@ -198,7 +272,7 @@ export default function AvailabilityForm({
                 id="mode"
                 value={mode}
                 onChange={(event) =>
-                  setMode(
+                  handleModeChange(
                     event.target
                       .value as (typeof appointmentModes)[number]["value"],
                   )
@@ -214,6 +288,71 @@ export default function AvailabilityForm({
                 ))}
               </select>
             </div>
+
+            {mode === "IN_PERSON" && (
+              <div>
+                <label htmlFor="scope" className={labelClassName}>
+                  Schedule Scope <span className="text-red-500">*</span>
+                </label>
+
+                <select
+                  id="scope"
+                  value={scope}
+                  onChange={(event) =>
+                    handleScopeChange(event.target.value as ScheduleScope)
+                  }
+                  className={inputClassName}
+                  required
+                  disabled={isSubmitting}
+                >
+                  <option value="GLOBAL">Global</option>
+                  <option
+                    value="LOCATION"
+                    disabled={!availableLocations.length}
+                  >
+                    Specific Healthcare Location
+                  </option>
+                </select>
+
+                {!availableLocations.length && (
+                  <p className="mt-2 text-xs text-brand-grey">
+                    This professional has no active healthcare location
+                    assignments.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {mode === "IN_PERSON" && scope === "LOCATION" && (
+              <div className="md:col-span-2">
+                <label
+                  htmlFor="professionalLocationId"
+                  className={labelClassName}
+                >
+                  Healthcare Location <span className="text-red-500">*</span>
+                </label>
+
+                <select
+                  id="professionalLocationId"
+                  value={professionalLocationId}
+                  onChange={(event) =>
+                    setProfessionalLocationId(event.target.value)
+                  }
+                  className={inputClassName}
+                  required
+                  disabled={isSubmitting || !availableLocations.length}
+                >
+                  <option value="">Select a healthcare location</option>
+
+                  {availableLocations.map((assignment) => (
+                    <option key={assignment.id} value={assignment.id}>
+                      {assignment.location.name} — {assignment.location.city},{" "}
+                      {assignment.location.state}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div>
               <label htmlFor="dayOfWeek" className={labelClassName}>
@@ -272,6 +411,14 @@ export default function AvailabilityForm({
               />
             </div>
           </div>
+
+          {mode !== "IN_PERSON" && (
+            <p className="rounded-lg border border-border bg-muted p-3 text-sm text-brand-grey">
+              {mode === "HOME_VISIT"
+                ? "Home Visit availability is global because appointments take place at patients' locations."
+                : "Virtual availability is global because appointments do not require a physical healthcare location."}
+            </p>
+          )}
         </section>
 
         <div className="border-t border-border" />

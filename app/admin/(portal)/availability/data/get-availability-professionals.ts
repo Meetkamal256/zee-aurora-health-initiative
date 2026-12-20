@@ -23,9 +23,32 @@ export async function getAvailabilityProfessionals() {
       lastName: true,
       jobTitle: true,
       specialty: true,
+      locations: {
+        select: {
+          id: true,
+          isActive: true,
+          location: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              addressLine1: true,
+              city: true,
+              state: true,
+              country: true,
+              isActive: true,
+            },
+          },
+        },
+        orderBy: {
+          location: {
+            name: "asc",
+          },
+        },
+      },
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
-
+  
   return professionals;
 }
