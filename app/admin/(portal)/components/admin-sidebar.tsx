@@ -173,14 +173,14 @@ const navigationGroups = [
 export default function AdminSidebar({ role }: AdminSidebarProps) {
   const pathname = usePathname();
   const { isSidebarOpen, closeSidebar } = useAdminSidebar();
-
+  
   const visibleNavigationGroups = navigationGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => item.roles.includes(role)),
     }))
     .filter((group) => group.items.length > 0);
-
+  
   return (
     <>
       {/* Mobile backdrop */}
@@ -192,7 +192,7 @@ export default function AdminSidebar({ role }: AdminSidebarProps) {
           className="fixed inset-0 z-40 bg-brand-black/50 md:hidden"
         />
       )}
-
+      
       {/* Sidebar */}
       <aside
         id="admin-sidebar"
@@ -211,12 +211,12 @@ export default function AdminSidebar({ role }: AdminSidebarProps) {
               priority
               className="h-auto w-40 object-contain"
             />
-
+            
             <p className="mt-3 text-xs tracking-wide text-brand-white/60">
               Administration Portal
             </p>
           </div>
-
+          
           <button
             type="button"
             onClick={closeSidebar}
@@ -226,7 +226,7 @@ export default function AdminSidebar({ role }: AdminSidebarProps) {
             <FiX size={20} />
           </button>
         </div>
-
+        
         {/* Navigation */}
         <nav
           aria-label="Admin navigation"
@@ -237,15 +237,15 @@ export default function AdminSidebar({ role }: AdminSidebarProps) {
               <h2 className="mb-2 px-4 text-xs font-semibold uppercase tracking-wider text-brand-white/40">
                 {group.label}
               </h2>
-
+              
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-
+                  
                   const isActive =
                     pathname === item.href ||
                     pathname.startsWith(`${item.href}/`);
-
+                  
                   return (
                     <Link
                       key={item.href}

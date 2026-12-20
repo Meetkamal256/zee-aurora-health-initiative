@@ -36,33 +36,33 @@ const locationTypeOptions: {
 
 export default function LocationForm() {
   const router = useRouter();
-
+  
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
-
+  
   const [name, setName] = useState("");
   const [type, setType] = useState<LocationType | "">("");
   const [description, setDescription] = useState("");
-
+  
   const [addressLine1, setAddressLine1] = useState("");
   const [addressLine2, setAddressLine2] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [country, setCountry] = useState("Nigeria");
   const [postalCode, setPostalCode] = useState("");
-
+  
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-
+  
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-
+    
     if (!type) {
       setError("Please select a location type.");
       return;
     }
-
+    
     startTransition(async () => {
       try {
         const result = await createLocation({
@@ -78,12 +78,12 @@ export default function LocationForm() {
           phone,
           email,
         });
-
+        
         if (!result.success) {
           setError(result.message);
           return;
         }
-
+        
         router.push("/admin/locations");
         router.refresh();
       } catch (error) {
@@ -95,12 +95,12 @@ export default function LocationForm() {
       }
     });
   }
-
+  
   const inputClassName =
     "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
-
+  
   const labelClassName = "mb-1.5 block text-sm font-medium text-foreground";
-
+  
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
@@ -111,24 +111,24 @@ export default function LocationForm() {
           {error}
         </div>
       )}
-
+      
       {/* Basic information */}
       <section className="space-y-5 rounded-xl border border-border bg-background p-5">
         <div>
           <h3 className="text-base font-semibold text-foreground">
             Basic Information
           </h3>
-
+          
           <p className="mt-1 text-sm text-muted-foreground">
             Provide the name and type of healthcare facility.
           </p>
         </div>
-
+        
         <div>
           <label htmlFor="location-name" className={labelClassName}>
             Location name <span className="text-destructive">*</span>
           </label>
-
+          
           <input
             id="location-name"
             value={name}
@@ -140,7 +140,7 @@ export default function LocationForm() {
             disabled={isPending}
           />
         </div>
-
+        
         <div>
           <label htmlFor="location-type" className={labelClassName}>
             Location type <span className="text-destructive">*</span>
@@ -157,14 +157,14 @@ export default function LocationForm() {
             disabled={isPending}
           >
             <option value="">Select a location type</option>
-
+            
             {locationTypeOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </select>
-
+          
           {type && (
             <p className="mt-1.5 text-xs text-muted-foreground">
               {
@@ -174,7 +174,7 @@ export default function LocationForm() {
             </p>
           )}
         </div>
-
+        
         <div>
           <label htmlFor="location-description" className={labelClassName}>
             Description

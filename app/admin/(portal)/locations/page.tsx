@@ -33,7 +33,7 @@ async function LocationsContent() {
   if (!locations) {
     notFound();
   }
-
+  
   return (
     <main className="min-h-screen bg-muted">
       <AdminHeader
@@ -43,13 +43,13 @@ async function LocationsContent() {
           role: session.user.role ?? "user",
         }}
       />
-
+      
       <div className="space-y-8 p-6 lg:p-8">
         <div>
           <h2 className="text-2xl font-semibold text-foreground">
             Healthcare Locations
           </h2>
-
+          
           <p className="mt-2 text-sm text-brand-grey">
             Manage the healthcare facilities and locations where the initiative
             provides services.

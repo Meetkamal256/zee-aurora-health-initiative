@@ -40,7 +40,7 @@ const dashboardStats = [
 
 async function AdminDashboardContent() {
   const session = await requireAdminSession();
-
+  
   const [canReadAppointments, canReadEnquiries] = await Promise.all([
     hasAdminPermission({
       appointments: ["read"],
@@ -49,7 +49,7 @@ async function AdminDashboardContent() {
       enquiries: ["read"],
     }),
   ]);
-
+  
   return (
     <main className="min-h-screen bg-muted">
       <AdminHeader
@@ -59,19 +59,19 @@ async function AdminDashboardContent() {
           role: session.user.role ?? "user",
         }}
       />
-
+      
       <div className="p-6 lg:p-8">
         <section className="mb-8">
           <h2 className="text-2xl font-semibold text-foreground">
             Welcome back, {session.user.name}
           </h2>
-
+          
           <p className="mt-2 text-sm text-brand-grey">
             Here&apos;s an overview of your healthcare administration
             activities.
           </p>
         </section>
-
+        
         {canReadAppointments && (
           <>
             <section>
@@ -79,12 +79,12 @@ async function AdminDashboardContent() {
                 <h3 className="text-lg font-semibold text-foreground">
                   Appointment Overview
                 </h3>
-
+                
                 <p className="mt-1 text-sm text-brand-grey">
                   A summary of appointment request activity.
                 </p>
               </div>
-
+              
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 {dashboardStats.map((stat) => (
                   <StatCard
@@ -97,30 +97,30 @@ async function AdminDashboardContent() {
                 ))}
               </div>
             </section>
-
+            
             <section className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
               <AppointmentActivityChart />
               <RequestsByServiceChart />
             </section>
-
+            
             <section className="mt-8">
               <RecentAppointmentsTable />
             </section>
           </>
         )}
-
+        
         {canReadEnquiries && (
           <section className="mt-8">
             <RecentEnquiries />
           </section>
         )}
-
+        
         {!canReadAppointments && !canReadEnquiries && (
           <section className="rounded-xl border border-border bg-background p-6">
             <h3 className="text-lg font-semibold text-foreground">
               Welcome to your dashboard
             </h3>
-
+            
             <p className="mt-2 text-sm text-brand-grey">
               Your dashboard overview will display information relevant to your
               assigned responsibilities.

@@ -103,6 +103,11 @@ enum DayOfWeek {
   SUNDAY
 }
 
+enum AvailabilityExceptionStatus {
+  ACTIVE
+  CANCELLED
+}
+
 enum AvailabilityExceptionType {
   ANNUAL_LEAVE
   SICK_LEAVE
@@ -331,12 +336,12 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
-  
+
   role       String?
   banned     Boolean?  @default(false)
   banReason  String?
   banExpires DateTime?
-  
+
   // ZAHI administration relationships
   adminProfile             AdminProfile?
   deactivatedAdminProfiles AdminProfile[]           @relation("AdminProfileDeactivatedBy")
@@ -345,13 +350,14 @@ model User {
   adminStatusChanges       AdminStatusHistory[]     @relation("AdminStatusChangedBy")
   auditLogs                AuditLog[]               @relation("AuditLogActor")
   credentialVerifications  CredentialVerification[]
-  
+
   // Credential document relationships
   credentialDocumentsUploaded ProfessionalCredentialDocument[] @relation("CredentialDocumentUploader")
   credentialDocumentsReviewed ProfessionalCredentialDocument[] @relation("CredentialDocumentReviewer")
   credentialDocumentReviews   CredentialDocumentReview[]       @relation("CredentialDocumentReviewHistory")
-  
-  availabilityExceptionsCreated     AvailabilityException[]
+
+  availabilityExceptionsCreated     AvailabilityException[]        @relation("AvailabilityExceptionCreator")
+  availabilityExceptionsCancelled   AvailabilityException[]        @relation("AvailabilityExceptionCanceller")
   trainingAttendanceRecords         TrainingAttendance[]
   healthResourcesCreated            HealthResource[]               @relation("HealthResourceCreator")
   healthResourcesReviewed           HealthResource[]               @relation("HealthResourceReviewer")
@@ -373,7 +379,7 @@ model User {
   followUpTasksCompleted            FollowUpTask[]                 @relation("FollowUpTaskCompleter")
   approvedHealthcareServices        HealthcareService[]            @relation("HealthcareServiceEligibilityApprover")
   rejectedHealthcareServices        HealthcareService[]            @relation("HealthcareServiceEligibilityRejector")
-  
+
   @@unique([email])
   @@map("user")
 }
@@ -546,7 +552,7 @@ model HealthcareProfessional {
   operationalStatus ProfessionalOperationalStatus @default(INACTIVE)
   createdAt         DateTime                      @default(now())
   updatedAt         DateTime                      @updatedAt
-  
+
   credentials                     ProfessionalCredential[]
   services                        ProfessionalService[]
   locations                       ProfessionalLocation[]
@@ -638,9 +644,9 @@ model ProfessionalCredentialDocument {
   createdAt         DateTime                       @default(now())
   updatedAt         DateTime                       @updatedAt
 
-  credential     ProfessionalCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
-  uploadedBy     User                   @relation("CredentialDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
-  reviewedBy     User?                  @relation("CredentialDocumentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  credential ProfessionalCredential @relation(fields: [credentialId], references: [id], onDelete: Restrict)
+  uploadedBy User                   @relation("CredentialDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  reviewedBy User?                  @relation("CredentialDocumentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
 
   previousVersion ProfessionalCredentialDocument? @relation("CredentialDocumentVersions", fields: [previousVersionId], references: [id], onDelete: Restrict)
   nextVersion     ProfessionalCredentialDocument? @relation("CredentialDocumentVersions")
@@ -654,6 +660,7 @@ model ProfessionalCredentialDocument {
   @@index([reviewedById])
   @@map("professional_credential_documents")
 }
+
 model CredentialDocumentReview {
   id           String                         @id @default(cuid())
   documentId   String
@@ -684,9 +691,9 @@ model HealthcareServiceCategory {
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
+
   services HealthcareService[]
-  
+
   @@index([isActive, sortOrder])
   @@map("healthcare_service_categories")
 }
@@ -716,7 +723,7 @@ model HealthcareService {
   sortOrder                  Int                      @default(0)
   createdAt                  DateTime                 @default(now())
   updatedAt                  DateTime                 @updatedAt
-  
+
   category                    HealthcareServiceCategory           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   appointmentModes            ServiceAppointmentMode[]
   professionals               ProfessionalService[]
@@ -724,22 +731,21 @@ model HealthcareService {
   appointments                Appointment[]
   eligibilityApprovedBy       User?                               @relation("HealthcareServiceEligibilityApprover", fields: [eligibilityApprovedById], references: [id], onDelete: Restrict)
   eligibilityRejectedBy       User?                               @relation("HealthcareServiceEligibilityRejector", fields: [eligibilityRejectedById], references: [id], onDelete: Restrict)
-  
+
   @@index([categoryId, isActive, sortOrder])
   @@index([isActive, acceptsAppointments])
   @@index([eligibilityStatus])
   @@map("healthcare_services")
 }
 
-
 model ServiceAppointmentMode {
   id        String          @id @default(cuid())
   serviceId String
   mode      AppointmentMode
   createdAt DateTime        @default(now())
-  
+
   service HealthcareService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  
+
   @@unique([serviceId, mode])
   @@map("service_appointment_modes")
 }
@@ -772,7 +778,7 @@ model ProfessionalServiceMode {
   createdAt             DateTime        @default(now())
 
   professionalService ProfessionalService @relation(fields: [professionalServiceId], references: [id], onDelete: Cascade)
-  
+
   @@unique([professionalServiceId, mode])
   @@map("professional_service_modes")
 }
@@ -785,7 +791,7 @@ model ServiceCredentialRequirementGroup {
   matchMode   ServiceCredentialMatchMode
   createdAt   DateTime                   @default(now())
   updatedAt   DateTime                   @updatedAt
-  
+
   service      HealthcareService              @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   requirements ServiceCredentialRequirement[]
 
@@ -844,12 +850,12 @@ model ProfessionalLocation {
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
-  
+
   professional HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
   location     HealthcareLocation     @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  
+
   availability ProfessionalAvailability[]
-  
+
   @@unique([professionalId, locationId])
   @@index([locationId, isActive])
   @@map("professional_locations")
@@ -871,32 +877,40 @@ model ProfessionalAvailability {
 
   professional         HealthcareProfessional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
   professionalLocation ProfessionalLocation?  @relation(fields: [professionalLocationId], references: [id], onDelete: Restrict)
-  
+
   @@index([professionalId, dayOfWeek, mode, isActive])
   @@index([professionalLocationId])
   @@map("professional_availabilities")
 }
 
 model AvailabilityException {
-  id             String                    @id @default(cuid())
+  id             String                      @id @default(cuid())
   professionalId String?
   locationId     String?
   type           AvailabilityExceptionType
+  status         AvailabilityExceptionStatus @default(ACTIVE)
   startAt        DateTime
   endAt          DateTime
-  isAllDay       Boolean                   @default(false)
+  isAllDay       Boolean                     @default(false)
   notes          String?
   createdById    String
-  createdAt      DateTime                  @default(now())
-  updatedAt      DateTime                  @updatedAt
-
+  cancelledById  String?
+  cancelledAt    DateTime?
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+  
   professional HealthcareProfessional? @relation(fields: [professionalId], references: [id], onDelete: Restrict)
   location     HealthcareLocation?     @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  createdBy    User                    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdBy User @relation("AvailabilityExceptionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  cancelledBy User? @relation("AvailabilityExceptionCanceller", fields: [cancelledById], references: [id], onDelete: SetNull)
 
   @@index([professionalId, startAt, endAt])
   @@index([locationId, startAt, endAt])
   @@index([createdById])
+  @@index([status, startAt, endAt])
+  @@index([cancelledById])
   @@map("availability_exceptions")
 }
 

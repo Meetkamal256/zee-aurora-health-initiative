@@ -15,7 +15,7 @@ export default function AdminHeaderActions({
   role,
 }: AdminHeaderActionsProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-
+  
   const initials = name
     .split(" ")
     .filter(Boolean)
@@ -23,7 +23,7 @@ export default function AdminHeaderActions({
     .join("")
     .slice(0, 2)
     .toUpperCase();
-
+  
   return (
     <div className="relative">
       <button
@@ -36,12 +36,12 @@ export default function AdminHeaderActions({
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
           {initials}
         </div>
-
+        
         <div className="hidden text-left sm:block">
           <p className="text-sm font-semibold text-foreground">{name}</p>
           <p className="text-xs capitalize text-brand-grey">{role}</p>
         </div>
-
+        
         <FiChevronDown
           size={16}
           className={`hidden text-brand-grey transition-transform sm:block ${
@@ -49,7 +49,7 @@ export default function AdminHeaderActions({
           }`}
         />
       </button>
-
+      
       {isProfileOpen && (
         <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-border bg-brand-white p-2 shadow-lg">
           <div className="border-b border-border px-3 py-3">
