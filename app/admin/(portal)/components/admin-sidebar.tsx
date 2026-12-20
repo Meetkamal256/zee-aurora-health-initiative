@@ -21,6 +21,7 @@ import {
   FiBarChart2,
   FiShield,
   FiMapPin,
+  FiAlertCircle,
 } from "react-icons/fi";
 
 import { useAdminSidebar } from "./admin-sidebar-provider";
@@ -77,6 +78,12 @@ const navigationGroups = [
         label: "Availability",
         href: "/admin/availability",
         icon: FiClock,
+        roles: ["superadmin", "admin", "appointmentManager"],
+      },
+      {
+        label: "Availability Exceptions",
+        href: "/admin/availability-exceptions",
+        icon: FiAlertCircle,
         roles: ["superadmin", "admin", "appointmentManager"],
       },
       {
