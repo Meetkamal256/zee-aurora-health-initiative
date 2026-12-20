@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)\
-**Last updated:** 19 December 2026\
+**Last updated:** 20 December 2026\
 **Status:** Active development\
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -376,15 +376,22 @@ The implemented and tested access model is:
     all location form fields.
 -   [ ] Test location search, filters, status tabs and pagination with a
     broader set of representative records.
--   [ ] Verify audit-log entries directly for creation, editing and
-    status changes.
--   [ ] Review deactivation behaviour when active professional
-    assignments, availability schedules or future appointments depend
-    on a location. Preserve related records and relationships; do not
-    silently delete or modify them.
+-   [x] Verify audit-log entries directly for creation, editing and
+    status changes in the Neon database.
+-   [x] Verify that deactivating a location does not automatically
+    deactivate or delete its professional-location assignment. Preserve
+    related records and relationships; do not silently delete or modify
+    them.
+-   [ ] Review dependency-aware deactivation behaviour for availability
+    schedules and future appointments before those workflows are
+    operational.
 -   [ ] Ensure inactive locations are excluded from new professional
     assignments and location-specific availability.
--   [ ] Complete responsive behaviour and accessibility testing.
+-   [x] Replace the browser-native deactivation prompt with a custom
+    confirmation modal that requires a reason and enforces the 2,000
+    character limit.
+-   [x] Verify the custom deactivation modal and status update workflow.
+-   [ ] Complete broader responsive behaviour and accessibility testing.
 -   [ ] Test location edit slug changes with a new unique name and verify
     the resulting details route.
 -   [ ] Review address formatting and avoid duplicated locality/country
@@ -405,11 +412,10 @@ The implemented and tested access model is:
     contact information editing.
 -   Appointment Manager has read-only access. Content Manager has no
     access to this module.
--   Professional Location Assignments have already been started in code
-    and should now be reviewed and completed against this implemented
-    locations workflow.
--   Location-specific availability and appointment integration remain
-    dependent on Professional Location Assignments.
+-   Professional Location Assignments are now implemented and
+    functionally tested against this Healthcare Locations workflow.
+-   Location-specific availability and appointment integration depend on
+    the active professional-location assignment workflow.
 
 ------------------------------------------------------------------------
 
@@ -655,30 +661,65 @@ until eligibility is restored. Location restrictions remain outstanding.
 
 ### 6.5 Professional locations
 
-**Prerequisite:** Complete Section 5, Healthcare Locations, first. No
-healthcare locations have been created and no professional-location
-assignments have been completed or tested.
+**Implemented**
 
--   [ ] Review the existing `ProfessionalLocation` model, relationships
-    and constraints.
--   [ ] Return to the professional-location assignment code already
-    started and review it against the completed locations workflow.
--   [ ] Assign approved, operationally active professionals to active
+-   [x] Review the existing `ProfessionalLocation` model, relationships
+    and constraints; reuse the existing schema without a migration.
+-   [x] Confirm the database-level unique constraint on
+    `[professionalId, locationId]` prevents duplicate assignment records.
+-   [x] Review the existing professional-location assignment actions,
+    component and professional detail query.
+-   [x] Assign approved, operationally active professionals to active
     healthcare locations.
--   [ ] Prevent duplicate assignments and reactivate existing inactive
-    assignments rather than creating duplicates.
--   [ ] Activate/deactivate assignments and require a reason for
-    deactivation.
--   [ ] Prevent activation when the professional is not approved and
-    active or the location is inactive.
--   [ ] Preserve assignment records and history; do not delete records
-    to represent deactivation.
--   [ ] Record assignment creation and status changes in the audit log.
--   [ ] Enforce server-side permissions.
--   [ ] Use active location assignments for location-specific availability
-    and appointment eligibility after those workflows are implemented.
--   [ ] Test creation, duplicate prevention, activation, deactivation,
-    reactivation, permissions and audit logging.
+-   [x] Exclude locations already assigned to the professional from the
+    new-assignment dropdown, including inactive existing assignments.
+-   [x] Preserve inactive assignment records and provide a separate
+    reactivation action rather than creating duplicates.
+-   [x] Activate and deactivate assignments without deleting records.
+-   [x] Require a reason for assignment deactivation.
+-   [x] Prevent assignment activation when the professional is not
+    approved and operationally active or the healthcare location is
+    inactive.
+-   [x] Preserve assignment records and associated availability
+    relationships when an assignment is deactivated.
+-   [x] Record assignment creation, activation and deactivation in the
+    audit log.
+-   [x] Enforce server-side `professionals.manageLocations` permission.
+-   [x] Allow Super Admin and Admin to manage professional-location
+    assignments.
+-   [x] Allow Appointment Manager read-only access to professional
+    location assignments.
+-   [x] Keep Content Manager outside the Healthcare Professionals module.
+
+**Functional testing completed**
+
+-   [x] Assign an active healthcare location to an approved, active
+    professional and verify persistence on the professional details page.
+-   [x] Deactivate an assignment with a reason and verify the assignment
+    becomes inactive while the location remains active.
+-   [x] Reactivate an existing inactive assignment and verify no duplicate
+    record is created.
+-   [x] Verify an already assigned location is excluded from the new
+    assignment dropdown.
+-   [x] Deactivate a healthcare location and verify its existing
+    professional assignment is preserved.
+-   [x] Verify assignment reactivation is disabled when the associated
+    healthcare location is inactive.
+-   [x] Verify Super Admin and Admin can manage assignments.
+-   [x] Verify Appointment Manager has read-only access.
+-   [x] Verify Content Manager has no access to the Healthcare
+    Professionals module.
+-   [x] Verify assignment creation, deactivation and activation audit
+    records directly in the Neon database.
+-   [x] Run `npx tsc --noEmit`.
+-   [x] Run `npm run lint`.
+
+**Remaining integration work**
+
+-   [ ] Use active professional-location assignments for
+    location-specific availability and appointment eligibility.
+-   [ ] Test location assignment and availability conflict rules when
+    location-specific availability is implemented.
 
 ### 6.6 Professional availability and exceptions
 
@@ -727,8 +768,8 @@ assignments have been completed or tested.
 -   [x] Implement activation/deactivation of availability periods.
 -   [x] Apply overlap and effective-date validation consistently to
     editing and reactivation.
--   [ ] Implement professional-location assignments before introducing
-    location-specific schedules.
+-   [x] Implement and functionally test professional-location
+    assignments before introducing location-specific schedules.
 -   [ ] Associate location-specific availability with an active
     professional-location assignment and active healthcare location.
 -   [ ] Create exceptions for annual leave, sick leave, training,
@@ -775,6 +816,9 @@ assignments have been completed or tested.
     (deferred).
 -   [ ] Test eligibility integration with location assignments and
     appointment availability when those workflows are implemented.
+-   [x] Test professional-location assignment creation, duplicate
+    prevention, activation/deactivation, reactivation, permissions and
+    audit logging.
 -   [ ] Test location assignment and availability conflict rules.
 -   [ ] Test Availability listing filters, tabs and pagination with
     representative database records.
@@ -1292,28 +1336,31 @@ audit-log verification, dependency-aware deactivation review, slug-change
 testing, address-format review, and responsive/accessibility checks remain
 open. These do not block beginning Professional Location Assignments.
 
-### Next: Healthcare Professionals --- Professional Location Assignments
+### Completed: Healthcare Professionals --- Professional Location Assignments
 
-1.  Review the existing `ProfessionalLocation` model, relationships and
-    constraints.
-2.  Return to the professional-location assignment code already started
-    and review its actions, components, permissions and professional
-    detail query against the completed Healthcare Locations workflow.
-3.  Allow approved, operationally active professionals to be assigned to
-    active healthcare locations.
-4.  Prevent duplicate assignments and reactivate existing inactive
-    assignments rather than creating duplicates.
-5.  Implement activation/deactivation with a required reason for
+-   [x] Review the existing `ProfessionalLocation` model, relationships
+    and unique constraint.
+-   [x] Review the existing assignment actions, component, permissions
+    and professional detail query.
+-   [x] Assign approved, operationally active professionals to active
+    healthcare locations.
+-   [x] Prevent duplicate assignments and exclude already assigned
+    locations from the new-assignment dropdown.
+-   [x] Reactivate existing inactive assignments rather than creating
+    duplicate records.
+-   [x] Implement activation/deactivation with a required reason for
     deactivation.
-6.  Prevent activation when the professional is not approved and active
-    or the healthcare location is inactive.
-7.  Preserve assignment records and history; do not delete records to
-    represent deactivation.
-8.  Record assignment creation and status changes in the audit log.
-9.  Enforce server-side permissions and verify role access.
-10. Test creation, duplicate prevention, activation, deactivation,
-    reactivation, audit logging and permissions.
-11. Run `npx tsc --noEmit` and `npm run lint`.
+-   [x] Prevent activation when the professional is not approved and
+    active or the healthcare location is inactive.
+-   [x] Preserve assignment records and relationships when deactivated.
+-   [x] Record assignment creation, activation and deactivation in the
+    audit log.
+-   [x] Enforce server-side permissions and verify role access.
+-   [x] Test assignment creation, duplicate prevention, activation,
+    deactivation, reactivation and inactive-location restrictions.
+-   [x] Verify audit-log records directly in Neon.
+-   [x] Run `npx tsc --noEmit` and `npm run lint`.
+-   [x] Commit and push the completed changes.
 
 ### After Professional Location Assignments: Location-specific Availability
 
@@ -1489,10 +1536,9 @@ and broader permission testing remain outstanding.
     dependency-aware deactivation review, slug-change testing, address
     formatting, responsive behaviour and accessibility checks remain
     outstanding.
--   Professional Location Assignments have been started in code but are
-    not complete or functionally tested. They are now the immediate
-    implementation priority and can proceed against the completed
-    Healthcare Locations workflow.
+-   Professional Location Assignments are implemented and functionally
+    tested, including assignment lifecycle, duplicate prevention,
+    inactive-location restrictions, role permissions and audit logging.
 -   Location-specific schedules, availability exceptions and appointment
     integration remain outstanding and depend on Professional Location
     Assignments.
@@ -1590,8 +1636,8 @@ and broader permission testing remain outstanding.
     completed Healthcare Locations workflow, then implement and test
     assignment creation, duplicate prevention, activation/deactivation,
     reactivation and audit logging.
--   After professional-location assignments, implement
-    location-specific availability, then availability exceptions.
+-   The next implementation priority is location-specific availability,
+    followed by availability exceptions.
     Complete remaining global schedule creation edge-case and permission
     tests, as well as broader responsive and accessibility checks.
     Proceed to Appointments only after these dependencies are
