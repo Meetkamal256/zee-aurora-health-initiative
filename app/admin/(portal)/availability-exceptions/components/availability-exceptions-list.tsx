@@ -2,10 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { FiEdit2, FiEye } from "react-icons/fi";
+import { FormEvent, useState, useTransition } from "react";
+import {
+  FiAlertCircle,
+  FiAlertTriangle,
+  FiCheckCircle,
+  FiEdit2,
+  FiEye,
+  FiX,
+  FiXCircle,
+} from "react-icons/fi";
 
 import { getAvailabilityExceptions } from "../data/get-availability-exceptions";
+import { cancelAvailabilityException } from "../actions/cancel-availability-exception";
 
 type AvailabilityExceptionsData = NonNullable<
   Awaited<ReturnType<typeof getAvailabilityExceptions>>
@@ -151,12 +160,60 @@ export default function AvailabilityExceptionsList({
   data,
   canCreate,
   canUpdate,
+  canCancel,
 }: AvailabilityExceptionsListProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [search, setSearch] = useState(data.filters.search ?? "");
+
+  const [selectedException, setSelectedException] = useState<
+    AvailabilityExceptionsData["exceptions"][number] | null
+  >(null);
+
+  const [isPending, startTransition] = useTransition();
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  function handleCancel() {
+    if (!selectedException || !canCancel) return;
+
+    setCancellingId(selectedException.id);
+
+    startTransition(async () => {
+      try {
+        const result = await cancelAvailabilityException(selectedException.id);
+
+        if (!result.success) {
+          setFeedback({
+            type: "error",
+            message: result.message,
+          });
+          return;
+        }
+
+        setSelectedException(null);
+        setFeedback({
+          type: "success",
+          message: result.message,
+        });
+
+        router.refresh();
+      } catch {
+        setFeedback({
+          type: "error",
+          message:
+            "Unable to cancel the availability exception. Please try again.",
+        });
+      } finally {
+        setCancellingId(null);
+      }
+    });
+  }
 
   const currentStatus = data.filters.status ?? "ALL";
   const currentScope = data.filters.scope ?? "ALL";
@@ -201,6 +258,35 @@ export default function AvailabilityExceptionsList({
 
   return (
     <div className="space-y-6">
+      {feedback && (
+        <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${
+            feedback.type === "success"
+              ? "border-green-200 bg-green-50 text-green-700"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          <div className="flex items-start gap-2">
+            {feedback.type === "success" ? (
+              <FiCheckCircle className="mt-0.5 shrink-0" size={17} />
+            ) : (
+              <FiAlertCircle className="mt-0.5 shrink-0" size={17} />
+            )}
+
+            <p>{feedback.message}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss notification"
+            className="shrink-0 rounded p-0.5 transition hover:opacity-70"
+          >
+            <FiX size={16} />
+          </button>
+        </div>
+      )}
       {/* Summary */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {statusTabs.map((tab) => (
@@ -490,6 +576,25 @@ export default function AvailabilityExceptionsList({
                                 <FiEdit2 size={16} aria-hidden="true" />
                               </Link>
                             )}
+                            {canCancel && exception.status === "ACTIVE" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFeedback(null);
+                                  setSelectedException(exception);
+                                }}
+                                disabled={isPending}
+                                title="Cancel exception"
+                                aria-label={`Cancel ${getExceptionTypeLabel(exception.type)} exception`}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {isPending && cancellingId === exception.id ? (
+                                  <span className="text-xs">...</span>
+                                ) : (
+                                  <FiXCircle size={17} aria-hidden="true" />
+                                )}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -553,6 +658,95 @@ export default function AvailabilityExceptionsList({
           </>
         )}
       </div>
+      
+      {selectedException && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isPending) {
+              setSelectedException(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="availability-exception-cancel-title"
+            aria-describedby="availability-exception-cancel-description"
+            className="w-full max-w-md rounded-xl border border-border bg-background p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
+                  <FiAlertTriangle size={20} aria-hidden="true" />
+                </div>
+
+                <h2
+                  id="availability-exception-cancel-title"
+                  className="text-lg font-semibold text-foreground"
+                >
+                  Cancel Availability Exception
+                </h2>
+              </div>
+              
+              <button
+                type="button"
+                onClick={() => setSelectedException(null)}
+                disabled={isPending}
+                aria-label="Close confirmation"
+                className="rounded-lg p-2 text-brand-grey transition hover:bg-gray-100 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FiX size={18} aria-hidden="true" />
+              </button>
+            </div>
+            
+            <div className="mt-5 space-y-3">
+              <p
+                id="availability-exception-cancel-description"
+                className="text-sm leading-6 text-foreground"
+              >
+                Are you sure you want to cancel this{" "}
+                <span className="font-semibold">
+                  {getExceptionTypeLabel(selectedException.type)}
+                </span>{" "}
+                availability exception?
+              </p>
+              
+              <div className="rounded-lg border border-red-100 bg-red-50 p-3">
+                <p className="text-sm leading-6 text-red-700">
+                  This exception will be marked as cancelled and retained in the
+                  system history. Existing appointments will not be cancelled.
+                </p>
+              </div>
+              
+              <p className="text-sm text-brand-grey">
+                This action cannot be undone.
+              </p>
+            </div>
+            
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedException(null)}
+                disabled={isPending}
+                className="min-h-10 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Keep Exception
+              </button>
+              
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isPending}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isPending ? "Cancelling..." : "Confirm Cancellation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
