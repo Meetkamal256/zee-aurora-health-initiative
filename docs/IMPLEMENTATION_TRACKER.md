@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)\
-**Last updated:** 21 December 2026\
+**Last updated:** 22 December 2026\
 **Status:** Active development\
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -848,32 +848,51 @@ until eligibility is restored. Location restrictions remain outstanding.
 - [x] Test the create availability exception workflow.
 - [x] Test the availability exception viewing workflow.
 
-**Edit workflow — in progress**
+**Edit workflow — implemented and functionally tested**
 
 - [x] Add the individual exception edit route.
 - [x] Add data retrieval for the selected exception and edit-form data.
 - [x] Create the `update-availability-exception.ts` server action.
 - [x] Resolve the TypeScript issue caused by passing unsupported
       `oldValues` to the Prisma `AuditLog` create input.
-- [x] Run `npx tsc --noEmit` successfully after the TypeScript fix.
-- [ ] Complete the edit form and connect it to the update action.
-- [ ] Verify existing exception values are correctly pre-populated.
-- [ ] Test successful edits and persistence after reloading.
-- [ ] Test validation failures and confirm rejected updates do not
+- [x] Complete the edit form and connect it to the update action.
+- [x] Verify existing exception values are correctly pre-populated.
+- [x] Test successful edits and verify changes persist after reloading
+      and reopening the exception.
+- [x] Test validation failures and confirm rejected updates do not
       change database values.
-- [ ] Test scope changes and the corresponding professional/location
+- [x] Test scope changes and the corresponding professional/location
       selection behaviour.
-- [ ] Verify audit-log entries for successful exception updates.
-- [ ] Run `npm run lint` and `npx tsc --noEmit` after the edit workflow
-      is complete.
+- [x] Verify audit-log entries for successful exception updates.
+- [x] Run `npm run lint` and `npx tsc --noEmit` successfully.
+
+**Cancellation workflow — implemented and functionally tested**
+
+- [x] Add and deploy migration
+      `20261220143716_add_availability_exception_cancellation` to Neon.
+- [x] Implement the `cancel-availability-exception.ts` server action.
+- [x] Enforce the `availabilityExceptions.cancel` permission server-side.
+- [x] Restrict cancellation to ACTIVE exceptions.
+- [x] Soft-cancel the exception by setting status to `CANCELLED` and
+      recording `cancelledAt` and `cancelledById`.
+- [x] Preserve the cancelled exception record and its history.
+- [x] Write the `AVAILABILITY_EXCEPTION_CANCELLED` audit log in the
+      same database transaction as the status change.
+- [x] Add a custom confirmation modal; avoid browser-native
+      `window.confirm`.
+- [x] Keep the record unchanged when the administrator dismisses the
+      confirmation.
+- [x] Refresh the list after successful cancellation and show feedback.
+- [x] Display cancelled exceptions in the Cancelled tab.
+- [x] Display cancellation details on the individual exception page.
+- [x] Hide Edit and Cancel actions for cancelled exceptions.
+- [x] Verify the database status changes to `CANCELLED`.
+- [x] Verify the cancellation audit-log entry is captured.
+- [x] Run `npx tsc --noEmit` and `npm run lint` successfully.
+- [x] Commit and push the cancellation workflow.
 
 **Availability exception database and scheduling follow-up**
 
-- [x] Add the migration
-      `20261220143716_add_availability_exception_cancellation`
-      to the Prisma migrations directory.
-- [ ] Confirm the migration has been deployed to Neon and verify its
-      resulting database changes.
 - [ ] Verify exception validation against existing availability
       schedules and other exceptions.
 - [ ] Confirm how exceptions affect available appointment slots once
@@ -957,12 +976,16 @@ tests cover location/mode-independent overlap rules, effective dates,
 adjacent periods, assignment/location prerequisites and role
 permissions. A PostgreSQL exclusion constraint has been deployed to Neon
 and its definition verified; direct database behaviour tests remain
-outstanding. Availability exception creation and viewing are
-implemented and tested; exception editing is in progress. Exception
-edge-case, permission, scheduling-integration, responsive/accessibility
-and broader schedule edge-case testing remain outstanding. Automatic
-client-side refresh of eligibility after credential changes is a
-deferred UX improvement.
+outstanding. Availability exception creation and viewing are implemented and tested.
+The cancellation migration is deployed to Neon, and the cancellation
+workflow is implemented, functionally tested and pushed; database status
+changes, audit logging, cancellation metadata, cancelled-tab visibility
+and action restrictions were verified. The edit workflow's completion and
+functional-test status still need to be confirmed in the next handover.
+Exception date/time and scope edge cases, role/permission coverage,
+scheduling integration, responsive/accessibility and broader schedule
+edge-case testing remain outstanding. Automatic client-side refresh of
+eligibility after credential changes is a deferred UX improvement.
 
 ---
 
@@ -1319,16 +1342,18 @@ are sufficiently complete.
 
 ## 10. Current Implementation Order
 
-**Tracker update: 21 December 2026.** Professional Location Assignments,
+**Tracker update: 22 December 2026.** Professional Location Assignments,
 location-specific Availability and the database-level availability
-overlap constraint have been implemented. The latest Availability and
-role/permission alignment changes have been committed and pushed.
-Availability Exceptions are now in progress: creation and viewing have
-been implemented and tested, and the edit workflow has started. The
-update server action and edit data/page files are present; the edit form
-integration and functional tests are the immediate next steps. The direct
-database-behaviour test for the newly deployed availability exclusion
-constraint remains an explicit follow-up.
+overlap constraint have been implemented. Availability Exceptions
+creation and viewing are implemented and tested. The cancellation
+migration is deployed to Neon; the cancellation action, custom
+confirmation modal, transactional audit logging and cancellation
+metadata are implemented, functionally tested, committed and pushed.
+TypeScript and lint checks passed. The edit workflow's completion and
+functional-test status still need to be confirmed. Exception edge cases,
+role/permission coverage, scheduling integration and responsive/
+accessibility checks remain open. The direct database-behaviour test for
+the availability exclusion constraint remains an explicit follow-up.
 
 ### Completed: Service Pricing and Appointment Modes
 
@@ -1529,26 +1554,35 @@ Assignments.
 - [x] Implement availability exception creation and test the workflow.
 - [x] Implement availability exception listing/viewing and the
       individual exception detail route; test the viewing workflow.
-- [x] Add the exception edit route and edit-data retrieval functions.
-- [x] Create the update server action.
-- [x] Fix the unsupported `oldValues` property in the audit-log create
-      input and confirm `npx tsc --noEmit` passes.
+- [x] Add the exception edit route, edit-data retrieval functions and
+      update server action; confirm the TypeScript audit-log input issue
+      was fixed.
+- [x] Deploy migration
+      `20261220143716_add_availability_exception_cancellation` to Neon.
+- [x] Implement soft cancellation for ACTIVE exceptions, including
+      cancellation timestamp and administrator metadata.
+- [x] Add custom cancellation confirmation and feedback UI.
+- [x] Capture `AVAILABILITY_EXCEPTION_CANCELLED` in the same transaction
+      as the cancellation update.
+- [x] Test cancellation, confirmation dismissal, cancelled-tab
+      visibility, detail-page metadata and unavailable Edit/Cancel
+      actions for cancelled records.
+- [x] Verify the database status changes to `CANCELLED` and the audit
+      log is captured.
+- [x] Run `npx tsc --noEmit` and `npm run lint`.
+- [x] Commit and push the cancellation workflow.
 
 **Immediate next steps**
 
-1. Complete the edit form and connect it to the existing update server
-   action.
-2. Verify the edit page pre-populates the correct exception data.
-3. Test successful edits, persistence, validation failures and
-   preservation of database values after rejected updates.
-4. Verify audit logging and run TypeScript/lint checks.
-5. Continue with exception edge cases, permissions and scheduling
-   behaviour.
+1. Test exception date/time boundaries, inclusive multi-day periods and
+   Africa/Lagos handling.
+2. Test exception scope validation and role-based permissions.
+3. Continue with exception/availability interactions and scheduling
+   integration when appointment workflows are implemented.
 
 **Remaining Availability Work**
 
-- [ ] Complete and functionally test availability exception editing.
-- [ ] Verify the exception-cancellation migration is deployed to Neon.
+- [x] Complete and functionally test availability exception editing.
 - [ ] Test exception date/time boundaries and Africa/Lagos handling.
 - [ ] Test exception scope and professional/location validation.
 - [ ] Test exception permissions and role-based access.
@@ -1850,20 +1884,29 @@ changes.
   and timed periods, inclusive date ranges, optional notes and optional
   location selection for professional-specific exceptions.
 
-- The Availability Exceptions edit workflow is in progress. The edit
-  route, exception-by-ID/edit-data retrieval functions and
-  `update-availability-exception.ts` server action have been created.
-  The immediate next task is to complete/connect the edit form and test
-  successful updates, validation failures, persistence and audit logs.
+- Availability Exceptions editing is complete and functionally tested.
+  The edit form is connected to `update-availability-exception.ts`,
+  existing values are pre-populated, successful edits persist after
+  reopening, validation and scope-selection behaviour were tested, and
+  successful updates are recorded in the audit log. The user confirmed
+  the edit workflow tests and final lint/TypeScript checks were completed.
 
-- A TypeScript issue in `update-availability-exception.ts` involving an
-  unsupported `oldValues` property on the Prisma `AuditLog` create input
-  was corrected. `npx tsc --noEmit` passed after that correction.
+- The TypeScript issue in `update-availability-exception.ts` involving
+  an unsupported `oldValues` property on the Prisma `AuditLog` create
+  input was corrected.
 
-- Migration
-  `20261220143716_add_availability_exception_cancellation` is present
-  in `prisma/migrations`. Its deployment to Neon and resulting database
-  changes still need confirmation.
+- Migration `20261220143716_add_availability_exception_cancellation`
+  has been deployed to Neon. The cancellation action uses a soft
+  cancellation for ACTIVE exceptions, records `cancelledAt` and
+  `cancelledById`, and writes `AVAILABILITY_EXCEPTION_CANCELLED` in the
+  same transaction.
+
+- Cancellation was functionally tested: dismissing the confirmation
+  leaves the record unchanged; confirming changes the status to
+  `CANCELLED`; the audit log is captured; the cancelled record remains
+  visible in the Cancelled tab; the detail page displays cancellation
+  metadata; and Edit/Cancel actions are unavailable for cancelled
+  records. TypeScript and lint checks passed, and the code was pushed.
 
 - Current Availability Exceptions files:
   - `app/admin/(portal)/availability-exceptions/actions/create-availability-exception.ts`
