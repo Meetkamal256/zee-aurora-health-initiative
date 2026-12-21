@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { FiEdit2, FiEye } from "react-icons/fi";
 
 import { getAvailabilityExceptions } from "../data/get-availability-exceptions";
 
@@ -60,6 +61,26 @@ function formatDateTime(date: Date | string) {
     minute: "2-digit",
     timeZone: "Africa/Lagos",
   });
+}
+
+function formatExceptionPeriod(
+  exception: AvailabilityExceptionsData["exceptions"][number],
+) {
+  if (exception.isAllDay) {
+    const inclusiveEndDate = new Date(
+      new Date(exception.endAt).getTime() - 24 * 60 * 60 * 1000,
+    );
+
+    return {
+      start: formatDate(exception.startAt),
+      end: formatDate(inclusiveEndDate),
+    };
+  }
+
+  return {
+    start: formatDateTime(exception.startAt),
+    end: formatDateTime(exception.endAt),
+  };
 }
 
 function getExceptionTypeLabel(type: string) {
@@ -243,7 +264,7 @@ export default function AvailabilityExceptionsList({
               Search
             </button>
           </form>
-          
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <select
               value={currentScope}
@@ -344,6 +365,8 @@ export default function AvailabilityExceptionsList({
                       exception.endAt,
                     );
 
+                    const period = formatExceptionPeriod(exception);
+
                     return (
                       <tr
                         key={exception.id}
@@ -415,12 +438,10 @@ export default function AvailabilityExceptionsList({
                         </td>
 
                         <td className="px-5 py-4">
-                          <p className="text-foreground">
-                            {formatDate(exception.startAt)}
-                          </p>
+                          <p className="text-foreground">{period.start}</p>
 
                           <p className="mt-1 text-xs text-brand-grey">
-                            to {formatDate(exception.endAt)}
+                            to {period.end}
                           </p>
                         </td>
 
@@ -448,17 +469,28 @@ export default function AvailabilityExceptionsList({
                           </p>
                         </td>
 
-                        <td className="px-5 py-4 text-right">
-                          {canUpdate && exception.status === "ACTIVE" ? (
+                        <td className="px-5 py-4">
+                          <div className="flex items-center justify-end gap-2">
                             <Link
-                              href={`/admin/availability-exceptions/${exception.id}/edit`}
-                              className="font-medium text-primary transition hover:text-secondary"
+                              href={`/admin/availability-exceptions/${exception.id}`}
+                              title="View exception"
+                              aria-label={`View ${getExceptionTypeLabel(exception.type)} exception`}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-brand-grey transition hover:border-primary hover:bg-primary/5 hover:text-primary"
                             >
-                              Edit
+                              <FiEye size={17} aria-hidden="true" />
                             </Link>
-                          ) : (
-                            <span className="text-xs text-brand-grey">—</span>
-                          )}
+
+                            {canUpdate && exception.status === "ACTIVE" && (
+                              <Link
+                                href={`/admin/availability-exceptions/${exception.id}/edit`}
+                                title="Edit exception"
+                                aria-label={`Edit ${getExceptionTypeLabel(exception.type)} exception`}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-brand-grey transition hover:border-primary hover:bg-primary/5 hover:text-primary"
+                              >
+                                <FiEdit2 size={16} aria-hidden="true" />
+                              </Link>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );

@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)\
-**Last updated:** 20 December 2026\
+**Last updated:** 21 December 2026\
 **Status:** Active development\
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -826,19 +826,74 @@ until eligibility is restored. Location restrictions remain outstanding.
       denial for the applicable professional/availability management
       routes.
 
-**Outstanding**
+### Availability Exceptions
 
-- [ ] Implement availability exceptions for annual leave, sick leave,
-      training, personal time and other approved reasons.
-- [ ] Support professional-specific and organisation/location-wide
-      exceptions as designed.
+**Implemented**
+
+- [x] Add the Availability Exceptions admin module and its routes.
+- [x] Implement availability exception creation.
+- [x] Support organisation-wide, location-wide and
+      professional-specific exception scopes.
+- [x] Support annual leave, sick leave, training, personal time,
+      organisation closure and other exception types.
+- [x] Support all-day and timed exceptions.
+- [x] Support inclusive start and end dates.
+- [x] Support optional location selection for professional-specific
+      exceptions, limited to the professional's assigned locations.
+- [x] Support optional notes with a 1,000-character limit.
+- [x] Apply Africa/Lagos timezone interpretation to exception dates
+      and times in the form.
+- [x] Implement the availability exceptions listing/viewing workflow.
+- [x] Implement the individual exception detail route.
+- [x] Test the create availability exception workflow.
+- [x] Test the availability exception viewing workflow.
+
+**Edit workflow — in progress**
+
+- [x] Add the individual exception edit route.
+- [x] Add data retrieval for the selected exception and edit-form data.
+- [x] Create the `update-availability-exception.ts` server action.
+- [x] Resolve the TypeScript issue caused by passing unsupported
+      `oldValues` to the Prisma `AuditLog` create input.
+- [x] Run `npx tsc --noEmit` successfully after the TypeScript fix.
+- [ ] Complete the edit form and connect it to the update action.
+- [ ] Verify existing exception values are correctly pre-populated.
+- [ ] Test successful edits and persistence after reloading.
+- [ ] Test validation failures and confirm rejected updates do not
+      change database values.
+- [ ] Test scope changes and the corresponding professional/location
+      selection behaviour.
+- [ ] Verify audit-log entries for successful exception updates.
+- [ ] Run `npm run lint` and `npx tsc --noEmit` after the edit workflow
+      is complete.
+
+**Availability exception database and scheduling follow-up**
+
+- [x] Add the migration
+      `20261220143716_add_availability_exception_cancellation`
+      to the Prisma migrations directory.
+- [ ] Confirm the migration has been deployed to Neon and verify its
+      resulting database changes.
+- [ ] Verify exception validation against existing availability
+      schedules and other exceptions.
+- [ ] Confirm how exceptions affect available appointment slots once
+      appointment workflows are implemented.
 - [ ] Check confirmed bookings and active holds before changing or
       deactivating schedules once appointment workflows exist.
 - [ ] Flag conflicts for review rather than silently changing existing
       appointments.
-- [ ] Complete direct database behaviour tests for the exclusion
-      constraint.
-- [ ] Complete broader responsive and accessibility checks.
+- [ ] Test all-day and timed exception boundaries, including
+      multi-day periods and timezone handling.
+- [ ] Test exception permissions and role-based access.
+- [ ] Complete responsive and accessibility checks.
+
+**Other outstanding Availability work**
+
+- [ ] Directly test database rejection of an overlapping availability
+      insert/update and acceptance of an adjacent schedule using
+      rollback-safe test transactions.
+- [ ] Complete broader responsive and accessibility checks for regular
+      Availability.
 - [ ] Complete any remaining broader global schedule creation
       edge-case tests against representative live records.
 
@@ -902,10 +957,12 @@ tests cover location/mode-independent overlap rules, effective dates,
 adjacent periods, assignment/location prerequisites and role
 permissions. A PostgreSQL exclusion constraint has been deployed to Neon
 and its definition verified; direct database behaviour tests remain
-outstanding. Availability exceptions, responsive/accessibility checks
-and broader edge-case testing remain outstanding. Automatic client-side
-refresh of eligibility after credential changes is a deferred UX
-improvement.
+outstanding. Availability exception creation and viewing are
+implemented and tested; exception editing is in progress. Exception
+edge-case, permission, scheduling-integration, responsive/accessibility
+and broader schedule edge-case testing remain outstanding. Automatic
+client-side refresh of eligibility after credential changes is a
+deferred UX improvement.
 
 ---
 
@@ -1262,13 +1319,16 @@ are sufficiently complete.
 
 ## 10. Current Implementation Order
 
-**Tracker update: 20 December 2026.** Professional Location Assignments,
+**Tracker update: 21 December 2026.** Professional Location Assignments,
 location-specific Availability and the database-level availability
 overlap constraint have been implemented. The latest Availability and
 role/permission alignment changes have been committed and pushed.
-Availability Exceptions are the next feature. The direct
-database-behaviour test for the newly deployed exclusion constraint
-remains an explicit follow-up.
+Availability Exceptions are now in progress: creation and viewing have
+been implemented and tested, and the edit workflow has started. The
+update server action and edit data/page files are present; the edit form
+integration and functional tests are the immediate next steps. The direct
+database-behaviour test for the newly deployed availability exclusion
+constraint remains an explicit follow-up.
 
 ### Completed: Service Pricing and Appointment Modes
 
@@ -1462,20 +1522,41 @@ Assignments.
 - [ ] Directly test constraint rejection/acceptance behaviour using
       rollback-safe transactions.
 
-### Next: Healthcare Professionals --- Availability Exceptions
+### In Progress: Healthcare Professionals --- Availability Exceptions
 
-1.  Implement exceptions for annual leave, sick leave, training,
-    personal time and other approved reasons.
-2.  Support professional-specific and organisation/location-wide
-    exceptions as designed.
-3.  Flag conflicts for review once appointment workflows exist.
-4.  Test exception workflows and their scheduling effects.
+**Completed**
 
-### Remaining Availability Work
+- [x] Implement availability exception creation and test the workflow.
+- [x] Implement availability exception listing/viewing and the
+      individual exception detail route; test the viewing workflow.
+- [x] Add the exception edit route and edit-data retrieval functions.
+- [x] Create the update server action.
+- [x] Fix the unsupported `oldValues` property in the audit-log create
+      input and confirm `npx tsc --noEmit` passes.
 
-- [ ] Implement availability exceptions.
-- [ ] Directly test the PostgreSQL exclusion constraint with
-      rollback-safe overlapping and adjacent schedule transactions.
+**Immediate next steps**
+
+1. Complete the edit form and connect it to the existing update server
+   action.
+2. Verify the edit page pre-populates the correct exception data.
+3. Test successful edits, persistence, validation failures and
+   preservation of database values after rejected updates.
+4. Verify audit logging and run TypeScript/lint checks.
+5. Continue with exception edge cases, permissions and scheduling
+   behaviour.
+
+**Remaining Availability Work**
+
+- [ ] Complete and functionally test availability exception editing.
+- [ ] Verify the exception-cancellation migration is deployed to Neon.
+- [ ] Test exception date/time boundaries and Africa/Lagos handling.
+- [ ] Test exception scope and professional/location validation.
+- [ ] Test exception permissions and role-based access.
+- [ ] Verify exception interactions with availability schedules.
+- [ ] Integrate exception effects into appointment slot selection when
+      appointment workflows are implemented.
+- [ ] Directly test the PostgreSQL availability exclusion constraint
+      with rollback-safe overlapping and adjacent schedule transactions.
 - [ ] Complete remaining broader schedule edge-case testing against
       representative live records.
 - [ ] Complete responsive and accessibility checks.
@@ -1762,9 +1843,49 @@ changes.
   constraint definition was verified directly in Neon. Direct
   rollback-safe behaviour tests of the constraint remain outstanding.
 
-- The immediate next feature is Availability Exceptions. After that,
-  proceed to Appointments, integrating eligibility, locations, regular
-  availability and exceptions into professional selection.
+- Availability Exceptions creation and viewing are implemented and
+  functionally tested. Supported scopes are ORGANISATION, LOCATION and
+  PROFESSIONAL. Supported types are ANNUAL_LEAVE, SICK_LEAVE, TRAINING,
+  PERSONAL, ORGANISATION_CLOSURE and OTHER. The form supports all-day
+  and timed periods, inclusive date ranges, optional notes and optional
+  location selection for professional-specific exceptions.
+
+- The Availability Exceptions edit workflow is in progress. The edit
+  route, exception-by-ID/edit-data retrieval functions and
+  `update-availability-exception.ts` server action have been created.
+  The immediate next task is to complete/connect the edit form and test
+  successful updates, validation failures, persistence and audit logs.
+
+- A TypeScript issue in `update-availability-exception.ts` involving an
+  unsupported `oldValues` property on the Prisma `AuditLog` create input
+  was corrected. `npx tsc --noEmit` passed after that correction.
+
+- Migration
+  `20261220143716_add_availability_exception_cancellation` is present
+  in `prisma/migrations`. Its deployment to Neon and resulting database
+  changes still need confirmation.
+
+- Current Availability Exceptions files:
+  - `app/admin/(portal)/availability-exceptions/actions/create-availability-exception.ts`
+  - `app/admin/(portal)/availability-exceptions/actions/update-availability-exception.ts`
+  - `app/admin/(portal)/availability-exceptions/components/availability-exception-form.tsx`
+  - `app/admin/(portal)/availability-exceptions/components/availability-exceptions-list.tsx`
+  - `app/admin/(portal)/availability-exceptions/data/get-availability-exception-by-id.ts`
+  - `app/admin/(portal)/availability-exceptions/data/get-availability-exception-edit-data.ts`
+  - `app/admin/(portal)/availability-exceptions/data/get-availability-exception-form-data.ts`
+  - `app/admin/(portal)/availability-exceptions/data/get-availability-exceptions.ts`
+  - `app/admin/(portal)/availability-exceptions/[id]/page.tsx`
+  - `app/admin/(portal)/availability-exceptions/[id]/edit/page.tsx`
+  - `app/admin/(portal)/availability-exceptions/new/page.tsx`
+  - `app/admin/(portal)/availability-exceptions/page.tsx`
+
+- Do not restart the Availability Exceptions module from scratch.
+  Inspect the existing edit page, data functions, form and update action
+  before making changes.
+
+- After Availability Exceptions are completed, proceed to Appointments,
+  integrating eligibility, locations, regular availability and
+  exceptions into professional selection.
 
 - The database-level availability constraint is implemented in
   migration

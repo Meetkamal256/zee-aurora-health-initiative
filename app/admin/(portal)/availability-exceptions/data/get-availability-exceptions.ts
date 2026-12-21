@@ -25,7 +25,7 @@ interface GetAvailabilityExceptionsInput {
   type?: ExceptionType;
 }
 
-const PAGE_SIZES = [10, 20, 50];
+const PAGE_SIZES = [10, 20, 50] as const;
 
 const EXCEPTION_STATUSES: ExceptionStatus[] = [
   "ALL",
@@ -67,8 +67,12 @@ export async function getAvailabilityExceptions(
   const requestedPage =
     Number.isInteger(input.page) && input.page! > 0 ? input.page! : 1;
 
-  const pageSize = PAGE_SIZES.includes(input.pageSize ?? 10)
-    ? input.pageSize!
+  const requestedPageSize = input.pageSize ?? 10;
+
+  const pageSize = PAGE_SIZES.includes(
+    requestedPageSize as (typeof PAGE_SIZES)[number],
+  )
+    ? requestedPageSize
     : 10;
 
   // Validate filters.
@@ -209,63 +213,63 @@ export async function getAvailabilityExceptions(
     ...statusWhere,
   };
 
-  // Calculate status counts using the common filters.
-  const [
-    totalItems,
-    allCount,
-    upcomingCount,
-    ongoingCount,
-    pastCount,
-    cancelledCount,
-  ] = await Promise.all([
-    prisma.availabilityException.count({
-      where,
-    }),
+  // Retrieve all status counts in one batch transaction.
+  const [allCount, upcomingCount, ongoingCount, pastCount, cancelledCount] =
+    await prisma.$transaction([
+      prisma.availabilityException.count({
+        where: baseWhere,
+      }),
 
-    prisma.availabilityException.count({
-      where: baseWhere,
-    }),
-
-    prisma.availabilityException.count({
-      where: {
-        ...baseWhere,
-        status: "ACTIVE",
-        startAt: {
-          gt: now,
+      prisma.availabilityException.count({
+        where: {
+          ...baseWhere,
+          status: "ACTIVE",
+          startAt: {
+            gt: now,
+          },
         },
-      },
-    }),
+      }),
 
-    prisma.availabilityException.count({
-      where: {
-        ...baseWhere,
-        status: "ACTIVE",
-        startAt: {
-          lte: now,
+      prisma.availabilityException.count({
+        where: {
+          ...baseWhere,
+          status: "ACTIVE",
+          startAt: {
+            lte: now,
+          },
+          endAt: {
+            gt: now,
+          },
         },
-        endAt: {
-          gt: now,
-        },
-      },
-    }),
+      }),
 
-    prisma.availabilityException.count({
-      where: {
-        ...baseWhere,
-        status: "ACTIVE",
-        endAt: {
-          lte: now,
+      prisma.availabilityException.count({
+        where: {
+          ...baseWhere,
+          status: "ACTIVE",
+          endAt: {
+            lte: now,
+          },
         },
-      },
-    }),
+      }),
 
-    prisma.availabilityException.count({
-      where: {
-        ...baseWhere,
-        status: "CANCELLED",
-      },
-    }),
-  ]);
+      prisma.availabilityException.count({
+        where: {
+          ...baseWhere,
+          status: "CANCELLED",
+        },
+      }),
+    ]);
+
+  const statusCounts = {
+    ALL: allCount,
+    UPCOMING: upcomingCount,
+    ONGOING: ongoingCount,
+    PAST: pastCount,
+    CANCELLED: cancelledCount,
+  };
+
+  const totalItems = statusCounts[status];
 
   const totalPages = Math.ceil(totalItems / pageSize);
 
@@ -346,15 +350,7 @@ export async function getAvailabilityExceptions(
     totalPages,
     currentPage,
     pageSize,
-
-    statusCounts: {
-      ALL: allCount,
-      UPCOMING: upcomingCount,
-      ONGOING: ongoingCount,
-      PAST: pastCount,
-      CANCELLED: cancelledCount,
-    },
-
+    statusCounts,
     filters: {
       search,
       status,
