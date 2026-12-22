@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import Pagination from "../../components/pagination";
@@ -49,31 +49,29 @@ export default function AppointmentsList({
 
   const [search, setSearch] = useState(filters.search);
 
-  // Keep the search input synchronised with server-provided filters.
-  useEffect(() => {
-    setSearch(filters.search);
-  }, [filters.search]);
-
   // Update the URL while preserving other active filters.
-  function updateQuery(updates: Record<string, string | number | null>) {
-    const params = new URLSearchParams(searchParams.toString());
+  const updateQuery = useCallback(
+    (updates: Record<string, string | number | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
 
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value === null || value === "") {
-        params.delete(key);
-      } else {
-        params.set(key, String(value));
-      }
-    });
-
-    const queryString = params.toString();
-
-    startTransition(() => {
-      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-        scroll: false,
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value === null || value === "") {
+          params.delete(key);
+        } else {
+          params.set(key, String(value));
+        }
       });
-    });
-  }
+
+      const queryString = params.toString();
+
+      startTransition(() => {
+        router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+          scroll: false,
+        });
+      });
+    },
+    [pathname, router, searchParams],
+  );
 
   // Debounce search to avoid a request for every keystroke.
   useEffect(() => {
@@ -89,7 +87,7 @@ export default function AppointmentsList({
     }, 350);
 
     return () => clearTimeout(timeout);
-  }, [search, filters.search]);
+  }, [search, filters.search, updateQuery]);
 
   function handleStatusChange(status: AppointmentStatusFilter) {
     updateQuery({

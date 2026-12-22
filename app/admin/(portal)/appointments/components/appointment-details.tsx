@@ -4,7 +4,6 @@ import {
   FiUser,
   FiUsers,
   FiClipboard,
-  FiMapPin,
   FiBriefcase,
   FiActivity,
   FiFileText,

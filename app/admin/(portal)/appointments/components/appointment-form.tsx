@@ -339,7 +339,7 @@ export default function AppointmentForm({
 
           {contactType === "PATIENT" && (
             <p className="rounded-lg border border-border bg-muted p-3 text-sm text-brand-grey">
-              The patient's contact details will be used for appointment
+              The patient&apos;s contact details will be used for appointment
               communication.
             </p>
           )}
@@ -410,7 +410,7 @@ export default function AppointmentForm({
           <div>
             <h3 className={sectionHeadingClassName}>Appointment Request</h3>
             <p className="mt-1 text-sm text-brand-grey">
-              Record the source of the request and the patient's preferred
+              Record the source of the request and the patient&apos;s preferred
               service and appointment details.
             </p>
           </div>
@@ -525,7 +525,7 @@ export default function AppointmentForm({
               </span>
             </h4>
             <p className="mt-1 text-sm text-brand-grey">
-              Record the patient's preferred date and time if provided. This
+              Record the patient&apos;s preferred date and time if provided. This
               does not confirm or reserve an appointment slot.
             </p>
           </div>

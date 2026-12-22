@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FiCalendar, FiClock, FiEye } from "react-icons/fi";
+import { FiCalendar, FiClock, FiEye, FiEdit2 } from "react-icons/fi";
 
 type AppointmentStatus =
   | "REQUESTED"
@@ -63,6 +63,8 @@ const statusStyles: Record<AppointmentStatus, string> = {
   NO_SHOW: "bg-danger-muted text-danger",
   VOIDED: "bg-danger-muted text-danger",
 };
+
+const editableStatuses: AppointmentStatus[] = ["REQUESTED", "UNDER_REVIEW"];
 
 function formatLagosDate(date: Date | null) {
   if (!date) return "Not specified";
@@ -184,7 +186,19 @@ export default function AppointmentsTable({
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4">
-                    <div className="flex items-center justify-end">
+                    <div className="flex items-center justify-end gap-2">
+                      {editableStatuses.includes(appointment.status) && (
+                        <Link
+                          href={`/admin/appointments/${appointment.id}/edit`}
+                          title="Edit appointment"
+                          aria-label={`Edit appointment ${appointment.reference}`}
+                          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border px-3 text-brand-grey transition hover:border-primary hover:bg-primary/5 hover:text-primary"
+                        >
+                          <FiEdit2 size={16} aria-hidden="true" />
+                          <span className="text-xs font-medium">Edit</span>
+                        </Link>
+                      )}
+
                       <Link
                         href={`/admin/appointments/${appointment.id}`}
                         title="View appointment"
