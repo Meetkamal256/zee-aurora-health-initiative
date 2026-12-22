@@ -1,7 +1,14 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { FiCalendar, FiClock, FiCheckCircle, FiXCircle } from "react-icons/fi";
+import {
+  FiCalendar,
+  FiClock,
+  FiCheckCircle,
+  FiXCircle,
+  FiPlus,
+} from "react-icons/fi";
 
 import StatCard from "../dashboard/components/stat-card";
 
@@ -151,12 +158,12 @@ async function AppointmentsContent({
             </p>
           </div>
 
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-medium text-brand-white transition-colors hover:bg-primary/90"
-          >
-            + New Appointment
-          </button>
+          <Link
+            href="/admin/appointments/new"
+            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-secondary hover:bg-secondary hover:text-brand-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">     
+            <FiPlus className="h-4 w-4" aria-hidden="true" />
+            New Appointment
+          </Link>
         </div>
 
         <section className="mt-8">

@@ -406,12 +406,12 @@ export default function AvailabilityExceptionForm({
               : "Choose the reason for the exception and who it affects."}
           </p>
         </div>
-
+        
         <div>
           <label htmlFor="exception-type" className={labelClassName}>
             Exception type <span className="text-destructive">*</span>
           </label>
-
+          
           <select
             id="exception-type"
             value={type}

@@ -182,7 +182,7 @@ export default function AvailabilityForm({
         <FiArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Availability
       </button>
-
+      
       <div>
         <h2 className="text-xl font-semibold text-foreground">
           Schedule Details
