@@ -10,6 +10,7 @@ import {
 } from "react-icons/fi";
 
 import AppointmentCancelDialog from "./appointment-cancel-dialog";
+import StartAppointmentReviewButton from "./start-appointment-review-button";
 import type { getAppointmentById } from "../data/get-appointment-by-id";
 
 type AppointmentDetailsData = NonNullable<
@@ -19,6 +20,7 @@ type AppointmentDetailsData = NonNullable<
 interface AppointmentDetailsProps {
   appointment: AppointmentDetailsData;
   canCancel?: boolean;
+  canStartReview?: boolean;
 }
 
 function formatDate(date: Date | null) {
@@ -122,6 +124,7 @@ function StatusBadge({ status }: { status: string }) {
 export default function AppointmentDetails({
   appointment,
   canCancel = false,
+  canStartReview,
 }: AppointmentDetailsProps) {
   const professionalName = appointment.professional
     ? formatName(
@@ -155,6 +158,9 @@ export default function AppointmentDetails({
   const canCancelAppointment =
     canCancel && cancellableStatuses.includes(appointment.status);
 
+  const canStartReviewAppointment =
+    canStartReview && appointment.status === "REQUESTED";
+
   return (
     <div className="space-y-6">
       {/* Appointment overview */}
@@ -178,12 +184,18 @@ export default function AppointmentDetails({
             </div>
           </div>
 
-          {canCancelAppointment && (
-            <AppointmentCancelDialog
-              appointmentId={appointment.id}
-              appointmentReference={appointment.reference}
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {canStartReviewAppointment && (
+              <StartAppointmentReviewButton appointmentId={appointment.id} />
+            )}
+
+            {canCancelAppointment && (
+              <AppointmentCancelDialog
+                appointmentId={appointment.id}
+                appointmentReference={appointment.reference}
+              />
+            )}
+          </div>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 border-t border-border pt-6 sm:grid-cols-2">
