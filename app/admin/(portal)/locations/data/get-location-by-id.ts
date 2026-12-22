@@ -11,7 +11,7 @@ export async function getLocationById(id: string) {
   if (!canReadLocations) {
     return null;
   }
-
+  
   const location = await prisma.healthcareLocation.findUnique({
     where: {
       id,

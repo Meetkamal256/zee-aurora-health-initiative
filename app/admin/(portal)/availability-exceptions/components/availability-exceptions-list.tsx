@@ -639,7 +639,7 @@ export default function AvailabilityExceptionsList({
                   >
                     Previous
                   </button>
-
+                  
                   <button
                     type="button"
                     disabled={data.currentPage >= data.totalPages}
@@ -681,7 +681,7 @@ export default function AvailabilityExceptionsList({
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
                   <FiAlertTriangle size={20} aria-hidden="true" />
                 </div>
-
+                
                 <h2
                   id="availability-exception-cancel-title"
                   className="text-lg font-semibold text-foreground"

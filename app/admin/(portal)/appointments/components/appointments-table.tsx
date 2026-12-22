@@ -1,4 +1,5 @@
-import { FiCalendar, FiClock } from "react-icons/fi";
+import Link from "next/link";
+import { FiCalendar, FiClock, FiEye } from "react-icons/fi";
 
 type AppointmentStatus =
   | "REQUESTED"
@@ -124,6 +125,7 @@ export default function AppointmentsTable({
               <th className="px-5 py-4 font-medium">Professional</th>
               <th className="px-5 py-4 font-medium">Responsible Admin</th>
               <th className="px-5 py-4 font-medium">Status</th>
+              <th className="px-5 py-4 text-right font-medium">Actions</th>
             </tr>
           </thead>
 
@@ -134,8 +136,13 @@ export default function AppointmentsTable({
                   key={appointment.id}
                   className="transition-colors hover:bg-muted/50"
                 >
-                  <td className="whitespace-nowrap px-5 py-4 font-medium text-primary">
-                    {appointment.reference}
+                  <td className="whitespace-nowrap px-5 py-4 font-medium">
+                    <Link
+                      href={`/admin/appointments/${appointment.id}`}
+                      className="text-primary transition-colors hover:text-secondary hover:underline"
+                    >
+                      {appointment.reference}
+                    </Link>
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4 font-medium text-foreground">
@@ -148,13 +155,13 @@ export default function AppointmentsTable({
 
                   <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
                     <div className="flex items-center gap-2">
-                      <FiCalendar size={15} />
+                      <FiCalendar size={15} aria-hidden="true" />
                       {formatLagosDate(appointment.preferredStartAt)}
                     </div>
 
                     {appointment.preferredStartAt && (
                       <div className="mt-1 flex items-center gap-2 text-xs">
-                        <FiClock size={13} />
+                        <FiClock size={13} aria-hidden="true" />
                         {formatLagosTime(appointment.preferredStartAt)}
                       </div>
                     )}
@@ -175,12 +182,26 @@ export default function AppointmentsTable({
                       {statusLabels[appointment.status]}
                     </span>
                   </td>
+
+                  <td className="whitespace-nowrap px-5 py-4">
+                    <div className="flex items-center justify-end">
+                      <Link
+                        href={`/admin/appointments/${appointment.id}`}
+                        title="View appointment"
+                        aria-label={`View appointment ${appointment.reference}`}
+                        className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border px-3 text-brand-grey transition hover:border-primary hover:bg-primary/5 hover:text-primary"
+                      >
+                        <FiEye size={16} aria-hidden="true" />
+                        <span className="text-xs font-medium">View</span>
+                      </Link>
+                    </div>
+                  </td>
                 </tr>
               ))
             ) : (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={8}
                   className="px-5 py-12 text-center text-sm text-brand-grey"
                 >
                   No appointment requests found.
