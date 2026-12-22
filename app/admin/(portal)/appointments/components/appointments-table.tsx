@@ -1,36 +1,95 @@
-import { FiEye } from "react-icons/fi";
+import { FiCalendar, FiClock } from "react-icons/fi";
+
+type AppointmentStatus =
+  | "REQUESTED"
+  | "UNDER_REVIEW"
+  | "PROPOSAL_SENT"
+  | "CONFIRMED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "DECLINED"
+  | "NO_SHOW"
+  | "VOIDED";
 
 export type Appointment = {
   id: string;
   reference: string;
   patientName: string;
-  patientEmail: string;
-  patientPhone: string;
-  service: string;
-  requestedDate: string;
-  requestedTime: string;
-  assignedProfessional: string | null;
-  status:
-    | "Pending"
-    | "Under Review"
-    | "Confirmed"
-    | "Rescheduled"
-    | "Cancelled"
-    | "Completed";
+  status: AppointmentStatus;
+  preferredStartAt: Date | null;
+  preferredEndAt: Date | null;
+  createdAt: Date;
+  service: {
+    id: string;
+    name: string;
+  };
+  professional: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    jobTitle: string | null;
+  } | null;
+  ownerAdmin: {
+    id: string;
+    name: string;
+  } | null;
 };
 
 interface AppointmentsTableProps {
   appointments: Appointment[];
 }
 
-const statusStyles: Record<Appointment["status"], string> = {
-  Pending: "bg-warning-muted text-warning",
-  "Under Review": "bg-info-muted text-info",
-  Confirmed: "bg-success-muted text-success",
-  Rescheduled: "bg-info-muted text-info",
-  Cancelled: "bg-danger-muted text-danger",
-  Completed: "bg-success-muted text-success",
+const statusLabels: Record<AppointmentStatus, string> = {
+  REQUESTED: "Requested",
+  UNDER_REVIEW: "Under Review",
+  PROPOSAL_SENT: "Awaiting Response",
+  CONFIRMED: "Confirmed",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  DECLINED: "Declined",
+  NO_SHOW: "No Show",
+  VOIDED: "Voided",
 };
+
+const statusStyles: Record<AppointmentStatus, string> = {
+  REQUESTED: "bg-warning-muted text-warning",
+  UNDER_REVIEW: "bg-info-muted text-info",
+  PROPOSAL_SENT: "bg-info-muted text-info",
+  CONFIRMED: "bg-success-muted text-success",
+  COMPLETED: "bg-success-muted text-success",
+  CANCELLED: "bg-danger-muted text-danger",
+  DECLINED: "bg-danger-muted text-danger",
+  NO_SHOW: "bg-danger-muted text-danger",
+  VOIDED: "bg-danger-muted text-danger",
+};
+
+function formatLagosDate(date: Date | null) {
+  if (!date) return "Not specified";
+
+  return new Intl.DateTimeFormat("en-NG", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Africa/Lagos",
+  }).format(new Date(date));
+}
+
+function formatLagosTime(date: Date | null) {
+  if (!date) return null;
+
+  return new Intl.DateTimeFormat("en-NG", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Africa/Lagos",
+  }).format(new Date(date));
+}
+
+function getProfessionalName(professional: Appointment["professional"]) {
+  if (!professional) return "Unassigned";
+
+  return `${professional.firstName} ${professional.lastName}`.trim();
+}
 
 export default function AppointmentsTable({
   appointments,
@@ -61,10 +120,10 @@ export default function AppointmentsTable({
               <th className="px-5 py-4 font-medium">Reference</th>
               <th className="px-5 py-4 font-medium">Patient</th>
               <th className="px-5 py-4 font-medium">Service</th>
-              <th className="px-5 py-4 font-medium">Requested Date</th>
+              <th className="px-5 py-4 font-medium">Preferred Date</th>
               <th className="px-5 py-4 font-medium">Professional</th>
+              <th className="px-5 py-4 font-medium">Responsible Admin</th>
               <th className="px-5 py-4 font-medium">Status</th>
-              <th className="px-5 py-4 font-medium">Action</th>
             </tr>
           </thead>
 
@@ -79,48 +138,42 @@ export default function AppointmentsTable({
                     {appointment.reference}
                   </td>
 
-                  <td className="px-5 py-4">
-                    <p className="whitespace-nowrap font-medium text-foreground">
-                      {appointment.patientName}
-                    </p>
-                    <p className="mt-1 text-xs text-brand-grey">
-                      {appointment.patientEmail}
-                    </p>
-                    <p className="mt-1 text-xs text-brand-grey">
-                      {appointment.patientPhone}
-                    </p>
+                  <td className="whitespace-nowrap px-5 py-4 font-medium text-foreground">
+                    {appointment.patientName}
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
-                    {appointment.service}
+                    {appointment.service.name}
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
-                    <p>{appointment.requestedDate}</p>
-                    <p className="mt-1 text-xs">{appointment.requestedTime}</p>
+                    <div className="flex items-center gap-2">
+                      <FiCalendar size={15} />
+                      {formatLagosDate(appointment.preferredStartAt)}
+                    </div>
+
+                    {appointment.preferredStartAt && (
+                      <div className="mt-1 flex items-center gap-2 text-xs">
+                        <FiClock size={13} />
+                        {formatLagosTime(appointment.preferredStartAt)}
+                      </div>
+                    )}
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
-                    {appointment.assignedProfessional ?? "Unassigned"}
+                    {getProfessionalName(appointment.professional)}
+                  </td>
+
+                  <td className="whitespace-nowrap px-5 py-4 text-brand-grey">
+                    {appointment.ownerAdmin?.name ?? "Unassigned"}
                   </td>
 
                   <td className="px-5 py-4">
                     <span
                       className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${statusStyles[appointment.status]}`}
                     >
-                      {appointment.status}
+                      {statusLabels[appointment.status]}
                     </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      aria-label={`View appointment ${appointment.reference}`}
-                      className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
-                    >
-                      <FiEye size={16} />
-                      View
-                    </button>
                   </td>
                 </tr>
               ))

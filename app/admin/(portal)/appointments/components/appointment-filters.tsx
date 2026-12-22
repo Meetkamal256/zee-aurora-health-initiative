@@ -2,18 +2,16 @@
 
 import { FiCalendar, FiSearch, FiX } from "react-icons/fi";
 
-const services = [
-  "Diabetes Care",
-  "Hypertension Care",
-  "Geriatric Care",
-  "Renal Care",
-  "Cancer Care",
-];
+interface AppointmentFilterService {
+  id: string;
+  name: string;
+}
 
 interface AppointmentFiltersProps {
   search: string;
   service: string;
   date: string;
+  services: AppointmentFilterService[];
   onSearchChange: (value: string) => void;
   onServiceChange: (value: string) => void;
   onDateChange: (value: string) => void;
@@ -24,13 +22,14 @@ export default function AppointmentFilters({
   search,
   service,
   date,
+  services,
   onSearchChange,
   onServiceChange,
   onDateChange,
   onClear,
 }: AppointmentFiltersProps) {
   const hasFilters = search !== "" || service !== "" || date !== "";
-  
+
   return (
     <section className="rounded-xl border border-border bg-brand-white p-5 shadow-sm">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
@@ -41,7 +40,7 @@ export default function AppointmentFilters({
           >
             Search appointments
           </label>
-          
+
           <div className="relative">
             <FiSearch
               className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-grey"
@@ -76,8 +75,8 @@ export default function AppointmentFilters({
             <option value="">All Services</option>
 
             {services.map((item) => (
-              <option key={item} value={item}>
-                {item}
+              <option key={item.id} value={item.id}>
+                {item.name}
               </option>
             ))}
           </select>
@@ -88,7 +87,7 @@ export default function AppointmentFilters({
             htmlFor="appointment-date"
             className="mb-2 block text-sm font-medium text-foreground"
           >
-            Appointment Date
+            Preferred Date
           </label>
 
           <div className="relative">

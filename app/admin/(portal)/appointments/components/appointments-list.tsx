@@ -1,139 +1,169 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import Pagination from "../../components/pagination";
 import AppointmentFilters from "./appointment-filters";
 import AppointmentStatusTabs, {
   type AppointmentStatusFilter,
 } from "./appointment-status-tabs";
-import AppointmentsTable from "./appointments-table";
-import { sampleAppointments } from "../data/data";
+import AppointmentsTable, { type Appointment } from "./appointments-table";
 
-export default function AppointmentsList() {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+interface AppointmentFilterService {
+  id: string;
+  name: string;
+}
 
-  const [activeStatus, setActiveStatus] =
-    useState<AppointmentStatusFilter>("all");
-  
-  const [search, setSearch] = useState("");
-  const [service, setService] = useState("");
-  const [date, setDate] = useState("");
-  
-  // Convert the date input value into the sample data format.
-  function formatDate(dateValue: string) {
-    const [year, month, day] = dateValue.split("-");
-    
-    const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    
-    return `${day} ${months[Number(month) - 1]} ${year}`;
+interface AppointmentsListProps {
+  appointments: Appointment[];
+  services: AppointmentFilterService[];
+  totalItems: number;
+  totalPages: number;
+  currentPage: number;
+  pageSize: number;
+  statusCounts: Record<string, number>;
+  filters: {
+    search: string;
+    status: string;
+    serviceId: string;
+    date: string;
+  };
+}
+
+export default function AppointmentsList({
+  appointments,
+  services,
+  totalItems,
+  totalPages,
+  currentPage,
+  pageSize,
+  statusCounts,
+  filters,
+}: AppointmentsListProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [isPending, startTransition] = useTransition();
+
+  const [search, setSearch] = useState(filters.search);
+
+  // Keep the search input synchronised with server-provided filters.
+  useEffect(() => {
+    setSearch(filters.search);
+  }, [filters.search]);
+
+  // Update the URL while preserving other active filters.
+  function updateQuery(updates: Record<string, string | number | null>) {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value === null || value === "") {
+        params.delete(key);
+      } else {
+        params.set(key, String(value));
+      }
+    });
+
+    const queryString = params.toString();
+
+    startTransition(() => {
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+        scroll: false,
+      });
+    });
   }
 
-  // Apply all selected filters.
-  const filteredAppointments = sampleAppointments.filter((appointment) => {
-    const matchesStatus =
-      activeStatus === "all" || appointment.status === activeStatus;
+  // Debounce search to avoid a request for every keystroke.
+  useEffect(() => {
+    if (search === filters.search) {
+      return;
+    }
 
-    const searchTerm = search.trim().toLowerCase();
+    const timeout = setTimeout(() => {
+      updateQuery({
+        search,
+        page: null,
+      });
+    }, 350);
 
-    const matchesSearch =
-      searchTerm === "" ||
-      [
-        appointment.reference,
-        appointment.patientName,
-        appointment.patientEmail,
-        appointment.patientPhone,
-      ].some((value) => value.toLowerCase().includes(searchTerm));
-
-    const matchesService = service === "" || appointment.service === service;
-
-    const matchesDate =
-      date === "" || appointment.requestedDate === formatDate(date);
-
-    return matchesStatus && matchesSearch && matchesService && matchesDate;
-  });
-
-  // Calculate pagination using the filtered records.
-  const totalItems = filteredAppointments.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-
-  const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = startIndex + pageSize;
-
-  const currentAppointments = filteredAppointments.slice(startIndex, endIndex);
+    return () => clearTimeout(timeout);
+  }, [search, filters.search]);
 
   function handleStatusChange(status: AppointmentStatusFilter) {
-    setActiveStatus(status);
-    setCurrentPage(1);
+    updateQuery({
+      status: status === "ALL" ? null : status,
+      page: null,
+    });
   }
 
   function handleSearchChange(value: string) {
     setSearch(value);
-    setCurrentPage(1);
   }
 
   function handleServiceChange(value: string) {
-    setService(value);
-    setCurrentPage(1);
+    updateQuery({
+      serviceId: value,
+      page: null,
+    });
   }
 
   function handleDateChange(value: string) {
-    setDate(value);
-    setCurrentPage(1);
+    updateQuery({
+      date: value,
+      page: null,
+    });
   }
 
   function handleClearFilters() {
     setSearch("");
-    setService("");
-    setDate("");
-    setCurrentPage(1);
+
+    updateQuery({
+      search: null,
+      serviceId: null,
+      date: null,
+      page: null,
+    });
   }
 
   function handlePageChange(page: number) {
-    setCurrentPage(page);
+    updateQuery({
+      page: page === 1 ? null : page,
+    });
   }
 
   function handlePageSizeChange(size: number) {
-    setPageSize(size);
-    setCurrentPage(1);
+    updateQuery({
+      pageSize: size === 10 ? null : size,
+      page: null,
+    });
   }
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${isPending ? "opacity-70" : ""}`}>
       <AppointmentStatusTabs
-        activeStatus={activeStatus}
+        activeStatus={filters.status as AppointmentStatusFilter}
+        statusCounts={statusCounts}
         onStatusChange={handleStatusChange}
       />
 
       <AppointmentFilters
         search={search}
-        service={service}
-        date={date}
+        service={filters.serviceId}
+        date={filters.date}
+        services={services}
         onSearchChange={handleSearchChange}
         onServiceChange={handleServiceChange}
         onDateChange={handleDateChange}
         onClear={handleClearFilters}
       />
 
-      <AppointmentsTable appointments={currentAppointments} />
+      <AppointmentsTable appointments={appointments} />
 
       <Pagination
         currentPage={currentPage}
-        totalPages={totalPages}
+        totalPages={Math.max(1, totalPages)}
         totalItems={totalItems}
         pageSize={pageSize}
         onPageChange={handlePageChange}
