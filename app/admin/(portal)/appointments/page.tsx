@@ -85,6 +85,10 @@ async function AppointmentsContent({
     notFound();
   }
 
+  const canCancelAppointments = await hasAdminPermission({
+    appointments: ["cancel"],
+  });
+
   const params = await searchParams;
 
   const page = getValidPage(getSingleParam(params.page));
@@ -160,7 +164,8 @@ async function AppointmentsContent({
 
           <Link
             href="/admin/appointments/new"
-            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-secondary hover:bg-secondary hover:text-brand-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">     
+            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-secondary hover:bg-secondary hover:text-brand-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
             <FiPlus className="h-4 w-4" aria-hidden="true" />
             New Appointment
           </Link>
@@ -189,6 +194,7 @@ async function AppointmentsContent({
             currentPage={appointmentData.currentPage}
             pageSize={appointmentData.pageSize}
             statusCounts={appointmentData.statusCounts}
+            canCancel={canCancelAppointments}
             filters={appointmentData.filters}
           />
         </section>

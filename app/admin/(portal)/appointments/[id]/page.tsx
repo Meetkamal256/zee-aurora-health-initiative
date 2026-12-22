@@ -45,6 +45,10 @@ async function AppointmentDetailsContent({
     notFound();
   }
 
+  const canCancelAppointments = await hasAdminPermissionForRole(role, {
+    appointments: ["cancel"],
+  });
+
   return (
     <main className="min-h-screen bg-muted">
       <AdminHeader
@@ -78,7 +82,10 @@ async function AppointmentDetailsContent({
             </Link>
           </div>
 
-          <AppointmentDetails appointment={appointment} />
+          <AppointmentDetails
+            appointment={appointment}
+            canCancel={canCancelAppointments}
+          />
         </div>
       </div>
     </main>

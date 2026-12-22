@@ -23,6 +23,7 @@ interface AppointmentsListProps {
   currentPage: number;
   pageSize: number;
   statusCounts: Record<string, number>;
+  canCancel?: boolean;
   filters: {
     search: string;
     status: string;
@@ -39,6 +40,7 @@ export default function AppointmentsList({
   currentPage,
   pageSize,
   statusCounts,
+  canCancel = false,
   filters,
 }: AppointmentsListProps) {
   const router = useRouter();
@@ -157,7 +159,7 @@ export default function AppointmentsList({
         onClear={handleClearFilters}
       />
 
-      <AppointmentsTable appointments={appointments} />
+      <AppointmentsTable appointments={appointments} canCancel={canCancel} />
 
       <Pagination
         currentPage={currentPage}

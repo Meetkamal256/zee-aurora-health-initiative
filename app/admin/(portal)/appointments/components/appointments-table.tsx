@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { FiCalendar, FiClock, FiEye, FiEdit2 } from "react-icons/fi";
 
+import AppointmentCancelDialog from "./appointment-cancel-dialog";
+
 type AppointmentStatus =
   | "REQUESTED"
   | "UNDER_REVIEW"
@@ -38,6 +40,7 @@ export type Appointment = {
 
 interface AppointmentsTableProps {
   appointments: Appointment[];
+  canCancel?: boolean;
 }
 
 const statusLabels: Record<AppointmentStatus, string> = {
@@ -65,6 +68,13 @@ const statusStyles: Record<AppointmentStatus, string> = {
 };
 
 const editableStatuses: AppointmentStatus[] = ["REQUESTED", "UNDER_REVIEW"];
+
+const cancellableStatuses: AppointmentStatus[] = [
+  "REQUESTED",
+  "UNDER_REVIEW",
+  "PROPOSAL_SENT",
+  "CONFIRMED",
+];
 
 function formatLagosDate(date: Date | null) {
   if (!date) return "Not specified";
@@ -96,6 +106,7 @@ function getProfessionalName(professional: Appointment["professional"]) {
 
 export default function AppointmentsTable({
   appointments,
+  canCancel = false,
 }: AppointmentsTableProps) {
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-brand-white shadow-sm">
@@ -208,6 +219,14 @@ export default function AppointmentsTable({
                         <FiEye size={16} aria-hidden="true" />
                         <span className="text-xs font-medium">View</span>
                       </Link>
+
+                      {canCancel &&
+                        cancellableStatuses.includes(appointment.status) && (
+                          <AppointmentCancelDialog
+                            appointmentId={appointment.id}
+                            appointmentReference={appointment.reference}
+                          />
+                        )}
                     </div>
                   </td>
                 </tr>
