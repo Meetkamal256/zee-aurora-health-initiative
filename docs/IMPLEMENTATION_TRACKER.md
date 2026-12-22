@@ -86,8 +86,10 @@ eligibility evaluation, healthcare
 locations, professional-location
 assignments and global/location-
 specific availability implemented;
-availability exceptions and
-broader scheduling verification
+availability exception create/view/edit/cancel
+workflows implemented and functionally
+tested; broader edge-case, permission,
+accessibility and scheduling verification
 outstanding
 
 Healthcare Services Core category and service
@@ -958,8 +960,10 @@ until eligibility is restored. Location restrictions remain outstanding.
       overlaps and activation/deactivation prerequisites.
 - [ ] Directly test PostgreSQL rejection of overlapping writes and
       acceptance of adjacent writes using rollback-safe transactions.
-- [ ] Test availability exception workflows when implemented.
-- [ ] Test responsive behaviour and accessibility.
+- [x] Test availability exception create, view, edit and cancel
+      workflows.
+- [ ] Test remaining exception edge cases, responsive behaviour
+      and accessibility.
 
 **Audit status:** The Healthcare Professionals folder has been reviewed.
 Profile creation, listing, detail viewing, profile review, operational
@@ -977,14 +981,16 @@ adjacent periods, assignment/location prerequisites and role
 permissions. A PostgreSQL exclusion constraint has been deployed to Neon
 and its definition verified; direct database behaviour tests remain
 outstanding. Availability exception creation and viewing are implemented and tested.
-The cancellation migration is deployed to Neon, and the cancellation
-workflow is implemented, functionally tested and pushed; database status
-changes, audit logging, cancellation metadata, cancelled-tab visibility
-and action restrictions were verified. The edit workflow's completion and
-functional-test status still need to be confirmed in the next handover.
-Exception date/time and scope edge cases, role/permission coverage,
-scheduling integration, responsive/accessibility and broader schedule
-edge-case testing remain outstanding. Automatic client-side refresh of
+The Availability Exceptions create, view, edit and cancel workflows
+are implemented and functionally tested. Editing includes pre-population,
+successful persistence after reopening, validation, scope-selection
+behaviour and audit logging. Cancellation is deployed to Neon and
+functionally tested, including database status changes, audit logging,
+cancellation metadata, cancelled-tab visibility and action restrictions.
+Remaining work is limited to broader exception date/time and scope edge
+cases, role/permission coverage, validation against availability schedules,
+future appointment-slot integration, responsive/accessibility checks and
+broader regular-schedule edge-case testing. Automatic client-side refresh of
 eligibility after credential changes is a deferred UX improvement.
 
 ---
@@ -1547,7 +1553,7 @@ Assignments.
 - [ ] Directly test constraint rejection/acceptance behaviour using
       rollback-safe transactions.
 
-### In Progress: Healthcare Professionals --- Availability Exceptions
+### Completed Workflows: Healthcare Professionals --- Availability Exceptions
 
 **Completed**
 
@@ -1572,13 +1578,14 @@ Assignments.
 - [x] Run `npx tsc --noEmit` and `npm run lint`.
 - [x] Commit and push the cancellation workflow.
 
-**Immediate next steps**
+**Remaining verification and integration**
 
 1. Test exception date/time boundaries, inclusive multi-day periods and
    Africa/Lagos handling.
 2. Test exception scope validation and role-based permissions.
-3. Continue with exception/availability interactions and scheduling
-   integration when appointment workflows are implemented.
+3. Verify exception interactions with existing availability schedules.
+4. Integrate exception effects into appointment slot selection when
+   appointment workflows are implemented.
 
 **Remaining Availability Work**
 
@@ -1607,14 +1614,13 @@ database-behaviour tests remain outstanding. `npx tsc --noEmit` and
 `npm run lint` passed after the application workflow and permission
 changes.
 
-### After Availability Exceptions
+### Next Major Module: Appointments
 
-1.  Complete the availability exception workflow and its tests.
-2.  Proceed to Appointments --- database-backed list and operational
-    workflows.
-3.  Integrate professional eligibility, healthcare locations, regular
-    availability and exceptions into professional selection.
-4.  Continue with other modules when their dependencies are ready.
+1. Proceed to the Appointments module: replace the hardcoded list with
+   database-backed data and implement operational workflows.
+2. Integrate professional eligibility, healthcare locations, regular
+   availability and availability exceptions into professional selection.
+3. Continue with other modules when their dependencies are ready.
 
 ---
 
@@ -1765,9 +1771,10 @@ changes.
   deactivation, reason validation, prerequisite checks, audit logging
   and role permissions.
 
-- Location-specific Availability is implemented and functionally tested.
-  Availability Exceptions remain outstanding. Appointment integration
-  will build on the completed location and availability workflows.
+- Location-specific Availability and the Availability Exception
+  create/view/edit/cancel workflows are implemented and functionally
+  tested. Remaining work is broader verification and later appointment
+  scheduling integration.
 
 - Automatic client-side refresh of eligibility after credential
   mutations is a deferred UX improvement; the server-side assignment
@@ -1877,8 +1884,8 @@ changes.
   constraint definition was verified directly in Neon. Direct
   rollback-safe behaviour tests of the constraint remain outstanding.
 
-- Availability Exceptions creation and viewing are implemented and
-  functionally tested. Supported scopes are ORGANISATION, LOCATION and
+- Availability Exceptions creation, viewing, editing and cancellation
+  are implemented and functionally tested. Supported scopes are ORGANISATION, LOCATION and
   PROFESSIONAL. Supported types are ANNUAL_LEAVE, SICK_LEAVE, TRAINING,
   PERSONAL, ORGANISATION_CLOSURE and OTHER. The form supports all-day
   and timed periods, inclusive date ranges, optional notes and optional
@@ -1926,9 +1933,9 @@ changes.
   Inspect the existing edit page, data functions, form and update action
   before making changes.
 
-- After Availability Exceptions are completed, proceed to Appointments,
-  integrating eligibility, locations, regular availability and
-  exceptions into professional selection.
+- Availability Exceptions core workflows are complete. Proceed to
+  Appointments, integrating eligibility, locations, regular availability
+  and exceptions into professional selection.
 
 - The database-level availability constraint is implemented in
   migration
