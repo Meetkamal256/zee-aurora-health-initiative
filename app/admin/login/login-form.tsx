@@ -1,23 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 
 export default function LoginForm() {
-  const router = useRouter();
-  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    
+
     setErrorMessage("");
     setIsLoading(true);
 
@@ -27,20 +24,20 @@ export default function LoginForm() {
         password,
         rememberMe,
       });
-      
+
       if (error) {
         setErrorMessage("Invalid email address or password.");
         return;
       }
-      
-      router.push("/admin/dashboard");
+
+      // Force a fresh server request using the newly established session.
+      window.location.replace("/admin/dashboard");
     } catch {
       setErrorMessage("Unable to sign in. Please try again.");
-    } finally {
       setIsLoading(false);
     }
   }
-  
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Email */}
@@ -51,7 +48,7 @@ export default function LoginForm() {
         >
           Email Address <span className="text-danger">*</span>
         </label>
-        
+
         <input
           id="email"
           name="email"

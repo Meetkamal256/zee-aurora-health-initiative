@@ -77,8 +77,11 @@ Module Status
 Dashboard Overview UI implemented; live data
 integration not audited
 
-Appointments Initial UI implemented;
-operational workflows outstanding
+Appointments Database-backed listing, admin creation,
+details, editing and cancellation implemented;
+appointment review, professional assignment,
+proposals, patient responses, rescheduling
+and notifications outstanding
 
 Healthcare Professionals Profiles, credentials,
 professional-service assignments,
@@ -152,53 +155,133 @@ audited.
 
 ### Current status
 
-The appointments page and its filters, list, table and status tabs
-exist. The page currently uses hardcoded demonstration data. The
-operational appointment workflow has not been implemented.
+The appointments module now uses database-backed records. The admin
+workflow includes appointment listing, search and filters, administrator
+creation, individual details, editing of eligible requests and
+cancellation. Appointment review and the remaining scheduling lifecycle
+are not yet implemented.
 
-### 4.1 Appointment request creation
+### 4.1 Implemented appointment request management
 
-- [ ] Implement public website appointment requests.
-- [ ] Implement appointment creation by authorised administrators.
-- [ ] Support WEBSITE and ADMIN appointment sources.
-- [ ] Capture patient name and required phone number.
-- [ ] Capture optional email and patient message.
-- [ ] Capture service and preferred date/time/period.
-- [ ] Support booking on behalf of another person, including patient
-      and representative details.
-- [ ] Record privacy acknowledgement, timestamp and policy version.
-- [ ] Keep marketing consent separate from required privacy
-      acknowledgement.
-- [ ] Generate unique, non-reusable human-readable appointment
-      references.
-- [ ] Implement server-side validation, Turnstile verification, rate
-      limiting and duplicate-submission protection.
+- [x] Replace the demonstration appointment list with database-backed
+      appointment records.
+- [x] Implement search by reference, patient name, email and phone.
+- [x] Implement status tabs/counts, service filtering and date filtering.
+- [x] Implement pagination and page-size selection.
+- [x] Display patient, service, preferred date/time, professional,
+      responsible administrator and status.
+- [x] Implement administrator-created appointment requests.
+- [x] Support ADMIN, PHONE, EMAIL, WHATSAPP and OTHER sources.
+- [x] Capture patient or representative contact details.
+- [x] Capture service, appointment mode, optional location, preferred
+      date/time and additional notes.
+- [x] Validate selected service and appointment mode server-side.
+- [x] Create admin requests in REQUESTED status; do not automatically
+      assign a healthcare professional, create a proposal or confirm
+      the appointment.
+- [x] Record creator and responsible-admin ownership separately from
+      healthcare-professional assignment.
+- [x] Record initial status and admin assignment history and write an
+      audit-log entry.
+- [x] Implement individual appointment details, including patient and
+      contact information, service/scheduling snapshots, ownership,
+      status history, assignment history and record metadata.
+- [x] Implement editing for REQUESTED and UNDER_REVIEW appointments.
+- [x] Pre-populate the edit form and persist permitted patient/contact,
+      service, mode, location, preferred date/time and note changes.
+- [x] Preserve appointment status, creator, responsible administrator,
+      professional assignment and privacy acknowledgement during edits.
+- [x] Allow an existing inactive service/location to remain selected
+      when editing an appointment, but prevent newly selecting an
+      inactive service/location.
+- [x] Record appointment edits with previous/new values in the audit log.
+- [x] Enforce server-side read, create and update permissions.
 
-### 4.2 Appointment lifecycle and history
+### 4.2 Appointment cancellation
 
-- [ ] Implement valid server-side status transitions.
-- [ ] Support PENDING, UNDER_REVIEW, AWAITING_PATIENT_RESPONSE,
-      CONFIRMED, CANCELLED, COMPLETED, NO_SHOW and VOIDED.
+**Implemented and functionally tested**
+
+- [x] Implement the `appointments.cancel` permission check on the
+      server-side cancellation action.
+- [x] Expose the Cancel Appointment action only when the administrator
+      has cancellation permission and the appointment is in a
+      cancellable status.
+- [x] Allow cancellation from both the appointment details page and
+      appointments table.
+- [x] Use a custom cancellation dialog with a required reason; do not
+      use browser-native confirmation.
+- [x] Support PATIENT_REQUEST, PROFESSIONAL_UNAVAILABLE,
+      LOCATION_UNAVAILABLE, ORGANISATION_CLOSURE, SCHEDULING_CONFLICT,
+      DUPLICATE_REQUEST, SERVICE_UNAVAILABLE and OTHER reasons.
+- [x] Restrict cancellation to REQUESTED, UNDER_REVIEW, PROPOSAL_SENT
+      and CONFIRMED appointments.
+- [x] Reject cancellation of terminal/non-cancellable statuses.
+- [x] Update the appointment to CANCELLED and persist the cancellation
+      reason without deleting the appointment.
+- [x] Record the previous/new status, actor, timestamp and reason in
+      appointment status history.
+- [x] Write the `APPOINTMENT_CANCELLED` audit-log entry in the
+      cancellation transaction.
+- [x] Use a transaction and conditional status update to protect against
+      concurrent cancellation attempts.
+- [x] Release active HELD and CONFIRMED appointment reservations.
+- [x] Withdraw outstanding DRAFT and AWAITING_RESPONSE proposals and
+      revoke unused response tokens.
+- [x] Cancel PENDING appointment notification-outbox records.
+- [x] Keep sent or already-processing notifications unchanged; sent
+      communications cannot be recalled.
+- [x] Run `npx tsc --noEmit` and `npm run lint` successfully.
+- [x] Functionally test cancellation of a REQUESTED appointment.
+- [x] Verify the appointment status changes to CANCELLED and the
+      selected cancellation reason is displayed.
+- [x] Verify status history records the cancellation, administrator
+      attribution, timestamp and reason.
+- [x] Verify the `APPOINTMENT_CANCELLED` audit-log entry directly.
+- [x] Verify the cancellation dialog works from the details page and
+      appointments table and correct its layout for table usage.
+
+**Deferred cancellation integration tests**
+
+- [ ] Test proposal withdrawal, response-token revocation and
+      reservation release after proposal/hold workflows are implemented.
+- [ ] Test cancellation of appointments in UNDER_REVIEW, PROPOSAL_SENT
+      and CONFIRMED states when those workflows can create the relevant
+      records.
+- [ ] Test cancellation of pending notification-outbox records when
+      notification creation is implemented.
+- [ ] Test cancellation permission across all relevant roles and direct
+      server-action denial.
+- [ ] Test concurrent cancellation and terminal-status rejection.
+
+### 4.3 Appointment review and lifecycle
+
+- [ ] Implement authorised review and processing of incoming requests.
+- [ ] Implement valid server-side status transitions and prevent
+      unsupported transitions.
+- [ ] Support the implemented status model: REQUESTED, UNDER_REVIEW,
+      PROPOSAL_SENT, CONFIRMED, COMPLETED, CANCELLED, DECLINED,
+      NO_SHOW and VOIDED.
 - [ ] Implement append-only appointment history.
 - [ ] Record actor, previous/new values, reason and timestamp.
 - [ ] Preserve the distinction between CANCELLED and VOIDED.
 - [ ] Restrict voiding to authorised roles and require a reason.
 - [ ] Never delete appointment records.
 
-### 4.3 Administrator workload and assignment
+### 4.4 Administrator workload and assignment
 
-- [ ] Track workload ownership separately from professional
-      assignment.
-- [ ] Start website requests unassigned.
+- [x] Track workload ownership separately from professional assignment.
+- [x] Admin-created requests are owned by the creating administrator.
+- [x] Record initial admin assignment history.
+- [ ] Start public website requests unassigned.
 - [ ] Implement authorised assignment and reassignment.
-- [ ] Record assignment history.
+- [ ] Record assignment/reassignment history.
 - [ ] Identify outstanding appointments owned by deactivated
       administrators.
 - [ ] Require reassignment of their outstanding appointments.
 - [ ] Show unassigned requests, administrator workload and
       action-required appointments on the dashboard.
 
-### 4.4 Professional selection and availability
+### 4.5 Professional selection and availability
 
 - [ ] Select professionals based on service eligibility, credentials,
       appointment mode, location and availability.
@@ -211,7 +294,7 @@ operational appointment workflow has not been implemented.
 - [ ] Implement minimum notice and maximum booking-window rules.
 - [ ] Support authorised overrides with reasons where permitted.
 
-### 4.5 Appointment proposals and patient responses
+### 4.6 Appointment proposals and patient responses
 
 - [ ] Implement appointment proposals and temporary slot holds.
 - [ ] Set the default response window to 48 hours.
@@ -226,19 +309,22 @@ operational appointment workflow has not been implemented.
 - [ ] Make acceptance atomic to prevent double booking.
 - [ ] Return declined proposals to UNDER_REVIEW.
 
-### 4.6 Rescheduling and cancellation
+### 4.7 Rescheduling and cancellation integration
 
 - [ ] Implement staff-managed patient rescheduling requests.
 - [ ] Preserve the original confirmed slot until the replacement
       proposal is accepted.
 - [ ] Hold replacement slots while proposals are active.
-- [ ] Release replacement holds after proposal expiry or decline.
-- [ ] Implement cancellation with actor, timestamp and reason.
-- [ ] Invalidate outstanding proposals and tokens after cancellation.
+- [x] Implement the core administrator cancellation action and
+      cancellation history/audit logging (see 4.2).
+- [x] Implement cancellation-side handling for existing reservation,
+      proposal, response-token and pending notification records.
+- [ ] Functionally test proposal/hold/token cleanup once those workflows
+      exist.
 - [ ] Ensure cancellation leaves no active reminders.
 - [ ] Notify relevant patient contacts after applicable changes.
 
-### 4.7 Scheduling and reminders
+### 4.8 Scheduling and reminders
 
 - [ ] Use Africa/Lagos for scheduling and display.
 - [ ] Store timestamps in UTC.
@@ -255,21 +341,36 @@ operational appointment workflow has not been implemented.
 - [ ] Create manual follow-up tasks when required contact channels are
       unavailable.
 
-### 4.8 Appointment testing
+### 4.9 Appointment testing
 
-- [ ] Test public and admin appointment creation.
-- [ ] Test status transitions and history.
+- [x] Test database-backed listing, search, status tabs, service/date
+      filters and clear-filter behaviour.
+- [x] Test administrator appointment creation and persistence.
+- [x] Test appointment details navigation and displayed record history.
+- [x] Test editing, field pre-population, persistence and validation.
+- [x] Test retaining an existing inactive service/location and
+      preventing newly selecting inactive options.
+- [x] Verify appointment edit audit logging.
+- [x] Test cancellation from the details page and appointments table.
+- [x] Test required cancellation reason and successful cancellation.
+- [x] Verify cancellation status history, administrator attribution
+      and audit logging.
+- [x] Run `npx tsc --noEmit` and `npm run lint` after the cancellation
+      implementation.
+- [ ] Test pagination with enough records to cross a page boundary.
+- [ ] Test appointment review and status transitions.
 - [ ] Test assignment and reassignment.
 - [ ] Test professional eligibility and availability.
 - [ ] Test proposal expiry and token security.
 - [ ] Test patient acceptance and decline.
-- [ ] Test rescheduling and preservation of the original confirmed
-      slot.
-- [ ] Test cancellation and reminder invalidation.
+- [ ] Test rescheduling and preservation of the original confirmed slot.
+- [ ] Test proposal withdrawal, reservation release and token revocation
+      after cancellation.
+- [ ] Test reminder invalidation, notification failures, retries and
+      idempotency.
 - [ ] Test concurrent booking and double-booking protection.
 - [ ] Test timezone handling and reminder scheduling.
-- [ ] Test notification failures, retries and idempotency.
-- [ ] Test role permissions.
+- [ ] Test role permissions across all appointment actions.
 
 **Dependencies:** Healthcare Services, Healthcare Professionals,
 eligibility, locations and availability.
@@ -1348,18 +1449,19 @@ are sufficiently complete.
 
 ## 10. Current Implementation Order
 
-**Tracker update: 22 December 2026.** Professional Location Assignments,
-location-specific Availability and the database-level availability
-overlap constraint have been implemented. Availability Exceptions
-creation and viewing are implemented and tested. The cancellation
-migration is deployed to Neon; the cancellation action, custom
-confirmation modal, transactional audit logging and cancellation
-metadata are implemented, functionally tested, committed and pushed.
-TypeScript and lint checks passed. The edit workflow's completion and
-functional-test status still need to be confirmed. Exception edge cases,
-role/permission coverage, scheduling integration and responsive/
-accessibility checks remain open. The direct database-behaviour test for
-the availability exclusion constraint remains an explicit follow-up.
+**Tracker update: 22 December 2026.** The Appointments module now has a
+database-backed listing, administrator-created requests, individual
+details, editing of REQUESTED/UNDER_REVIEW records and a functionally
+tested administrator cancellation workflow. Cancellation status history
+and audit logging were verified. Proposal/hold/token cleanup is
+implemented in the cancellation transaction but its integration tests
+are deferred until proposal creation exists. TypeScript and lint checks
+passed. The next appointment milestone is the review and processing
+workflow, followed by professional assignment and proposals. Availability
+exception edge cases, role/permission coverage, scheduling integration
+and responsive/accessibility checks remain open. Direct database
+behaviour tests for the availability exclusion constraint remain an
+explicit follow-up.
 
 ### Completed: Service Pricing and Appointment Modes
 
@@ -1614,13 +1716,22 @@ database-behaviour tests remain outstanding. `npx tsc --noEmit` and
 `npm run lint` passed after the application workflow and permission
 changes.
 
-### Next Major Module: Appointments
+### Next Appointment Implementation Order
 
-1. Proceed to the Appointments module: replace the hardcoded list with
-   database-backed data and implement operational workflows.
-2. Integrate professional eligibility, healthcare locations, regular
-   availability and availability exceptions into professional selection.
-3. Continue with other modules when their dependencies are ready.
+1. Implement appointment review and processing for incoming REQUESTED
+   appointments, including authorised transitions to UNDER_REVIEW.
+2. Implement professional assignment, using current service eligibility,
+   credentials, appointment modes, locations, regular availability and
+   availability exceptions.
+3. Implement appointment proposals, temporary slot holds and secure
+   patient response tokens.
+4. Implement patient acceptance/decline and confirmation.
+5. Implement rescheduling, reminders/notifications and follow-up tasks.
+6. Complete deferred cancellation integration tests once proposal,
+   reservation and notification workflows can generate their records.
+
+The appointments list, administrator creation, details, editing and
+core cancellation workflow are already implemented. Do not rebuild them.
 
 ---
 
@@ -1961,7 +2072,21 @@ changes.
 - Appointment acceptance is not the public appointment booking
   workflow.
 
-- Appointments currently use hardcoded demonstration data.
+- The Appointments module is now database-backed. Administrator
+  creation, listing/search/filters, details, editing of REQUESTED and
+  UNDER_REVIEW requests, and core cancellation are implemented.
+- Appointment cancellation was functionally tested from both the details
+  page and appointments table. The CANCELLED status, cancellation reason,
+  status-history actor/timestamp/reason and `APPOINTMENT_CANCELLED` audit
+  entry were verified.
+- Cancellation transaction logic also withdraws outstanding proposals,
+  revokes unused response tokens, releases active reservations and
+  cancels PENDING appointment notifications. Integration tests for these
+  related records are deferred until proposal/hold/notification workflows
+  are implemented.
+- The next appointment feature is review and processing of incoming
+  requests. Do not restart the completed listing, admin creation,
+  details, editing or cancellation workflows.
 
 - Dashboard live-data coverage has not been audited.
 
