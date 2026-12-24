@@ -11,6 +11,7 @@ import {
 import AdminHeader from "../../components/admin-header";
 import AdminLoading from "../../components/admin-loading";
 import { getAppointmentById } from "../data/get-appointment-by-id";
+import { getAssignableProfessionals } from "../data/get-assignable-professionals";
 import AppointmentDetails from "../components/appointment-details";
 
 interface AppointmentDetailsPageProps {
@@ -53,6 +54,15 @@ async function AppointmentDetailsContent({
     appointments: ["update"],
   });
 
+  const canAssignAppointments = await hasAdminPermissionForRole(role, {
+    appointments: ["assign"],
+  });
+
+  // Load candidates only when assignment is permitted and the appointment is eligible for review.
+  const assignableProfessionals = canAssignAppointments
+    ? await getAssignableProfessionals(id)
+    : null;
+
   return (
     <main className="min-h-screen bg-muted">
       <AdminHeader
@@ -90,6 +100,8 @@ async function AppointmentDetailsContent({
             appointment={appointment}
             canCancel={canCancelAppointments}
             canStartReview={canStartReviewAppointments}
+            canAssignProfessional={canAssignAppointments}
+            assignableProfessionals={assignableProfessionals}
           />
         </div>
       </div>

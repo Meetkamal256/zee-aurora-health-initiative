@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)\
-**Last updated:** 22 December 2026\
+**Last updated:** 24 December 2026\
 **Status:** Active development\
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -79,9 +79,11 @@ integration not audited
 
 Appointments Database-backed listing, admin creation,
 details, editing and cancellation implemented;
-appointment review, professional assignment,
-proposals, patient responses, rescheduling
-and notifications outstanding
+review workflow and professional assignment
+implemented; availability evaluator and
+unit-test foundation created; proposals,
+patient responses, rescheduling and
+notifications outstanding
 
 Healthcare Professionals Profiles, credentials,
 professional-service assignments,
@@ -255,14 +257,31 @@ are not yet implemented.
 
 ### 4.3 Appointment review and lifecycle
 
-- [ ] Implement authorised review and processing of incoming requests.
-- [ ] Implement valid server-side status transitions and prevent
-      unsupported transitions.
+**Review workflow — implemented**
+
+- [x] Implement the authorised action to move an appointment from
+      REQUESTED to UNDER_REVIEW.
+- [x] Enforce the appointment update permission server-side.
+- [x] Use a conditional status update inside a database transaction so
+      concurrent or stale review attempts cannot silently overwrite a
+      changed status.
+- [x] Record the status transition in appointment history and the audit
+      log.
+- [x] Keep review separate from professional assignment and scheduling:
+      starting review does not assign a professional, create a proposal,
+      reserve a slot or confirm an appointment.
+
+**Outstanding lifecycle work**
+
+- [ ] Implement the remaining valid server-side status transitions and
+      prevent unsupported transitions.
 - [ ] Support the implemented status model: REQUESTED, UNDER_REVIEW,
       PROPOSAL_SENT, CONFIRMED, COMPLETED, CANCELLED, DECLINED,
       NO_SHOW and VOIDED.
-- [ ] Implement append-only appointment history.
-- [ ] Record actor, previous/new values, reason and timestamp.
+- [x] Record status-transition actor, previous/new status, timestamp and
+      applicable reason for the implemented review and cancellation
+      workflows.
+- [ ] Complete the remaining append-only appointment history workflows.
 - [ ] Preserve the distinction between CANCELLED and VOIDED.
 - [ ] Restrict voiding to authorised roles and require a reason.
 - [ ] Never delete appointment records.
@@ -273,26 +292,135 @@ are not yet implemented.
 - [x] Admin-created requests are owned by the creating administrator.
 - [x] Record initial admin assignment history.
 - [ ] Start public website requests unassigned.
-- [ ] Implement authorised assignment and reassignment.
-- [ ] Record assignment/reassignment history.
+- [ ] Implement authorised workload-owner assignment and reassignment.
+- [ ] Record workload-owner reassignment history.
 - [ ] Identify outstanding appointments owned by deactivated
       administrators.
 - [ ] Require reassignment of their outstanding appointments.
 - [ ] Show unassigned requests, administrator workload and
       action-required appointments on the dashboard.
 
+**Professional assignment — implemented and functionally tested**
+
+- [x] Implement professional assignment for appointments in
+      UNDER_REVIEW status.
+- [x] Use current professional/service eligibility evaluation,
+      appointment-mode compatibility and location assignment checks.
+- [x] Prevent assigning a professional who is not approved and
+      operationally active, is not actively assigned to the service,
+      is ineligible for the service, or does not support the selected
+      appointment mode.
+- [x] Keep professional assignment separate from administrator workload
+      ownership.
+- [x] Record assignment history and audit logging.
+- [x] Require a reason when replacing an existing professional
+      assignment.
+- [x] Use a transaction and concurrency-safe update behaviour for
+      assignment changes.
+- [x] Restrict assignment to UNDER_REVIEW for the current workflow.
+- [x] Do not treat professional assignment as a reservation or
+      confirmation; availability is checked later when proposing a slot.
+- [x] Functionally test the professional assignment workflow.
+
+**Assignment constraints for later lifecycle work**
+
+- [ ] Before allowing reassignment after a proposal is sent, withdraw the
+      outstanding proposal, release its reservation and revoke its unused
+      response token.
+- [ ] Confirmed appointments must use the rescheduling workflow rather
+      than ordinary professional reassignment.
+- [ ] Do not automatically cancel existing appointments if professional
+      eligibility later changes; flag affected records for administrator
+      review.
+
 ### 4.5 Professional selection and availability
 
-- [ ] Select professionals based on service eligibility, credentials,
-      appointment mode, location and availability.
-- [ ] Prevent selection of ineligible professionals.
-- [ ] Check regular availability, confirmed bookings, active proposal
-      holds, leave, exceptions and closures.
-- [ ] Support location- and appointment-mode-aware availability.
-- [ ] Prevent overlapping appointments across locations.
-- [ ] Implement database-level double-booking protection.
+**Availability evaluation — implemented as a server-side pre-check**
+
+- [x] Create `evaluate-appointment-availability.ts` to evaluate a
+      proposed appointment slot against the current professional,
+      service, professional-service assignment and eligibility rules.
+- [x] Validate the supplied appointment interval and service default
+      duration.
+- [x] Calculate the reserved interval using the service buffer after
+      the appointment.
+- [x] Interpret appointment dates and times using Africa/Lagos.
+- [x] Check professional location assignment and active location status
+      when a location is supplied; require a location for IN_PERSON.
+- [x] Check active organisation-wide, location-wide and
+      professional-specific availability exceptions.
+- [x] Check global and location-specific regular availability using the
+      agreed location/mode rules.
+- [x] Check overlapping HELD and CONFIRMED appointment reservations.
+- [x] Keep the evaluator as a pre-check; proposal/reservation creation
+      must still be transactional and protected by the database
+      exclusion constraint.
+
+**Important scheduling decisions**
+
+- The service buffer is applied after the appointment. For example, an
+  appointment ending at 11:00 with a 15-minute buffer reserves the
+  professional until 11:15.
+- The full appointment-plus-buffer interval must fit inside availability
+  and must be checked for reservation conflicts.
+- Use half-open reservation intervals `[)` so adjacent bookings are
+  permitted when the earlier reserved interval ends exactly when the
+  next appointment begins.
+- Global IN_PERSON availability applies to every active location to
+  which the professional is assigned. Location-specific availability
+  applies only at its linked location.
+- Location-wide exceptions also block HOME_VISIT appointments when the
+  appointment is associated with that location.
+- Only ACTIVE availability exceptions block a proposed slot.
+- Expired HELD reservations must be explicitly transitioned to EXPIRED
+  by the proposal workflow; an elapsed `expiresAt` value alone does not
+  change the reservation status.
+- Professional assignment does not check calendar availability. The
+  availability evaluator is used later when selecting/proposing a slot.
+
+**Integration testing — completed (24 December 2026)**
+
+- [x] Add a reusable fixture in
+      `tests/appointments/fixtures/appointment-availability.ts` that
+      creates isolated test records and cleans up dependent records in a
+      safe order.
+- [x] Add database-backed integration tests in
+      `tests/appointments/availability/evaluate-appointment-availability.integration.test.ts`.
+- [x] Verify valid appointment availability and invalid interval/duration
+      rejection.
+- [x] Verify professional existence, profile approval and operational
+      status checks.
+- [x] Verify service existence, activation and eligibility checks.
+- [x] Verify professional-service assignment and assignment status.
+- [x] Verify service and professional-assignment appointment-mode
+      compatibility.
+- [x] Verify IN_PERSON location requirements, professional-location
+      assignment status and healthcare location status.
+- [x] Verify active organisation-wide, location-wide, professional-wide
+      and professional-and-location availability exceptions.
+- [x] Verify location-scoped exceptions do not block appointments outside
+      their selected location.
+- [x] Verify cancelled availability exceptions do not block appointments.
+- [x] Run the integration suite against the isolated Neon `testing`
+      branch: 22 tests passed (24 December 2026).
+
+**Outstanding**
+
+- [ ] Extend evaluator integration coverage for regular availability
+      boundaries, buffer boundaries and HELD/CONFIRMED reservation
+      conflicts.
+- [ ] Review whether proposal scheduling should use appointment duration
+      and buffer snapshots rather than current service settings.
+- [ ] Review whether virtual appointments with a supplied location should
+      require an active professional-location assignment.
+- [ ] Revisit reservation exclusion parameters so excluding an
+      appointment does not unintentionally hide unrelated reservations
+      belonging to the same appointment.
+- [ ] Implement transactional reservation creation and retain the
+      database-level double-booking protection.
 - [ ] Implement minimum notice and maximum booking-window rules.
-- [ ] Support authorised overrides with reasons where permitted.
+- [ ] Support authorised scheduling overrides with reasons where
+      permitted.
 
 ### 4.6 Appointment proposals and patient responses
 
@@ -343,6 +471,43 @@ are not yet implemented.
 
 ### 4.9 Appointment testing
 
+**Automated test foundation — implemented**
+
+- [x] Install Vitest 4.1.12 as a development dependency.
+- [x] Add `npm test` (`vitest run`) and `npm run test:watch` scripts.
+- [x] Configure Vitest with the project `@/` path alias and Node test
+      environment.
+- [x] Add unit tests for the extracted appointment availability utility
+      functions.
+- [x] Verify interval validation, expected duration, post-appointment
+      buffer calculation, Lagos date/time conversion and
+      availability-window boundaries.
+- [x] Run `npm test`: 2 test files and 13 tests passed (23 December 2026).
+- [x] Run `npx tsc --noEmit` successfully after the availability
+      evaluator refactor (23 December 2026).
+- [x] Run `npm run lint` successfully after the availability evaluator
+      refactor (23 December 2026).
+- [x] Create a dedicated Neon `testing` branch from `development` for
+      future integration tests.
+- [x] Create a separate `.env.test` configuration using the testing
+      branch's pooled `DATABASE_URL` and direct `DIRECT_URL`.
+- [x] Add a `DATABASE_BRANCH=testing` marker and Vitest configuration
+      checks to prevent running tests without the expected test
+      environment and connection endpoint types.
+- [x] Confirm `.env*` is ignored by Git, protecting `.env.test` and
+      database credentials.
+
+**Important testing boundary**
+
+- The utility suite contains 12 unit tests, and `tests/setup.test.ts` is
+  a Vitest setup/smoke test rather than an appointment business-rule test.
+- The evaluator now has 22 passing database-backed integration tests
+  against the isolated Neon `testing` branch (24 December 2026).
+- The current integration suite covers professional/service eligibility,
+  modes, location validation and availability exception scopes. Regular
+  availability boundary, buffer-boundary and reservation-conflict
+  integration coverage remains outstanding.
+
 - [x] Test database-backed listing, search, status tabs, service/date
       filters and clear-filter behaviour.
 - [x] Test administrator appointment creation and persistence.
@@ -359,8 +524,13 @@ are not yet implemented.
       implementation.
 - [ ] Test pagination with enough records to cross a page boundary.
 - [ ] Test appointment review and status transitions.
-- [ ] Test assignment and reassignment.
-- [ ] Test professional eligibility and availability.
+- [x] Test professional assignment for an UNDER_REVIEW appointment.
+- [ ] Test reassignment edge cases and reason validation more broadly.
+- [x] Test professional eligibility, service/assignment modes,
+      location validation and availability exception scope handling
+      through the evaluator's 22 passing Neon integration tests.
+- [ ] Extend evaluator integration tests for regular availability
+      boundaries, buffer boundaries and reservation conflicts.
 - [ ] Test proposal expiry and token security.
 - [ ] Test patient acceptance and decline.
 - [ ] Test rescheduling and preservation of the original confirmed slot.
@@ -1449,19 +1619,24 @@ are sufficiently complete.
 
 ## 10. Current Implementation Order
 
-**Tracker update: 22 December 2026.** The Appointments module now has a
+**Tracker update: 24 December 2026.** The Appointments module has a
 database-backed listing, administrator-created requests, individual
-details, editing of REQUESTED/UNDER_REVIEW records and a functionally
-tested administrator cancellation workflow. Cancellation status history
-and audit logging were verified. Proposal/hold/token cleanup is
-implemented in the cancellation transaction but its integration tests
-are deferred until proposal creation exists. TypeScript and lint checks
-passed. The next appointment milestone is the review and processing
-workflow, followed by professional assignment and proposals. Availability
-exception edge cases, role/permission coverage, scheduling integration
-and responsive/accessibility checks remain open. Direct database
-behaviour tests for the availability exclusion constraint remain an
-explicit follow-up.
+details, editing, cancellation, the REQUESTED-to-UNDER_REVIEW review
+action and professional assignment for UNDER_REVIEW appointments.
+Professional assignment uses the existing eligibility rules and checks
+service, mode and location compatibility; it does not reserve a slot.
+The appointment availability evaluator is implemented as a server-side
+pre-check. Its utility suite has 12 unit tests, and its Neon `testing`
+branch integration suite now has 22 passing tests covering eligibility,
+modes, location validation and availability exception scopes. Vitest
+uses `.env.test` safeguards and a dedicated Neon `testing` branch created
+from `development`. TypeScript and lint checks passed after the
+evaluator refactor. Further integration coverage for regular availability
+boundaries, buffer boundaries and reservation conflicts remains
+outstanding. Proposal/hold, patient response, confirmation, rescheduling,
+reminders and follow-up work remain outstanding. Direct database
+behaviour tests for the availability exclusion constraint also remain
+outstanding.
 
 ### Completed: Service Pricing and Appointment Modes
 
@@ -1718,17 +1893,23 @@ changes.
 
 ### Next Appointment Implementation Order
 
-1. Implement appointment review and processing for incoming REQUESTED
-   appointments, including authorised transitions to UNDER_REVIEW.
-2. Implement professional assignment, using current service eligibility,
-   credentials, appointment modes, locations, regular availability and
-   availability exceptions.
+1. Extend `evaluateAppointmentAvailability` integration coverage on the
+   isolated Neon `testing` branch for regular availability boundaries,
+   buffer boundaries and HELD/CONFIRMED reservation conflicts.
+2. Address the evaluator review items recorded in section 4.5 before
+   relying on it for proposal creation, especially duration/buffer
+   snapshots, virtual appointments with a supplied location and
+   reservation exclusion behaviour.
 3. Implement appointment proposals, temporary slot holds and secure
-   patient response tokens.
-4. Implement patient acceptance/decline and confirmation.
+   patient response tokens. Create reservations transactionally and
+   retain database-level double-booking protection.
+4. Implement patient acceptance/decline and confirmation, including
+   expiry handling, late acceptance rechecks and atomic state changes.
 5. Implement rescheduling, reminders/notifications and follow-up tasks.
 6. Complete deferred cancellation integration tests once proposal,
    reservation and notification workflows can generate their records.
+7. Directly test the deployed availability exclusion constraint using
+   rollback-safe integration tests on the testing branch.
 
 The appointments list, administrator creation, details, editing and
 core cancellation workflow are already implemented. Do not rebuild them.
@@ -2084,9 +2265,10 @@ core cancellation workflow are already implemented. Do not rebuild them.
   cancels PENDING appointment notifications. Integration tests for these
   related records are deferred until proposal/hold/notification workflows
   are implemented.
-- The next appointment feature is review and processing of incoming
-  requests. Do not restart the completed listing, admin creation,
-  details, editing or cancellation workflows.
+- Appointment review (REQUESTED to UNDER_REVIEW) and professional
+  assignment for UNDER_REVIEW appointments are implemented. Do not
+  rebuild these workflows or the completed listing, admin creation,
+  details, editing or cancellation features.
 
 - Dashboard live-data coverage has not been audited.
 
@@ -2102,3 +2284,166 @@ core cancellation workflow are already implemented. Do not rebuild them.
 
 - Update this tracker after meaningful milestones, keeping completed
   work, pending work and the immediate next step accurate.
+
+## 12. 23 December 2026 Handover — Appointment Review, Assignment and Testing
+
+### Completed since the 22 December tracker
+
+**Appointment review**
+
+- The `start-appointment-review.ts` server action is implemented.
+- It moves eligible REQUESTED appointments to UNDER_REVIEW using a
+  conditional update in a transaction.
+- It records appointment status history and an audit-log entry.
+- Starting review does not assign a professional, reserve a slot or
+  create a proposal.
+
+**Professional assignment**
+
+- The appointment professional-assignment workflow is implemented
+  and functionally tested.
+- Assignment is restricted to UNDER_REVIEW appointments.
+- It uses the existing professional eligibility evaluator and checks
+  service assignment, supported appointment modes and location
+  assignment.
+- Assignment history and audit logging are recorded.
+- Reassignment requires a reason.
+- Assignment does not perform calendar availability checks and does
+  not reserve or confirm an appointment.
+- Reassignment after a proposal is sent must later withdraw the old
+  proposal, release its reservation and revoke its unused response
+  token. Confirmed appointments must use rescheduling.
+
+**Appointment availability evaluator**
+
+- Added
+  `app/admin/(portal)/appointments/lib/evaluate-appointment-availability.ts`.
+- The evaluator checks professional/service state and eligibility,
+  appointment mode, location assignment, active availability
+  exceptions, regular availability and HELD/CONFIRMED reservation
+  conflicts.
+- It applies the service buffer after the appointment and checks the
+  complete reserved interval against availability and reservations.
+- It uses Africa/Lagos for local calendar interpretation.
+- It is a pre-check only. Proposal creation and reservation must still
+  be transactional and protected by the deployed PostgreSQL exclusion
+  constraint.
+- The evaluator's initial database-backed integration suite now passes
+  22 tests against the isolated Neon `testing` branch (24 December 2026).
+  Coverage includes professional/service eligibility, mode compatibility,
+  location validation and active/cancelled exception scopes. Regular
+  availability boundary, buffer-boundary and reservation-conflict tests
+  remain outstanding.
+
+**Extracted availability utilities and unit tests**
+
+- Added
+  `app/admin/(portal)/appointments/lib/appointment-availability-utils.ts`.
+- Added
+  `app/admin/(portal)/appointments/lib/appointment-availability-utils.test.ts`.
+- The 12 utility tests cover interval validity, expected duration,
+  buffer calculation without mutating the original date, Lagos
+  conversion across UTC date boundaries, and availability-window
+  boundaries.
+- Added `tests/setup.test.ts` as a basic Vitest smoke test.
+- Latest `npm test` result: 2 files passed, 13 tests passed.
+
+**Vitest and isolated database test setup**
+
+- Installed Vitest `4.1.12`.
+- Added scripts:
+  - `npm test` — `vitest run`
+  - `npm run test:watch` — `vitest`
+- Added root `vitest.config.ts`, retaining the `@/` alias and Node
+  environment.
+- Vitest explicitly loads `.env.test` and checks:
+  - `DATABASE_BRANCH=testing`
+  - both `DATABASE_URL` and `DIRECT_URL` are present;
+  - `DATABASE_URL` is pooled and `DIRECT_URL` is direct;
+  - both connection strings point to the same Neon endpoint.
+- Created a Neon branch named `testing`, with `development` as its
+  parent.
+- `.env.test` contains only the testing branch credentials. The actual
+  connection strings must never be committed or pasted into chat.
+- The existing `.gitignore` rule `.env*` already protects `.env.test`;
+  no `.gitignore` change was required.
+- Latest `npx tsc --noEmit` and `npm run lint` both completed
+  successfully after the evaluator refactor.
+
+### Current immediate next step
+
+Extend the appointment availability evaluator integration suite against
+the isolated Neon `testing` branch. The initial 22-test suite now passes.
+Next cover regular availability boundaries, buffer boundaries and
+HELD/CONFIRMED reservation conflicts. Continue using the reusable fixture
+and safe cleanup approach; never run destructive test setup against
+`development` or `production`.
+
+### Current known review items before proposal scheduling
+
+- Decide whether scheduling uses appointment duration and buffer
+  snapshots or current service values.
+- Review location assignment checks for virtual appointments when a
+  location is supplied.
+- Review the reservation query's appointment exclusion behaviour;
+  excluding an appointment should not accidentally exclude unrelated
+  reservations associated with it.
+- Preserve transactional reservation creation and the PostgreSQL
+  exclusion constraint as the final double-booking protection.
+- Ensure expired HELD reservations are explicitly changed to EXPIRED
+  before treating their slot as available.
+
+---
+
+## 13. 24 December 2026 Handover — Availability Evaluator Integration Tests
+
+### Completed
+
+- Added reusable test fixture:
+  `tests/appointments/fixtures/appointment-availability.ts`.
+- Added database-backed evaluator integration suite:
+  `tests/appointments/availability/evaluate-appointment-availability.integration.test.ts`.
+- The fixture creates isolated user, service category, professional,
+  healthcare service, professional-service assignment and regular
+  availability records in the Neon `testing` branch. It removes
+  dependent records in cleanup.
+- The integration suite verifies:
+  - Valid appointment availability.
+  - Invalid appointment interval and incorrect service duration.
+  - Missing, unapproved and operationally inactive professionals.
+  - Missing, inactive and unapproved services.
+  - Missing and inactive professional-service assignments.
+  - Unsupported service and assignment appointment modes.
+  - IN_PERSON location requirement.
+  - Missing, inactive and unassigned professional-location/location
+    combinations.
+  - Active organisation-wide, location-wide, professional-wide and
+    professional-and-location exceptions.
+  - Location-scoped exceptions do not block appointments outside the
+    selected location.
+  - Cancelled exceptions do not block appointment availability.
+- The cancelled-exception test creates an ACTIVE exception and then
+  updates it to CANCELLED with `cancelledAt` and `cancelledById`. This
+  follows the database `availability_exceptions_cancellation_state_check`
+  constraint rather than inserting an invalid cancelled record directly.
+- Final command:
+  `npx vitest run tests/appointments/availability/evaluate-appointment-availability.integration.test.ts`
+- Confirmed result: **1 test file passed; 22 tests passed; 0 failed**
+  (24 December 2026).
+
+### Remaining evaluator test coverage
+
+- [ ] Test regular availability schedule boundaries and effective dates
+      through the evaluator.
+- [ ] Test appointment-plus-buffer boundaries.
+- [ ] Test overlapping HELD and CONFIRMED reservations.
+- [ ] Test reservation exclusion parameters and appointment exclusions.
+- [ ] Continue reviewing evaluator behaviour before implementing
+      proposal/hold creation.
+
+### Immediate next step
+
+Continue extending evaluator integration tests for regular availability,
+buffer boundaries and reservation conflicts. Do not begin proposal
+creation until the evaluator review items and transactional reservation
+design are addressed.

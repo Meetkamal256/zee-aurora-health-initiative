@@ -160,7 +160,7 @@ export async function createAvailabilityException(
       message: "The end date cannot be earlier than the start date.",
     };
   }
-
+  
   const professionalId =
     typeof input.professionalId === "string" && input.professionalId.trim()
       ? input.professionalId.trim()

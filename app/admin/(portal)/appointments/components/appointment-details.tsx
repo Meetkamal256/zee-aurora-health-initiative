@@ -13,14 +13,23 @@ import AppointmentCancelDialog from "./appointment-cancel-dialog";
 import StartAppointmentReviewButton from "./start-appointment-review-button";
 import type { getAppointmentById } from "../data/get-appointment-by-id";
 
+import AssignProfessionalDialog from "./assign-professional-dialog";
+import type { getAssignableProfessionals } from "../data/get-assignable-professionals";
+
 type AppointmentDetailsData = NonNullable<
   Awaited<ReturnType<typeof getAppointmentById>>
 >;
+
+type AssignableProfessionalsData = NonNullable<
+  Awaited<ReturnType<typeof getAssignableProfessionals>>
+> | null;
 
 interface AppointmentDetailsProps {
   appointment: AppointmentDetailsData;
   canCancel?: boolean;
   canStartReview?: boolean;
+  canAssignProfessional?: boolean;
+  assignableProfessionals?: AssignableProfessionalsData;
 }
 
 function formatDate(date: Date | null) {
@@ -125,6 +134,8 @@ export default function AppointmentDetails({
   appointment,
   canCancel = false,
   canStartReview,
+  canAssignProfessional = false,
+  assignableProfessionals = null,
 }: AppointmentDetailsProps) {
   const professionalName = appointment.professional
     ? formatName(
@@ -189,6 +200,17 @@ export default function AppointmentDetails({
               <StartAppointmentReviewButton appointmentId={appointment.id} />
             )}
 
+            {canAssignProfessional &&
+              appointment.status === "UNDER_REVIEW" &&
+              assignableProfessionals && (
+                <AssignProfessionalDialog
+                  appointmentId={appointment.id}
+                  appointmentReference={appointment.reference}
+                  currentProfessionalName={professionalName}
+                  assignmentData={assignableProfessionals}
+                />
+              )}
+            
             {canCancelAppointment && (
               <AppointmentCancelDialog
                 appointmentId={appointment.id}
