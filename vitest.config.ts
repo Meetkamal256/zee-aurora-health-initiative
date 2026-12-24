@@ -18,6 +18,16 @@ if (!env.DATABASE_URL || !env.DIRECT_URL) {
   );
 }
 
+if (!env.NOTIFICATION_PAYLOAD_ENCRYPTION_KEY) {
+  throw new Error(
+    "NOTIFICATION_PAYLOAD_ENCRYPTION_KEY must be configured in .env.test.",
+  );
+}
+
+if (!env.APP_URL) {
+  throw new Error("APP_URL must be configured in .env.test.");
+}
+
 const pooledUrl = new URL(env.DATABASE_URL);
 const directUrl = new URL(env.DIRECT_URL);
 
@@ -39,6 +49,9 @@ if (pooledUrl.hostname.replace("-pooler", "") !== directUrl.hostname) {
 // Make the testing credentials available before test modules are loaded.
 process.env.DATABASE_URL = env.DATABASE_URL;
 process.env.DIRECT_URL = env.DIRECT_URL;
+process.env.NOTIFICATION_PAYLOAD_ENCRYPTION_KEY =
+  env.NOTIFICATION_PAYLOAD_ENCRYPTION_KEY;
+process.env.APP_URL = env.APP_URL;
 
 export default defineConfig({
   resolve: {
@@ -62,4 +75,3 @@ export default defineConfig({
     include: ["**/*.test.ts", "**/*.spec.ts"],
   },
 });
-

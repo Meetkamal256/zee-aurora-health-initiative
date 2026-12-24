@@ -58,6 +58,7 @@ describe("Notification claiming integration", () => {
     expect(claimed).not.toBeNull();
     expect(claimed?.id).toBe(notification.id);
     expect(claimed?.processingToken).toBeTruthy();
+    expect(claimed?.idempotencyKey).toBe(notification.idempotencyKey);
 
     const updated = await prisma.notificationOutbox.findUnique({
       where: { id: notification.id },

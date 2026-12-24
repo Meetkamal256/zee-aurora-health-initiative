@@ -211,17 +211,57 @@ export async function cancelAppointment(
           });
         }
 
-        // 7. Cancel pending appointment notifications.
-        await tx.notificationOutbox.updateMany({
-          where: {
-            appointmentId,
-            status: "PENDING",
-          },
-          data: {
-            status: "CANCELLED",
-            cancelledAt,
-          },
-        });
+        // 7. Cancel pending notifications and processing notifications
+        // whose provider request has not started.
+        //
+        // This conditional UPDATE competes with the worker's atomic
+        // provider-start update on the same outbox row. Whichever
+        // update succeeds first determines whether the email can start.
+        const cancelledNotifications = await tx.$queryRaw<{ id: string }[]>`
+          UPDATE notification_outbox
+          SET
+            status = 'CANCELLED'::"NotificationStatus",
+            "cancelledAt" = ${cancelledAt},
+            "processingStartedAt" = NULL,
+            "processingToken" = NULL,
+            "providerRequestStartedAt" = NULL,
+            "updatedAt" = ${cancelledAt}
+          WHERE
+            "appointmentId" = ${appointmentId}
+            AND (
+              status = 'PENDING'::"NotificationStatus"
+              OR (
+                status = 'PROCESSING'::"NotificationStatus"
+                AND "providerRequestStartedAt" IS NULL
+              )
+            )
+          RETURNING id
+        `;
+
+        const cancelledNotificationIds = cancelledNotifications.map(
+          (notification) => notification.id,
+        );
+
+        // Mark corresponding unfinished attempts as cancelled.
+        // Only notifications actually cancelled by the UPDATE above
+        // are included, so an in-flight provider request is unaffected.
+        const cancelledAttempts =
+          cancelledNotificationIds.length > 0
+            ? await tx.notificationAttempt.updateMany({
+                where: {
+                  outboxId: {
+                    in: cancelledNotificationIds,
+                  },
+                  status: "PROCESSING",
+                },
+                data: {
+                  status: "CANCELLED",
+                  completedAt: cancelledAt,
+                  errorMessage:
+                    "Notification was cancelled before provider submission.",
+                },
+              })
+            : { count: 0 };
 
         // 8. Record appointment status history.
         await tx.appointmentStatusHistory.create({
@@ -255,6 +295,8 @@ export async function cancelAppointment(
               cancellationReason,
               releasedReservationCount: releasedReservations.count,
               withdrawnProposalCount: outstandingProposals.length,
+              cancelledNotificationCount: cancelledNotificationIds.length,
+              cancelledNotificationAttemptCount: cancelledAttempts.count,
             },
           },
         });
@@ -266,6 +308,8 @@ export async function cancelAppointment(
       },
       {
         isolationLevel: "Serializable",
+        maxWait: 10_000,
+        timeout: 30_000,
       },
     );
 

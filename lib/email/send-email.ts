@@ -2,33 +2,48 @@ import "server-only";
 
 import { resend } from "@/lib/email/resend";
 
+export const EMAIL_REQUEST_TIMEOUT_MS = 30_000;
+
 type SendEmailInput = {
   to: string;
   subject: string;
   html: string;
   text?: string;
+  idempotencyKey: string;
 };
 
 export async function sendEmail(input: SendEmailInput) {
-  const { data, error } = await resend.emails.send({
-    from: "ZAHI <onboarding@resend.dev>",
-    to: input.to,
-    subject: input.subject,
-    html: input.html,
-    ...(input.text ? { text: input.text } : {}),
-  });
+  const timeoutSignal = AbortSignal.timeout(EMAIL_REQUEST_TIMEOUT_MS);
+
+  const { data, error } = await resend.emails.send(
+    {
+      from: "ZAHI <onboarding@resend.dev>",
+      to: input.to,
+      subject: input.subject,
+      html: input.html,
+      ...(input.text ? { text: input.text } : {}),
+    },
+    {
+      idempotencyKey: input.idempotencyKey,
+      signal: timeoutSignal,
+    },
+  );
 
   if (error) {
-    console.error("Email delivery failed:", error.message);
-    
+    const errorMessage = timeoutSignal.aborted
+      ? `Email request timed out after ${EMAIL_REQUEST_TIMEOUT_MS / 1000} seconds.`
+      : error.message;
+
+    console.error("Email delivery failed:", errorMessage);
+
     return {
-      success: false,
-      error: error.message,
+      success: false as const,
+      error: errorMessage,
     };
   }
-  
+
   return {
-    success: true,
+    success: true as const,
     messageId: data?.id,
   };
 }

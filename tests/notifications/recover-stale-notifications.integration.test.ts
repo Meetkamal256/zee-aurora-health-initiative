@@ -16,15 +16,15 @@ const createdIds: string[] = [];
 const STALE_NOTIFICATION_ERROR =
   "Notification processing was interrupted. Email delivery outcome is unknown.";
 
-/**
- * Creates a notification that is already PROCESSING.
- * By default, its processing start time is older than the recovery timeout.
- */
+const STALE_BEFORE_PROVIDER_SUBMISSION_ERROR =
+  "Notification processing was interrupted before provider submission. Email was not sent.";
+
 async function createProcessingNotification(
   suffix: string,
   processingStartedAt = new Date(
     Date.now() - (STALE_NOTIFICATION_TIMEOUT_MINUTES + 1) * 60_000,
   ),
+  providerRequestStartedAt: Date | null = null,
 ) {
   const notification = await prisma.notificationOutbox.create({
     data: {
@@ -41,6 +41,7 @@ async function createProcessingNotification(
       scheduledAt: new Date(Date.now() - 60_000),
       processingStartedAt,
       processingToken: randomUUID(),
+      providerRequestStartedAt,
     },
   });
 
@@ -49,10 +50,6 @@ async function createProcessingNotification(
   return notification;
 }
 
-/**
- * Creates an attempt belonging to a notification.
- * This lets us simulate workers that crashed at different stages.
- */
 async function createAttempt(
   outboxId: string,
   attemptNumber: number,
@@ -70,7 +67,6 @@ async function createAttempt(
 
 describe("Stale notification recovery integration", () => {
   afterAll(async () => {
-    // Delete attempts before their parent notifications to respect the foreign key.
     if (createdIds.length > 0) {
       await prisma.$transaction(async (tx) => {
         await tx.notificationAttempt.deleteMany({
@@ -84,9 +80,17 @@ describe("Stale notification recovery integration", () => {
     }
   });
 
-  // An unfinished attempt should be marked FAILED and the notification requeued.
-  it("recovers a stale notification with an unfinished attempt", async () => {
-    const notification = await createProcessingNotification("unfinished");
+  it("recovers a stale notification with an unfinished attempt after provider submission started", async () => {
+    const providerRequestStartedAt = new Date(
+      Date.now() - (STALE_NOTIFICATION_TIMEOUT_MINUTES + 1) * 60_000,
+    );
+
+    const notification = await createProcessingNotification(
+      "unfinished",
+      undefined,
+      providerRequestStartedAt,
+    );
+
     const attempt = await createAttempt(notification.id, 1, "PROCESSING");
 
     const result = await recoverStaleNotifications({
@@ -107,7 +111,13 @@ describe("Stale notification recovery integration", () => {
     expect(updatedNotification?.status).toBe("PENDING");
     expect(updatedNotification?.processingToken).toBeNull();
     expect(updatedNotification?.processingStartedAt).toBeNull();
+    expect(updatedNotification?.providerRequestStartedAt).toBeNull();
     expect(updatedNotification?.lastError).toBe(STALE_NOTIFICATION_ERROR);
+
+    // Recovery must preserve the original idempotency key.
+    expect(updatedNotification?.idempotencyKey).toBe(
+      notification.idempotencyKey,
+    );
 
     const updatedAttempt = await prisma.notificationAttempt.findUnique({
       where: { id: attempt.id },
@@ -118,8 +128,7 @@ describe("Stale notification recovery integration", () => {
     expect(updatedAttempt?.completedAt).toBeInstanceOf(Date);
   });
 
-  // If the worker crashed before creating an attempt, recovery must create one.
-  it("records an interrupted attempt when no attempt exists", async () => {
+  it("records an interrupted attempt when no attempt exists and provider submission never started", async () => {
     const notification = await createProcessingNotification("no-attempt");
 
     const result = await recoverStaleNotifications({
@@ -141,11 +150,19 @@ describe("Stale notification recovery integration", () => {
     expect(attempts[0]).toMatchObject({
       attemptNumber: 1,
       status: "FAILED",
-      errorMessage: STALE_NOTIFICATION_ERROR,
+      errorMessage: STALE_BEFORE_PROVIDER_SUBMISSION_ERROR,
     });
+
+    const updatedNotification = await prisma.notificationOutbox.findUnique({
+      where: { id: notification.id },
+    });
+
+    expect(updatedNotification?.providerRequestStartedAt).toBeNull();
+    expect(updatedNotification?.lastError).toBe(
+      STALE_BEFORE_PROVIDER_SUBMISSION_ERROR,
+    );
   });
 
-  // A notification still within the 10-minute processing window must be untouched.
   it("does not recover a notification that is not yet stale", async () => {
     const recentStart = new Date(Date.now() - 2 * 60_000);
     const notification = await createProcessingNotification(
@@ -171,13 +188,20 @@ describe("Stale notification recovery integration", () => {
     expect(unchanged?.status).toBe("PROCESSING");
     expect(unchanged?.processingToken).toBe(notification.processingToken);
     expect(unchanged?.processingStartedAt).toEqual(recentStart);
+    expect(unchanged?.providerRequestStartedAt).toBeNull();
   });
 
-  // Once the fifth attempt is interrupted, no further retry should be scheduled.
-  it("marks a notification FAILED when the maximum attempts are exhausted", async () => {
-    const notification = await createProcessingNotification("exhausted");
+  it("marks a notification FAILED when the maximum attempts are exhausted after provider submission started", async () => {
+    const providerRequestStartedAt = new Date(
+      Date.now() - (STALE_NOTIFICATION_TIMEOUT_MINUTES + 1) * 60_000,
+    );
 
-    // Simulate four previous failed attempts before the current interrupted attempt.
+    const notification = await createProcessingNotification(
+      "exhausted",
+      undefined,
+      providerRequestStartedAt,
+    );
+
     for (let attemptNumber = 1; attemptNumber <= 4; attemptNumber++) {
       await createAttempt(notification.id, attemptNumber, "FAILED");
     }
@@ -206,6 +230,7 @@ describe("Stale notification recovery integration", () => {
     expect(updatedNotification?.status).toBe("FAILED");
     expect(updatedNotification?.processingToken).toBeNull();
     expect(updatedNotification?.processingStartedAt).toBeNull();
+    expect(updatedNotification?.providerRequestStartedAt).toBeNull();
     expect(updatedNotification?.lastError).toBe(STALE_NOTIFICATION_ERROR);
 
     const updatedAttempt = await prisma.notificationAttempt.findUnique({
@@ -216,8 +241,6 @@ describe("Stale notification recovery integration", () => {
     expect(updatedAttempt?.errorMessage).toBe(STALE_NOTIFICATION_ERROR);
   });
 
-  // A SENT attempt means the provider accepted the email.
-  // Recovery must reconcile the outbox instead of sending it again.
   it("marks the outbox SENT when the latest attempt was already successful", async () => {
     const notification = await createProcessingNotification("already-sent");
     const attempt = await createAttempt(notification.id, 1, "SENT");
@@ -248,13 +271,11 @@ describe("Stale notification recovery integration", () => {
       where: { outboxId: notification.id },
     });
 
-    // Recovery must not create another attempt for an already-sent email.
     expect(attempts).toHaveLength(1);
     expect(attempts[0].id).toBe(attempt.id);
     expect(attempts[0].status).toBe("SENT");
   });
 
-  // An already recorded failure should be reused, not duplicated.
   it("reuses the latest failed attempt when recovering a notification", async () => {
     const notification = await createProcessingNotification("already-failed");
 
@@ -278,80 +299,70 @@ describe("Stale notification recovery integration", () => {
     expect(updatedNotification?.status).toBe("PENDING");
     expect(updatedNotification?.processingToken).toBeNull();
     expect(updatedNotification?.processingStartedAt).toBeNull();
+    expect(updatedNotification?.providerRequestStartedAt).toBeNull();
 
     const attempts = await prisma.notificationAttempt.findMany({
       where: { outboxId: notification.id },
     });
 
-    // The existing failed attempt should be reused without creating a duplicate.
     expect(attempts).toHaveLength(1);
     expect(attempts[0].id).toBe(attempt.id);
     expect(attempts[0].status).toBe("FAILED");
   });
 
-  // Recovery must process only the configured batch size per run.
-  // Remaining stale notifications should be recovered by subsequent runs.
-  it(
-    "recovers no more than the configured batch size per run",
-    async () => {
-      const notificationIds: string[] = [];
+  it("recovers no more than the configured batch size per run", async () => {
+    const notificationIds: string[] = [];
 
-      // Create one more stale notification than the recovery batch limit.
-      for (
-        let index = 0;
-        index < MAX_STALE_NOTIFICATIONS_PER_RECOVERY + 1;
-        index++
-      ) {
-        const notification = await createProcessingNotification(
-          `batch-limit-${index}`,
-        );
+    for (
+      let index = 0;
+      index < MAX_STALE_NOTIFICATIONS_PER_RECOVERY + 1;
+      index++
+    ) {
+      const notification = await createProcessingNotification(
+        `batch-limit-${index}`,
+      );
 
-        notificationIds.push(notification.id);
-      }
+      notificationIds.push(notification.id);
+    }
 
-      // The first run should recover exactly the configured batch size.
-      const firstResult = await recoverStaleNotifications({
-        notificationIds,
-      });
+    const firstResult = await recoverStaleNotifications({
+      notificationIds,
+    });
 
-      expect(firstResult).toEqual({
-        recovered: MAX_STALE_NOTIFICATIONS_PER_RECOVERY,
-        requeued: MAX_STALE_NOTIFICATIONS_PER_RECOVERY,
-        sent: 0,
-        failed: 0,
-      });
+    expect(firstResult).toEqual({
+      recovered: MAX_STALE_NOTIFICATIONS_PER_RECOVERY,
+      requeued: MAX_STALE_NOTIFICATIONS_PER_RECOVERY,
+      sent: 0,
+      failed: 0,
+    });
 
-      // One notification should still be PROCESSING.
-      const remainingAfterFirstRun = await prisma.notificationOutbox.count({
-        where: {
-          id: { in: notificationIds },
-          status: "PROCESSING",
-        },
-      });
-      
-      expect(remainingAfterFirstRun).toBe(1);
-      
-      // A second run should recover the remaining notification.
-      const secondResult = await recoverStaleNotifications({
-        notificationIds,
-      });
-      
-      expect(secondResult).toEqual({
-        recovered: 1,
-        requeued: 1,
-        sent: 0,
-        failed: 0,
-      });
-      
-      const remainingAfterSecondRun = await prisma.notificationOutbox.count({
-        where: {
-          id: { in: notificationIds },
-          status: "PROCESSING",
-        },
-      });
-      expect(remainingAfterSecondRun).toBe(0);
-    },
-    30_000,
-  );
+    const remainingAfterFirstRun = await prisma.notificationOutbox.count({
+      where: {
+        id: { in: notificationIds },
+        status: "PROCESSING",
+      },
+    });
+
+    expect(remainingAfterFirstRun).toBe(1);
+
+    const secondResult = await recoverStaleNotifications({
+      notificationIds,
+    });
+
+    expect(secondResult).toEqual({
+      recovered: 1,
+      requeued: 1,
+      sent: 0,
+      failed: 0,
+    });
+
+    const remainingAfterSecondRun = await prisma.notificationOutbox.count({
+      where: {
+        id: { in: notificationIds },
+        status: "PROCESSING",
+      },
+    });
+
+    expect(remainingAfterSecondRun).toBe(0);
+  }, 30_000);
 });
-

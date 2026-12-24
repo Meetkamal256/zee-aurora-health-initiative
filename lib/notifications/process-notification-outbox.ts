@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { sendEmail } from "@/lib/email/send-email";
 
 import { claimNextEmailNotification } from "./claim-notification";
+import { decryptNotificationPayload } from "./secure-payload";
 import { parseEmailNotificationPayload } from "./email-payload";
 import {
   getNotificationRetryDelay,
@@ -15,14 +16,9 @@ type ProcessingResult =
   | { status: "SENT"; notificationId: string }
   | { status: "RETRY_SCHEDULED"; notificationId: string; retryAt: Date }
   | { status: "FAILED"; notificationId: string; error: string }
+  | { status: "CANCELLED"; notificationId: string }
   | { status: "OWNERSHIP_LOST"; notificationId: string };
 
-/**
- * Records the delivery result and updates the outbox atomically.
- *
- * The outbox ownership check happens first. If the worker has lost
- * ownership, its attempt must not be modified.
- */
 async function completeNotificationAttempt(input: {
   notificationId: string;
   processingToken: string;
@@ -34,7 +30,6 @@ async function completeNotificationAttempt(input: {
 }) {
   const now = new Date();
 
-  // Calculate the delay before the next attempt, if one is allowed.
   const retryDelay =
     input.error && !input.permanentFailure
       ? getNotificationRetryDelay(input.attemptNumber)
@@ -49,7 +44,6 @@ async function completeNotificationAttempt(input: {
       : null;
 
   return prisma.$transaction(async (tx) => {
-    // Only the worker holding the current processing token may update this job.
     const outboxUpdate = await tx.notificationOutbox.updateMany({
       where: {
         id: input.notificationId,
@@ -64,6 +58,7 @@ async function completeNotificationAttempt(input: {
               lastError: input.error,
               processingStartedAt: null,
               processingToken: null,
+              providerRequestStartedAt: null,
             }
           : {
               status: "PENDING",
@@ -71,6 +66,7 @@ async function completeNotificationAttempt(input: {
               lastError: input.error,
               processingStartedAt: null,
               processingToken: null,
+              providerRequestStartedAt: null,
             }
         : {
             status: "SENT",
@@ -82,7 +78,6 @@ async function completeNotificationAttempt(input: {
           },
     });
 
-    // Do not modify the attempt if this worker no longer owns the notification.
     if (outboxUpdate.count !== 1) {
       return {
         ownershipRetained: false,
@@ -91,7 +86,6 @@ async function completeNotificationAttempt(input: {
       };
     }
 
-    // The outbox update and attempt update commit or roll back together.
     await tx.notificationAttempt.update({
       where: { id: input.attemptId },
       data: {
@@ -111,9 +105,61 @@ async function completeNotificationAttempt(input: {
 }
 
 /**
- * Records a delivery failure and determines whether the notification
- * should be retried or permanently marked as failed.
+ * Records that the worker is about to submit the email to the provider.
+ *
+ * This update and appointment cancellation compete on the same outbox row.
+ * If cancellation wins first, the worker must not call the provider.
  */
+async function startProviderRequest(input: {
+  notificationId: string;
+  processingToken: string;
+  attemptId: string;
+}): Promise<"STARTED" | "CANCELLED" | "OWNERSHIP_LOST"> {
+  return prisma.$transaction(async (tx) => {
+    const update = await tx.notificationOutbox.updateMany({
+      where: {
+        id: input.notificationId,
+        status: "PROCESSING",
+        processingToken: input.processingToken,
+        providerRequestStartedAt: null,
+      },
+      data: {
+        providerRequestStartedAt: new Date(),
+      },
+    });
+
+    if (update.count === 1) {
+      return "STARTED";
+    }
+
+    const notification = await tx.notificationOutbox.findUnique({
+      where: { id: input.notificationId },
+      select: { status: true },
+    });
+
+    if (notification?.status === "CANCELLED") {
+      // Cancellation may have happened before the attempt was created.
+      // Only change an attempt that is still awaiting provider submission.
+      await tx.notificationAttempt.updateMany({
+        where: {
+          id: input.attemptId,
+          status: "PROCESSING",
+        },
+        data: {
+          status: "CANCELLED",
+          completedAt: new Date(),
+          errorMessage:
+            "Notification was cancelled before provider submission.",
+        },
+      });
+
+      return "CANCELLED";
+    }
+
+    return "OWNERSHIP_LOST";
+  });
+}
+
 async function handleDeliveryFailure(input: {
   notificationId: string;
   processingToken: string;
@@ -150,29 +196,35 @@ async function handleDeliveryFailure(input: {
 
 /**
  * Claims and processes one pending email notification.
- *
- * This function does not run continuously. A background worker will
- * eventually call it repeatedly to process queued notifications.
  */
 export async function processNextEmailNotification(): Promise<ProcessingResult> {
   const notification = await claimNextEmailNotification();
 
-  // No eligible notification is currently waiting.
   if (!notification) {
     return { status: "IDLE" };
   }
 
-  // Validate the recipient and stored email content before sending.
   const recipientEmail = notification.recipientEmail?.trim();
-  const payload = parseEmailNotificationPayload(notification.payload);
 
-  // Determine the next attempt number from the notification's history.
+  // Decrypt encrypted payloads before validating them.
+  // Existing plaintext notification payloads remain supported.
+  let payload: ReturnType<typeof parseEmailNotificationPayload> = null;
+  let payloadDecryptionError = false;
+
+  try {
+    const decryptedPayload = decryptNotificationPayload(notification.payload);
+
+    payload = parseEmailNotificationPayload(decryptedPayload);
+  } catch {
+    // Do not log the payload or response token if decryption fails.
+    payloadDecryptionError = true;
+  }
+
   const attemptNumber =
     (await prisma.notificationAttempt.count({
       where: { outboxId: notification.id },
     })) + 1;
 
-  // Never create an additional attempt beyond the configured limit.
   if (attemptNumber > MAX_NOTIFICATION_ATTEMPTS) {
     const error = "Maximum notification attempts exceeded.";
 
@@ -188,6 +240,7 @@ export async function processNextEmailNotification(): Promise<ProcessingResult> 
         lastError: error,
         processingStartedAt: null,
         processingToken: null,
+        providerRequestStartedAt: null,
       },
     });
 
@@ -196,7 +249,7 @@ export async function processNextEmailNotification(): Promise<ProcessingResult> 
       : { status: "OWNERSHIP_LOST", notificationId: notification.id };
   }
 
-  // Create an attempt record before contacting the email provider.
+  // Create an attempt record before processing the notification.
   const attempt = await prisma.notificationAttempt.create({
     data: {
       outboxId: notification.id,
@@ -205,11 +258,13 @@ export async function processNextEmailNotification(): Promise<ProcessingResult> 
     },
   });
 
-  // Invalid recipients and payloads cannot be fixed by retrying.
+  // Invalid or undecryptable payloads must never reach the email provider.
   if (!recipientEmail || !payload) {
     const error = !recipientEmail
       ? "Notification recipient email is missing."
-      : "Notification email payload is invalid.";
+      : payloadDecryptionError
+        ? "Notification email payload could not be decrypted."
+        : "Notification email payload is invalid.";
 
     const completion = await completeNotificationAttempt({
       notificationId: notification.id,
@@ -225,8 +280,29 @@ export async function processNextEmailNotification(): Promise<ProcessingResult> 
       : { status: "OWNERSHIP_LOST", notificationId: notification.id };
   }
 
-  // Only the actual email request is inside this try/catch.
-  // Database completion errors must not be mistaken for email delivery failures.
+  // Atomically mark the provider request as started.
+  // If cancellation already won, the provider is never called.
+  const providerStart = await startProviderRequest({
+    notificationId: notification.id,
+    processingToken: notification.processingToken,
+    attemptId: attempt.id,
+  });
+
+  if (providerStart === "CANCELLED") {
+    return {
+      status: "CANCELLED",
+      notificationId: notification.id,
+    };
+  }
+
+  if (providerStart === "OWNERSHIP_LOST") {
+    return {
+      status: "OWNERSHIP_LOST",
+      notificationId: notification.id,
+    };
+  }
+
+  // Submit the decrypted and validated email to the provider.
   let deliveryResult;
 
   try {
@@ -235,6 +311,7 @@ export async function processNextEmailNotification(): Promise<ProcessingResult> 
       subject: payload.subject,
       html: payload.html,
       text: payload.text,
+      idempotencyKey: notification.idempotencyKey,
     });
   } catch (error) {
     const message =
@@ -249,7 +326,6 @@ export async function processNextEmailNotification(): Promise<ProcessingResult> 
     });
   }
 
-  // Resend may return an error without throwing an exception.
   if (!deliveryResult.success) {
     return handleDeliveryFailure({
       notificationId: notification.id,
@@ -262,7 +338,7 @@ export async function processNextEmailNotification(): Promise<ProcessingResult> 
     });
   }
 
-  // Record successful delivery separately from the provider request.
+  // Record successful delivery only if this worker still owns the notification.
   const completion = await completeNotificationAttempt({
     notificationId: notification.id,
     processingToken: notification.processingToken,

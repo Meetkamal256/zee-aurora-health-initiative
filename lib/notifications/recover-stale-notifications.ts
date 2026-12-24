@@ -16,6 +16,9 @@ export const MAX_STALE_NOTIFICATIONS_PER_RECOVERY = 20;
 const STALE_NOTIFICATION_ERROR =
   "Notification processing was interrupted. Email delivery outcome is unknown.";
 
+const STALE_BEFORE_PROVIDER_SUBMISSION_ERROR =
+  "Notification processing was interrupted before provider submission. Email was not sent.";
+
 type RecoverStaleNotificationsInput = {
   // Optional filter allows integration tests to recover only their own records.
   // When omitted, the function checks all stale notifications.
@@ -32,16 +35,16 @@ export async function recoverStaleNotifications(
   input: RecoverStaleNotificationsInput = {},
 ) {
   const now = new Date();
-  
+
   const staleBefore = new Date(
     now.getTime() - STALE_NOTIFICATION_TIMEOUT_MINUTES * 60_000,
   );
-  
+
   // An explicitly empty list means there is nothing to recover.
   if (input.notificationIds?.length === 0) {
     return { recovered: 0, requeued: 0, sent: 0, failed: 0 };
   }
-  
+
   return prisma.$transaction(
     async (tx) => {
       // Select only stale notifications. SKIP LOCKED prevents another
@@ -53,9 +56,14 @@ export async function recoverStaleNotifications(
               id: string;
               processingToken: string | null;
               processingStartedAt: Date;
+              providerRequestStartedAt: Date | null;
             }[]
           >`
-            SELECT id, "processingToken", "processingStartedAt"
+            SELECT
+              id,
+              "processingToken",
+              "processingStartedAt",
+              "providerRequestStartedAt"
             FROM notification_outbox
             WHERE status = 'PROCESSING'::"NotificationStatus"
               AND "processingStartedAt" IS NOT NULL
@@ -70,9 +78,14 @@ export async function recoverStaleNotifications(
               id: string;
               processingToken: string | null;
               processingStartedAt: Date;
+              providerRequestStartedAt: Date | null;
             }[]
           >`
-            SELECT id, "processingToken", "processingStartedAt"
+            SELECT
+              id,
+              "processingToken",
+              "processingStartedAt",
+              "providerRequestStartedAt"
             FROM notification_outbox
             WHERE status = 'PROCESSING'::"NotificationStatus"
               AND "processingStartedAt" IS NOT NULL
@@ -81,23 +94,23 @@ export async function recoverStaleNotifications(
             LIMIT ${MAX_STALE_NOTIFICATIONS_PER_RECOVERY}
             FOR UPDATE SKIP LOCKED
           `;
-      
+
       let requeued = 0;
       let sent = 0;
       let failed = 0;
-      
+
       for (const notification of staleNotifications) {
         // Find the latest attempt to determine where the worker stopped.
         const latestAttempt = await tx.notificationAttempt.findFirst({
           where: { outboxId: notification.id },
           orderBy: { attemptNumber: "desc" },
         });
-        
+
         // If the email provider already accepted the email, reconcile the
         // outbox instead of retrying and potentially sending a duplicate.
         if (latestAttempt?.status === "SENT") {
           const sentAt = latestAttempt.completedAt ?? now;
-          
+
           const update = await tx.notificationOutbox.updateMany({
             where: {
               id: notification.id,
@@ -113,25 +126,30 @@ export async function recoverStaleNotifications(
               processingToken: null,
             },
           });
-          
+
           if (update.count !== 1) {
             throw new Error(
               `Could not reconcile notification ${notification.id}: processing ownership changed.`,
             );
           }
-          
+
           sent++;
           continue;
         }
-        
+
         let interruptedAttemptNumber: number;
         let recoveryError: string;
-        
+
         if (latestAttempt?.status === "PROCESSING") {
           // An attempt exists, but its worker did not finish recording the result.
           interruptedAttemptNumber = latestAttempt.attemptNumber;
-          recoveryError = STALE_NOTIFICATION_ERROR;
-          
+
+          // Without a provider-start timestamp, the worker never began
+          // submitting the email. Otherwise, delivery outcome is uncertain.
+          recoveryError = notification.providerRequestStartedAt
+            ? STALE_NOTIFICATION_ERROR
+            : STALE_BEFORE_PROVIDER_SUBMISSION_ERROR;
+
           await tx.notificationAttempt.update({
             where: { id: latestAttempt.id },
             data: {
@@ -150,8 +168,11 @@ export async function recoverStaleNotifications(
           // The worker may have crashed after claiming the notification
           // but before creating its first attempt record.
           interruptedAttemptNumber = 1;
-          recoveryError = STALE_NOTIFICATION_ERROR;
-          
+
+          recoveryError = notification.providerRequestStartedAt
+            ? STALE_NOTIFICATION_ERROR
+            : STALE_BEFORE_PROVIDER_SUBMISSION_ERROR;
+
           await tx.notificationAttempt.create({
             data: {
               outboxId: notification.id,
@@ -163,17 +184,16 @@ export async function recoverStaleNotifications(
             },
           });
         }
-        
+
         // Determine whether another delivery attempt is allowed.
-        const retryDelay = getNotificationRetryDelay(
-          interruptedAttemptNumber,
-        );
-        
+        const retryDelay = getNotificationRetryDelay(interruptedAttemptNumber);
+
         const permanentlyFailed =
           interruptedAttemptNumber >= MAX_NOTIFICATION_ATTEMPTS ||
           retryDelay === null;
-        
-        // Clear the old worker's ownership when recovering the notification.
+
+        // Clear the old worker's ownership and provider-start timestamp
+        // when recovering the notification.
         const update = await tx.notificationOutbox.updateMany({
           where: {
             id: notification.id,
@@ -187,6 +207,7 @@ export async function recoverStaleNotifications(
                 lastError: recoveryError,
                 processingStartedAt: null,
                 processingToken: null,
+                providerRequestStartedAt: null,
               }
             : {
                 status: "PENDING",
@@ -195,6 +216,7 @@ export async function recoverStaleNotifications(
                 lastError: recoveryError,
                 processingStartedAt: null,
                 processingToken: null,
+                providerRequestStartedAt: null,
               },
         });
 

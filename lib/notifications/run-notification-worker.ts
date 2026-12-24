@@ -3,7 +3,8 @@ import "server-only";
 import { processNextEmailNotification } from "@/lib/notifications/process-notification-outbox";
 import { recoverStaleNotifications } from "@/lib/notifications/recover-stale-notifications"; 
 
-// Keep each execution bounded so it fits within Vercel Hobby's limits.
+// Keep each execution bounded to leave time for recovery,
+// database operations, and the provider response.
 export const NOTIFICATION_WORKER_MAX_BATCH_SIZE = 20;
 export const NOTIFICATION_WORKER_TIME_LIMIT_MS = 2 * 60 * 1000;
 
@@ -35,18 +36,18 @@ export type NotificationWorkerResult = {
  */
 export async function runNotificationWorker(): Promise<NotificationWorkerResult> {
   const startedAt = Date.now();
-
+  
   // Recover abandoned notifications before claiming new work.
   const recovery = await recoverStaleNotifications();
-
+  
   let processed = 0;
   let sent = 0;
   let retriesScheduled = 0;
   let failed = 0;
   let ownershipLost = 0;
-
+  
   let stopReason: WorkerStopReason = "QUEUE_EMPTY";
-
+  
   // Process one notification at a time to keep database and provider
   // activity controlled within this worker execution.
   while (processed < NOTIFICATION_WORKER_MAX_BATCH_SIZE) {
@@ -56,15 +57,15 @@ export async function runNotificationWorker(): Promise<NotificationWorkerResult>
       stopReason = "TIME_LIMIT";
       break;
     }
-
+    
     const result = await processNextEmailNotification();
-
+    
     // No eligible notification remains in the queue.
     if (result.status === "IDLE") {
       stopReason = "QUEUE_EMPTY";
       break;
     }
-
+    
     processed++;
 
     // Keep separate counts for each processing outcome.
@@ -72,21 +73,21 @@ export async function runNotificationWorker(): Promise<NotificationWorkerResult>
       case "SENT":
         sent++;
         break;
-
+      
       case "RETRY_SCHEDULED":
         retriesScheduled++;
         break;
-
+      
       case "FAILED":
         failed++;
         break;
-
+      
       case "OWNERSHIP_LOST":
         ownershipLost++;
         break;
     }
   }
-
+  
   // Reaching the batch limit means remaining work is left for the next run.
   if (
     processed >= NOTIFICATION_WORKER_MAX_BATCH_SIZE &&
@@ -94,7 +95,7 @@ export async function runNotificationWorker(): Promise<NotificationWorkerResult>
   ) {
     stopReason = "BATCH_LIMIT";
   }
-
+  
   return {
     recovered: recovery.recovered,
     requeued: recovery.requeued,

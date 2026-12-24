@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db/prisma";
 
 export async function claimNextEmailNotification() {
   const processingToken = randomUUID();
-
+  
   const notifications = await prisma.$queryRaw<
     {
       id: string;
@@ -15,6 +15,7 @@ export async function claimNextEmailNotification() {
       recipientEmail: string | null;
       templateKey: string;
       payload: unknown;
+      idempotencyKey: string;
       processingToken: string;
     }[]
   >`
@@ -43,6 +44,7 @@ export async function claimNextEmailNotification() {
       notification."recipientEmail",
       notification."templateKey",
       notification.payload,
+      notification."idempotencyKey",
       notification."processingToken"
   `;
 

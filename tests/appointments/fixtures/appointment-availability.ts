@@ -6,7 +6,7 @@ import { getLagosDateTime } from "@/app/admin/(portal)/appointments/lib/appointm
 
 export async function createAppointmentAvailabilityFixture() {
   const uniqueId = randomUUID();
-
+  
   return prisma.$transaction(
     async (tx) => {
       // Create a real user for availability exception tests.
@@ -17,7 +17,7 @@ export async function createAppointmentAvailabilityFixture() {
           email: `availability-test-${uniqueId}@example.com`,
         },
       });
-
+      
       const category = await tx.healthcareServiceCategory.create({
         data: {
           name: `Test Category ${uniqueId}`,
@@ -25,7 +25,7 @@ export async function createAppointmentAvailabilityFixture() {
           isActive: true,
         },
       });
-
+      
       const professional = await tx.healthcareProfessional.create({
         data: {
           firstName: "Test",
@@ -35,7 +35,7 @@ export async function createAppointmentAvailabilityFixture() {
           operationalStatus: "ACTIVE",
         },
       });
-
+      
       const service = await tx.healthcareService.create({
         data: {
           categoryId: category.id,
@@ -53,7 +53,7 @@ export async function createAppointmentAvailabilityFixture() {
           },
         },
       });
-
+      
       const assignment = await tx.professionalService.create({
         data: {
           professionalId: professional.id,
@@ -66,7 +66,7 @@ export async function createAppointmentAvailabilityFixture() {
           },
         },
       });
-
+      
       // Select a future date at 10:00 AM Lagos time.
       const now = new Date();
       const startAt = new Date(
@@ -78,15 +78,15 @@ export async function createAppointmentAvailabilityFixture() {
           0,
         ),
       );
-
+      
       const endAt = new Date(startAt.getTime() + 60 * 60 * 1000);
-
+      
       const localDateTime = getLagosDateTime(startAt);
-
+      
       if (!localDateTime.dayOfWeek) {
         throw new Error("Could not determine the appointment weekday.");
       }
-
+      
       // The schedule is 09:00–13:00 Lagos time.
       // This accommodates the 10:00 appointment and its 15-minute buffer.
       await tx.professionalAvailability.create({
@@ -99,7 +99,7 @@ export async function createAppointmentAvailabilityFixture() {
           isActive: true,
         },
       });
-
+      
       return {
         userId: user.id,
         categoryId: category.id,
@@ -128,35 +128,35 @@ export async function cleanupAppointmentAvailabilityFixture(
       await tx.availabilityException.deleteMany({
         where: { createdById: fixture.userId },
       });
-
+      
       await tx.professionalAvailability.deleteMany({
         where: { professionalId: fixture.professionalId },
       });
-
+      
       await tx.professionalServiceMode.deleteMany({
         where: { professionalServiceId: fixture.assignmentId },
       });
-
+      
       await tx.professionalService.delete({
         where: { id: fixture.assignmentId },
       });
-
+      
       await tx.serviceAppointmentMode.deleteMany({
         where: { serviceId: fixture.serviceId },
       });
-
+      
       await tx.healthcareService.delete({
         where: { id: fixture.serviceId },
       });
-
+      
       await tx.healthcareServiceCategory.delete({
         where: { id: fixture.categoryId },
       });
-
+      
       await tx.healthcareProfessional.delete({
         where: { id: fixture.professionalId },
       });
-
+      
       await tx.user.delete({
         where: { id: fixture.userId },
       });

@@ -297,6 +297,7 @@ enum NotificationAttemptStatus {
   PROCESSING
   SENT
   FAILED
+  CANCELLED
 }
 
 enum EnquiryStatus {
@@ -731,7 +732,7 @@ model HealthcareService {
   appointments                Appointment[]
   eligibilityApprovedBy       User?                               @relation("HealthcareServiceEligibilityApprover", fields: [eligibilityApprovedById], references: [id], onDelete: Restrict)
   eligibilityRejectedBy       User?                               @relation("HealthcareServiceEligibilityRejector", fields: [eligibilityRejectedById], references: [id], onDelete: Restrict)
-
+  
   @@index([categoryId, isActive, sortOrder])
   @@index([isActive, acceptsAppointments])
   @@index([eligibilityStatus])
@@ -1424,14 +1425,15 @@ model NotificationOutbox {
   lastError              String?
   processingStartedAt    DateTime?
   processingToken        String?
+  providerRequestStartedAt DateTime?
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
-
+  
   appointment          Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
   trainingRegistration TrainingRegistration? @relation(fields: [trainingRegistrationId], references: [id], onDelete: Restrict)
-
+  
   attempts NotificationAttempt[]
-
+  
   @@index([status, scheduledAt])
   @@index([status, processingStartedAt])
   @@index([appointmentId])
