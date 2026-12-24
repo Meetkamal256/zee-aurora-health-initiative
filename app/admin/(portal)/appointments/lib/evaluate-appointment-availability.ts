@@ -8,6 +8,7 @@ import {
   isWithinAvailabilityWindow,
 } from "./appointment-availability-utils";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { AppointmentMode } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { evaluateProfessionalEligibility } from "@/app/admin/(portal)/healthcare-professionals/lib/evaluate-professional-eligibility";
@@ -30,6 +31,7 @@ function failure(
 
 export async function evaluateAppointmentAvailability(
   input: AppointmentAvailabilityInput,
+  db: Prisma.TransactionClient = prisma,
 ): Promise<AppointmentAvailabilityResult> {
   const {
     appointmentId,
@@ -52,7 +54,7 @@ export async function evaluateAppointmentAvailability(
 
   // Load the professional, service and their existing assignment.
   const [professional, service, assignment] = await Promise.all([
-    prisma.healthcareProfessional.findUnique({
+    db.healthcareProfessional.findUnique({
       where: { id: professionalId },
       select: {
         id: true,
@@ -71,7 +73,7 @@ export async function evaluateAppointmentAvailability(
       },
     }),
 
-    prisma.healthcareService.findUnique({
+    db.healthcareService.findUnique({
       where: { id: serviceId },
       include: {
         category: {
@@ -94,7 +96,7 @@ export async function evaluateAppointmentAvailability(
       },
     }),
 
-    prisma.professionalService.findUnique({
+    db.professionalService.findUnique({
       where: {
         professionalId_serviceId: {
           professionalId,
@@ -226,7 +228,7 @@ export async function evaluateAppointmentAvailability(
   let professionalLocationId: string | null = null;
 
   if (locationId) {
-    const professionalLocation = await prisma.professionalLocation.findUnique({
+    const professionalLocation = await db.professionalLocation.findUnique({
       where: {
         professionalId_locationId: {
           professionalId,
@@ -259,7 +261,7 @@ export async function evaluateAppointmentAvailability(
   }
 
   // Check organisation, location and professional exceptions.
-  const exceptions = await prisma.availabilityException.findMany({
+  const exceptions = await db.availabilityException.findMany({
     where: {
       status: "ACTIVE",
       startAt: { lt: reservedEndAt },
@@ -291,7 +293,7 @@ export async function evaluateAppointmentAvailability(
 
   // Global IN_PERSON availability applies to every active assigned location.
   // Location-specific availability applies only to its assigned location.
-  const availability = await prisma.professionalAvailability.findMany({
+  const availability = await db.professionalAvailability.findMany({
     where: {
       professionalId,
       mode,
@@ -347,7 +349,7 @@ export async function evaluateAppointmentAvailability(
   // Check both temporary holds and confirmed reservations.
   // Expired HELD reservations must be transitioned to EXPIRED by the
   // proposal workflow before a new reservation is created.
-  const reservationConflict = await prisma.appointmentReservation.findFirst({
+  const reservationConflict = await db.appointmentReservation.findFirst({
     where: {
       professionalId,
       status: {

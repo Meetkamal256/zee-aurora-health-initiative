@@ -898,7 +898,7 @@ model AvailabilityException {
   cancelledAt    DateTime?
   createdAt      DateTime                    @default(now())
   updatedAt      DateTime                    @updatedAt
-  
+
   professional HealthcareProfessional? @relation(fields: [professionalId], references: [id], onDelete: Restrict)
   location     HealthcareLocation?     @relation(fields: [locationId], references: [id], onDelete: Restrict)
 
@@ -1422,6 +1422,8 @@ model NotificationOutbox {
   sentAt                 DateTime?
   cancelledAt            DateTime?
   lastError              String?
+  processingStartedAt    DateTime?
+  processingToken        String?
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
 
@@ -1431,6 +1433,7 @@ model NotificationOutbox {
   attempts NotificationAttempt[]
 
   @@index([status, scheduledAt])
+  @@index([status, processingStartedAt])
   @@index([appointmentId])
   @@index([trainingRegistrationId])
   @@map("notification_outbox")

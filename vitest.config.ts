@@ -48,9 +48,18 @@ export default defineConfig({
     },
     conditions: ["react-server"],
   },
-
+  
   test: {
     environment: "node",
+    
+    // Run test files sequentially because integration tests share
+    // records in the isolated Neon testing database.
+    fileParallelism: false,
+    
+    // Allow database integration tests enough time to complete.
+    testTimeout: 60_000,
+    
     include: ["**/*.test.ts", "**/*.spec.ts"],
   },
 });
+
