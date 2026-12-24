@@ -402,20 +402,20 @@ are not yet implemented.
       their selected location.
 - [x] Verify cancelled availability exceptions do not block appointments.
 - [x] Run the integration suite against the isolated Neon `testing`
-      branch: 22 tests passed (24 December 2026).
+      branch: 30 tests passed (24 December 2026).
 
 **Outstanding**
 
-- [ ] Extend evaluator integration coverage for regular availability
-      boundaries, buffer boundaries and HELD/CONFIRMED reservation
-      conflicts.
-- [ ] Review whether proposal scheduling should use appointment duration
+- [x] Extend evaluator integration coverage for overlapping HELD and
+      CONFIRMED reservation conflicts, expired HELD status handling,
+      non-blocking EXPIRED/RELEASED reservations, non-overlapping and
+      adjacent reservations, and reservation exclusion parameters.
+- [ ] Decide whether proposal scheduling should use appointment duration
       and buffer snapshots rather than current service settings.
 - [ ] Review whether virtual appointments with a supplied location should
       require an active professional-location assignment.
-- [ ] Revisit reservation exclusion parameters so excluding an
-      appointment does not unintentionally hide unrelated reservations
-      belonging to the same appointment.
+- [x] Verify the evaluator's `appointmentId` and
+      `excludeReservationId` exclusion behaviour with integration tests.
 - [ ] Implement transactional reservation creation and retain the
       database-level double-booking protection.
 - [ ] Implement minimum notice and maximum booking-window rules.
@@ -528,9 +528,9 @@ are not yet implemented.
 - [ ] Test reassignment edge cases and reason validation more broadly.
 - [x] Test professional eligibility, service/assignment modes,
       location validation and availability exception scope handling
-      through the evaluator's 22 passing Neon integration tests.
-- [ ] Extend evaluator integration tests for regular availability
-      boundaries, buffer boundaries and reservation conflicts.
+      through the evaluator's 30 passing Neon integration tests.
+- [ ] Extend evaluator integration tests for HELD/CONFIRMED reservation
+      conflicts and reservation exclusion behaviour.
 - [ ] Test proposal expiry and token security.
 - [ ] Test patient acceptance and decline.
 - [ ] Test rescheduling and preservation of the original confirmed slot.
@@ -2428,22 +2428,84 @@ and safe cleanup approach; never run destructive test setup against
   constraint rather than inserting an invalid cancelled record directly.
 - Final command:
   `npx vitest run tests/appointments/availability/evaluate-appointment-availability.integration.test.ts`
-- Confirmed result: **1 test file passed; 22 tests passed; 0 failed**
+- Added eight regular availability integration tests, bringing the suite
+  from 22 to 30 tests. Coverage now includes appointments starting before
+  the schedule window, appointment-plus-buffer boundary handling,
+  exact schedule-end boundary acceptance, weekday matching, and
+  inclusive `effectiveFrom` / `effectiveUntil` dates.
+- Schedule mutations in these tests are restored in `finally` blocks so
+  the shared fixture availability is not left modified.
+- Confirmed result: **1 test file passed; 30 tests passed; 0 failed**
   (24 December 2026).
 
 ### Remaining evaluator test coverage
 
-- [ ] Test regular availability schedule boundaries and effective dates
-      through the evaluator.
-- [ ] Test appointment-plus-buffer boundaries.
-- [ ] Test overlapping HELD and CONFIRMED reservations.
-- [ ] Test reservation exclusion parameters and appointment exclusions.
-- [ ] Continue reviewing evaluator behaviour before implementing
-      proposal/hold creation.
+- [x] Test overlapping HELD and CONFIRMED reservations.
+- [x] Test reservation exclusion parameters and appointment exclusions.
+- [x] Test expired HELD reservations (they continue to block until their
+      status is explicitly changed to EXPIRED).
+- [x] Test EXPIRED and RELEASED reservations (they do not block).
+- [x] Test non-overlapping and exactly adjacent reservation intervals.
+- [x] Complete the 39-test evaluator integration suite with no failures.
+- [ ] Review remaining scheduling decisions and transactional reservation
+      design before implementing proposal/hold creation.
 
 ### Immediate next step
 
-Continue extending evaluator integration tests for regular availability,
-buffer boundaries and reservation conflicts. Do not begin proposal
-creation until the evaluator review items and transactional reservation
-design are addressed.
+The evaluator integration suite is now complete at 39 passing tests.
+Review the remaining scheduling decisions and transactional reservation
+creation design before beginning proposal/hold creation. Then manually
+exercise appointment creation from the admin dashboard as planned.
+
+## 14. 24 December 2026 Handover — Availability Evaluator Test Suite Complete
+
+### Completed
+
+- Completed the expanded database-backed integration suite for
+  `evaluate-appointment-availability.ts` against the isolated Neon
+  `testing` branch.
+- Final command:
+  `npx vitest run tests/appointments/availability/evaluate-appointment-availability.integration.test.ts`
+- Final result: **1 test file passed; 39 tests passed; 0 failed**.
+  Runtime: 72.21 seconds (24 December 2026).
+- The final 39 tests cover the existing professional, service, assignment,
+  appointment-mode, location and availability-exception validations;
+  regular availability weekday/effective-date boundaries; appointment
+  duration and buffer boundaries; and reservation conflict behaviour.
+- Reservation-specific coverage includes:
+  - Overlapping HELD reservations block availability.
+  - Overlapping CONFIRMED reservations block availability.
+  - A HELD reservation remains blocking when `expiresAt` is in the past;
+    the proposal workflow must explicitly transition it to EXPIRED.
+  - EXPIRED and RELEASED reservations do not block availability.
+  - Non-overlapping and exactly adjacent reservations are permitted.
+  - `appointmentId` and `excludeReservationId` exclusions work as tested.
+- Corrected the reservation test helper so each temporary reservation's
+  appointment interval matches its reserved interval and satisfies the
+  database buffer-range constraint.
+- Added marker-based cleanup for temporary reservation-test appointments
+  and reservations before shared fixture cleanup. Run this suite only
+  against the isolated `.env.test` / Neon `testing` database.
+
+### Remaining work before proposal/hold workflow
+
+- [ ] Decide whether appointment duration and buffer values should be
+      snapshotted at scheduling time or read from current service settings.
+- [ ] Confirm the intended rule for virtual appointments that include a
+      location, including whether professional-location assignment is
+      required in that case.
+- [ ] Design and implement transactional reservation creation, preserving
+      the PostgreSQL exclusion constraint as final double-booking protection.
+- [ ] Implement the proposal/hold lifecycle, including explicit expiry of
+      HELD reservations and the configured patient response window.
+- [ ] Implement minimum notice and maximum booking-window rules if these
+      remain part of the scheduling requirements.
+- [ ] After the evaluator suite is complete, manually test appointment
+      creation through the admin dashboard before moving to the next module.
+
+### Immediate next step
+
+Review the remaining scheduling decisions and transactional reservation
+creation design, then proceed with the planned admin-dashboard appointment
+creation test. Do not treat the evaluator's passing pre-check as a
+replacement for transactional reservation protection.

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db/prisma";
-import { AppointmentMode } from "@/generated/prisma/client";
+import { AppointmentMode, DayOfWeek } from "@/generated/prisma/client";
+import { getLagosDateTime } from "@/app/admin/(portal)/appointments/lib/appointment-availability-utils";
 import { evaluateAppointmentAvailability } from "@/app/admin/(portal)/appointments/lib/evaluate-appointment-availability";
 
 import {
@@ -20,6 +21,33 @@ describe("Appointment availability integration", () => {
 
   afterAll(async () => {
     if (fixture) {
+      // Remove reservation-test records left behind by an interrupted or timed-out
+      // previous run before deleting the fixture service they reference.
+      // This suite must run against the isolated .env.test database.
+      await prisma.$transaction(async (tx) => {
+        const testAppointments = await tx.appointment.findMany({
+          where: {
+            patientName: "Reservation Test Patient",
+            patientPhone: "+2348000000000",
+          },
+          select: { id: true },
+        });
+
+        const appointmentIds = testAppointments.map(
+          (appointment) => appointment.id,
+        );
+
+        if (appointmentIds.length > 0) {
+          await tx.appointmentReservation.deleteMany({
+            where: { appointmentId: { in: appointmentIds } },
+          });
+
+          await tx.appointment.deleteMany({
+            where: { id: { in: appointmentIds } },
+          });
+        }
+      });
+
       await cleanupAppointmentAvailabilityFixture(fixture);
     }
   }, 30_000);
@@ -541,6 +569,319 @@ describe("Appointment availability integration", () => {
     });
   });
 
+  // These tests verify regular weekly availability schedules and their effective dates.
+  describe("regular availability validation", () => {
+    // Retrieve the fixture schedule so each test can restore its original values.
+    async function getFixtureSchedule() {
+      return prisma.professionalAvailability.findFirstOrThrow({
+        where: {
+          professionalId: fixture.professionalId,
+          mode: fixture.mode,
+          professionalLocationId: null,
+        },
+      });
+    }
+
+    // PostgreSQL TIME values are represented using a UTC date with the required time.
+    function makeScheduleTime(hours: number, minutes: number) {
+      return new Date(Date.UTC(1970, 0, 1, hours, minutes));
+    }
+
+    // Effective dates are date-only values interpreted in the evaluator's Lagos calendar.
+    function getAppointmentDate(offsetDays = 0) {
+      const dateKey = getLagosDateTime(fixture.startAt).dateKey;
+      const date = new Date(`${dateKey}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + offsetDays);
+      return date;
+    }
+
+    // The appointment must not begin before the configured availability window.
+    it("rejects an appointment that starts before the availability window", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        // Move the schedule start to 10:01 Lagos time; the appointment starts at 10:00.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: { startTime: makeScheduleTime(10, 1) },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "NO_AVAILABILITY",
+        });
+      } finally {
+        // Restore the original schedule start time.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: { startTime: schedule.startTime },
+        });
+      }
+    });
+
+    // The appointment's buffer must also fit before the schedule ends.
+    it("rejects an appointment whose required buffer extends beyond the availability window", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        // The appointment ends at 11:00 and its buffer ends at 11:15.
+        // Ending the schedule at 11:14 must therefore be rejected.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: { endTime: makeScheduleTime(11, 14) },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "NO_AVAILABILITY",
+        });
+      } finally {
+        // Restore the original schedule end time.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: { endTime: schedule.endTime },
+        });
+      }
+    });
+
+    // The complete reserved interval may end exactly at the schedule boundary.
+    it("allows an appointment when its complete reserved interval matches the schedule boundaries", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        // The appointment starts at 10:00 and its reserved interval ends at 11:15.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            startTime: makeScheduleTime(10, 0),
+            endTime: makeScheduleTime(11, 15),
+          },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toEqual({ available: true });
+      } finally {
+        // Restore both original schedule boundaries.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+          },
+        });
+      }
+    });
+
+    // A schedule configured for another weekday must not make this slot available.
+    it("rejects an appointment when the schedule is configured for another weekday", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        const differentDay =
+          schedule.dayOfWeek === DayOfWeek.MONDAY
+            ? DayOfWeek.TUESDAY
+            : DayOfWeek.MONDAY;
+
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: { dayOfWeek: differentDay },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "NO_AVAILABILITY",
+        });
+      } finally {
+        // Restore the fixture's original weekday.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: { dayOfWeek: schedule.dayOfWeek },
+        });
+      }
+    });
+
+    // The effective-from date is inclusive.
+    it("allows an appointment on the effective-from date", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: getAppointmentDate(),
+            effectiveUntil: null,
+          },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toEqual({ available: true });
+      } finally {
+        // Restore the original effective dates.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: schedule.effectiveFrom,
+            effectiveUntil: schedule.effectiveUntil,
+          },
+        });
+      }
+    });
+
+    // An appointment before the effective-from date must be rejected.
+    it("rejects an appointment before the effective-from date", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: getAppointmentDate(1),
+            effectiveUntil: null,
+          },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "NO_AVAILABILITY",
+        });
+      } finally {
+        // Restore the original effective dates.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: schedule.effectiveFrom,
+            effectiveUntil: schedule.effectiveUntil,
+          },
+        });
+      }
+    });
+
+    // The effective-until date is inclusive.
+    it("allows an appointment on the effective-until date", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: null,
+            effectiveUntil: getAppointmentDate(),
+          },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toEqual({ available: true });
+      } finally {
+        // Restore the original effective dates.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: schedule.effectiveFrom,
+            effectiveUntil: schedule.effectiveUntil,
+          },
+        });
+      }
+    });
+
+    // An appointment after the effective-until date must be rejected.
+    it("rejects an appointment after the effective-until date", async () => {
+      const schedule = await getFixtureSchedule();
+
+      try {
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: null,
+            effectiveUntil: getAppointmentDate(-1),
+          },
+        });
+
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "NO_AVAILABILITY",
+        });
+      } finally {
+        // Restore the original effective dates.
+        await prisma.professionalAvailability.update({
+          where: { id: schedule.id },
+          data: {
+            effectiveFrom: schedule.effectiveFrom,
+            effectiveUntil: schedule.effectiveUntil,
+          },
+        });
+      }
+    });
+  });
+
   // These tests verify that active availability exceptions block matching appointments.
   describe("availability exception validation", () => {
     let locationId: string | null = null;
@@ -784,7 +1125,7 @@ describe("Appointment availability integration", () => {
           startAt: fixture.startAt,
           endAt: fixture.endAt,
         });
-        
+
         expect(result).toEqual({
           available: true,
         });
@@ -793,5 +1134,311 @@ describe("Appointment availability integration", () => {
         await cleanupException(exception.id);
       }
     });
+  });
+
+  describe("reservation conflict validation", () => {
+    // Create a real appointment because every reservation must reference one.
+    // Each test owns and removes its temporary appointment and reservation.
+    async function createReservation(data: {
+      status: "HELD" | "CONFIRMED" | "EXPIRED" | "RELEASED";
+      startAt?: Date;
+      endAt?: Date;
+      reservedStartAt?: Date;
+      reservedEndAt?: Date;
+      expiresAt?: Date;
+    }) {
+      const appointmentStartAt = data.startAt ?? fixture.startAt;
+      const appointmentEndAt = data.endAt ?? fixture.endAt;
+
+      const appointment = await prisma.appointment.create({
+        data: {
+          source: "ADMIN",
+          patientName: "Reservation Test Patient",
+          patientPhone: "+2348000000000",
+          contactName: "Reservation Test Patient",
+          contactPhone: "+2348000000000",
+          serviceId: fixture.serviceId,
+          preferredStartAt: appointmentStartAt,
+          preferredEndAt: appointmentEndAt,
+        },
+      });
+
+      try {
+        const reservation = await prisma.appointmentReservation.create({
+          data: {
+            appointmentId: appointment.id,
+            professionalId: fixture.professionalId,
+            startAt: appointmentStartAt,
+            endAt: appointmentEndAt,
+            // The database requires the reserved interval to contain the
+            // appointment interval. The default adds the service's 15-minute buffer.
+            reservedStartAt: data.reservedStartAt ?? appointmentStartAt,
+            reservedEndAt:
+              data.reservedEndAt ??
+              new Date(appointmentEndAt.getTime() + 15 * 60 * 1000),
+            status: data.status,
+            ...(data.expiresAt ? { expiresAt: data.expiresAt } : {}),
+          },
+        });
+
+        return {
+          appointmentId: appointment.id,
+          reservationId: reservation.id,
+        };
+      } catch (error) {
+        // Do not leave an orphan appointment if reservation creation fails.
+        await prisma.appointment.delete({
+          where: { id: appointment.id },
+        });
+        throw error;
+      }
+    }
+
+    async function cleanupReservation(data: {
+      appointmentId: string;
+      reservationId: string;
+    }) {
+      await prisma.$transaction(async (tx) => {
+        // Delete the reservation before its referenced appointment.
+        await tx.appointmentReservation.delete({
+          where: { id: data.reservationId },
+        });
+
+        await tx.appointment.delete({
+          where: { id: data.appointmentId },
+        });
+      });
+    }
+
+    // A HELD reservation must block another appointment during the same interval.
+    it("rejects an appointment that overlaps a HELD reservation", async () => {
+      const reservation = await createReservation({
+        status: "HELD",
+      });
+
+      try {
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "RESERVATION_CONFLICT",
+        });
+      } finally {
+        // Remove the temporary reservation and its appointment.
+        await cleanupReservation(reservation);
+      }
+    }, 30_000);
+
+    // A CONFIRMED reservation must also block another appointment.
+    it("rejects an appointment that overlaps a CONFIRMED reservation", async () => {
+      const reservation = await createReservation({
+        status: "CONFIRMED",
+      });
+
+      try {
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "RESERVATION_CONFLICT",
+        });
+      } finally {
+        // Remove the temporary reservation and its appointment.
+        await cleanupReservation(reservation);
+      }
+    }, 30_000);
+
+    // The proposal workflow must change an expired hold to EXPIRED.
+    // An elapsed expiresAt value alone does not release the HELD reservation.
+    it("continues to block an expired HELD reservation until its status changes", async () => {
+      const reservation = await createReservation({
+        status: "HELD",
+        expiresAt: new Date(Date.now() - 60 * 60 * 1000),
+      });
+
+      try {
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toMatchObject({
+          available: false,
+          reason: "RESERVATION_CONFLICT",
+        });
+      } finally {
+        // Remove the temporary reservation and its appointment.
+        await cleanupReservation(reservation);
+      }
+    }, 30_000);
+
+    // Reservations whose workflow status is no longer active must not block.
+    it.each(["EXPIRED", "RELEASED"] as const)(
+      "allows an appointment when the existing reservation is %s",
+      async (status) => {
+        const reservation = await createReservation({ status });
+
+        try {
+          const result = await evaluateAppointmentAvailability({
+            professionalId: fixture.professionalId,
+            serviceId: fixture.serviceId,
+            locationId: fixture.locationId,
+            mode: fixture.mode,
+            startAt: fixture.startAt,
+            endAt: fixture.endAt,
+          });
+
+          expect(result).toEqual({
+            available: true,
+          });
+        } finally {
+          // Remove the temporary reservation and its appointment.
+          await cleanupReservation(reservation);
+        }
+      },
+      30_000,
+    );
+
+    // Reservations outside the requested interval must not block availability.
+    it("allows an appointment when the existing reservation does not overlap", async () => {
+      const reservationStartAt = new Date(
+        fixture.startAt.getTime() - 2 * 60 * 60 * 1000,
+      );
+      const reservationEndAt = new Date(
+        fixture.startAt.getTime() - 60 * 60 * 1000,
+      );
+
+      const reservation = await createReservation({
+        status: "CONFIRMED",
+        startAt: reservationStartAt,
+        endAt: reservationEndAt,
+        reservedStartAt: reservationStartAt,
+        reservedEndAt: new Date(reservationEndAt.getTime() + 15 * 60 * 1000),
+      });
+
+      try {
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toEqual({
+          available: true,
+        });
+      } finally {
+        // Remove the temporary reservation and its appointment.
+        await cleanupReservation(reservation);
+      }
+    }, 30_000);
+
+    // Reservation intervals use half-open boundaries, so touching intervals do not overlap.
+    it("allows an appointment when an existing reservation ends at its start time", async () => {
+      const reservationStartAt = new Date(
+        fixture.startAt.getTime() - 75 * 60 * 1000,
+      );
+      const reservationEndAt = new Date(
+        fixture.startAt.getTime() - 15 * 60 * 1000,
+      );
+
+      const reservation = await createReservation({
+        status: "CONFIRMED",
+        startAt: reservationStartAt,
+        endAt: reservationEndAt,
+        reservedStartAt: reservationStartAt,
+        reservedEndAt: fixture.startAt,
+      });
+
+      try {
+        const result = await evaluateAppointmentAvailability({
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toEqual({
+          available: true,
+        });
+      } finally {
+        // Remove the temporary reservation and its appointment.
+        await cleanupReservation(reservation);
+      }
+    }, 30_000);
+
+    // Re-evaluating an appointment must ignore its own reservation.
+    it("excludes reservations belonging to the supplied appointmentId", async () => {
+      const reservation = await createReservation({
+        status: "HELD",
+      });
+
+      try {
+        const result = await evaluateAppointmentAvailability({
+          appointmentId: reservation.appointmentId,
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toEqual({
+          available: true,
+        });
+      } finally {
+        // Remove the temporary reservation and its appointment.
+        await cleanupReservation(reservation);
+      }
+    }, 30_000);
+
+    // Re-evaluating a proposal may explicitly exclude its own reservation.
+    it("excludes the reservation identified by excludeReservationId", async () => {
+      const reservation = await createReservation({
+        status: "HELD",
+      });
+
+      try {
+        const result = await evaluateAppointmentAvailability({
+          excludeReservationId: reservation.reservationId,
+          professionalId: fixture.professionalId,
+          serviceId: fixture.serviceId,
+          locationId: fixture.locationId,
+          mode: fixture.mode,
+          startAt: fixture.startAt,
+          endAt: fixture.endAt,
+        });
+
+        expect(result).toEqual({
+          available: true,
+        });
+      } finally {
+        // Remove the temporary reservation and its appointment.
+        await cleanupReservation(reservation);
+      }
+    }, 30_000);
   });
 });
