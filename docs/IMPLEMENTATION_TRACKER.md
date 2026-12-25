@@ -1,7 +1,7 @@
 # ZAHI Implementation Tracker
 
 **Project:** Zee Aurora Health Initiative (ZAHI)\
-**Last updated:** 24 December 2026\
+**Last updated:** 25 December 2026\
 **Status:** Active development\
 **Location:** `docs/IMPLEMENTATION_TRACKER.md`
 
@@ -78,9 +78,10 @@ Dashboard Overview UI implemented; live data integration not audited
 
 Appointments Database-backed listing, admin creation, details, editing
 and cancellation implemented; review workflow and professional
-assignment implemented; availability evaluator and unit-test foundation
-created; proposals, patient responses, rescheduling and notifications
-outstanding
+assignment implemented; availability evaluator tested; proposal
+creation, temporary slot holds and secure patient response-token/email
+creation implemented and integration-tested; patient responses,
+confirmation, rescheduling and appointment reminders outstanding
 
 Healthcare Professionals Profiles, credentials, professional-service
 assignments, eligibility evaluation, healthcare locations,
@@ -108,7 +109,7 @@ CMS / Content Management Not started
 
 Media Library Not started
 
-Notifications / Background Jobs Foundational email delivery, outbox processing, retry/recovery and worker logic implemented and tested; protected worker API, scheduling and appointment-specific notification workflows outstanding
+Notifications / Background Jobs Foundational email delivery, outbox processing, retry/recovery, worker orchestration and cron API route implemented; route-level test file exists; scheduled invocation, operational monitoring and appointment-specific notification workflows outstanding
 
 Operational Reports Not started
 
@@ -420,18 +421,50 @@ are not yet implemented.
 
 ### 4.6 Appointment proposals and patient responses
 
--   [ ] Implement appointment proposals and temporary slot holds.
--   [ ] Set the default response window to 48 hours.
+**Proposal creation --- implemented and integration-tested**
+
+-   [x] Implement administrator appointment proposal creation.
+-   [x] Create the temporary slot reservation as part of proposal
+    creation, retaining the database-level reservation protection.
+-   [x] Generate a secure patient response token and store its hash rather
+    than the raw token.
+-   [x] Create the proposal communication through the notification
+    outbox, with the response link/token protected in the notification
+    payload.
+-   [x] Reject a second proposal when the appointment already has a
+    proposal.
+-   [x] Reject proposal creation when the requested slot is already
+    reserved.
+-   [x] Require the appointment to be in UNDER_REVIEW before proposal
+    creation.
+-   [x] Require a patient contact email for the proposal communication.
+-   [x] Reject invalid proposed dates before creating database records.
+-   [x] Reject requests for appointments that do not exist.
+-   [x] Enforce authentication and the appointment update permission.
+-   [x] Run the proposal-creation integration suite against the isolated
+    Neon `testing` branch: **9 tests passed; 0 failed**.
+-   [x] Run `npx tsc --noEmit` and `npm run lint` successfully after the
+    proposal-creation implementation.
+
+**Patient response workflow --- outstanding**
+
+-   [ ] Confirm and implement the default 48-hour response window.
 -   [ ] Allow authorised administrators to override the expiry.
--   [ ] Generate secure, single-use, expiring patient response tokens.
--   [ ] Store hashed tokens.
--   [ ] Invalidate tokens when proposals are replaced, withdrawn or
-    appointments cancelled/voided.
--   [ ] Implement patient acceptance and decline.
--   [ ] Validate token, expiry, proposal state, appointment state,
-    eligibility and slot availability before acceptance.
+-   [ ] Implement patient acceptance and decline using the secure
+    response-token link.
+-   [ ] Validate token hash, expiry, proposal state and appointment state.
+-   [ ] Recheck professional eligibility and slot availability before
+    acceptance.
+-   [ ] Handle expired or released temporary reservations safely.
 -   [ ] Make acceptance atomic to prevent double booking.
--   [ ] Return declined proposals to UNDER_REVIEW.
+-   [ ] On acceptance, confirm the appointment and transition the
+    reservation to its confirmed state.
+-   [ ] On decline, release the temporary reservation and return the
+    appointment to UNDER_REVIEW.
+-   [ ] Revoke or consume response tokens after a successful response and
+    prevent replay.
+-   [ ] Test invalid, expired, reused and revoked tokens, plus concurrent
+    acceptance/decline attempts.
 
 ### 4.7 Rescheduling and cancellation integration
 
@@ -1574,9 +1607,10 @@ are sufficiently complete.
 -   [ ] Media Library
 -   [ ] Navigation and footer management
 -   [ ] Public website operational forms/integrations
--   [ ] Notifications and background jobs (foundational email/outbox
-    infrastructure implemented; worker API, scheduler and
-    appointment-specific workflows remain outstanding)
+-   [ ] Notifications and background jobs (email/outbox infrastructure,
+    worker orchestration and tested cron API route implemented;
+    scheduled invocation, operational monitoring and appointment-specific
+    workflows remain outstanding)
 -   [ ] Operational reports beyond the dashboard overview
 
 ------------------------------------------------------------------------
@@ -1663,7 +1697,9 @@ uses `.env.test` safeguards and a dedicated Neon `testing` branch
 created from `development`. TypeScript and lint checks passed after the
 evaluator refactor. Further integration coverage for regular
 availability boundaries, buffer boundaries and reservation conflicts
-remains outstanding. Proposal/hold, patient response, confirmation,
+remains outstanding. Proposal creation, temporary reservation creation and secure response
+token/notification creation are now implemented and covered by 9
+passing integration tests. Patient response, confirmation,
 rescheduling, reminders and follow-up work remain outstanding. Direct
 database behaviour tests for the availability exclusion constraint also
 remain outstanding.
@@ -2688,9 +2724,17 @@ pre-check as a replacement for transactional reservation protection.
     duration and stop reason.
 -   [x] Add unit tests for worker orchestration, batch limits, time
     limits and result accounting.
--   [ ] Add a protected server-side worker endpoint.
--   [ ] Authenticate worker invocations using a server-only secret and
-    reject unauthorised requests.
+-   [x] Add the notification cron API route at
+    `app/api/cron/notifications/route.ts`.
+-   [x] Add route-level tests at
+    `tests/api/cron/notifications/route.test.ts`.
+-   [x] Confirmed by the user on 25 December 2026 that the notification
+    cron route tests passed. Exact test count and command were not
+    supplied in this handover.
+-   [ ] Review and verify the route's server-only secret authentication,
+    request validation and unauthorised-request behaviour against the
+    implementation and route tests; do not infer these details from the
+    folder structure alone.
 -   [ ] Configure a reliable scheduled invocation mechanism appropriate
     to the selected hosting plan.
 -   [ ] Add operational logging, alerting and visibility for repeated
@@ -2799,27 +2843,87 @@ appointment-specific notifications or reminders are complete.
 -   [ ] Add integration tests for reminder scheduling, cancellation,
     rescheduling, idempotency and delivery failures.
 
-### Current immediate next step
+### Current handover status
 
-1.  Review the notification processing lease and in-flight cancellation
-    behaviour before exposing the worker to scheduled production
-    execution.
-2.  Implement and test the protected worker API endpoint.
-3.  Decide and configure the scheduled invocation mechanism, verifying
-    current hosting-plan limits.
-4.  Run TypeScript, lint and the complete notification test suite.
-5.  Update this tracker again after the worker endpoint and scheduling
-    are implemented.
-6.  Return to the appointment proposal/temporary hold workflow and
-    connect it to the notification outbox.
+The notification cron API route is implemented at
+`app/api/cron/notifications/route.ts`, with dedicated route-level tests
+at `tests/api/cron/notifications/route.test.ts`. On 25 December 2026,
+the user confirmed that these route tests were run and passed. The exact
+test count and command were not included in this handover.
+
+The route and its passing tests are complete. The route's detailed
+authentication and response behaviour should be checked against its
+source/tests if those details need to be documented. Scheduled invocation
+configuration, operational monitoring and appointment-specific
+notification workflows remain outstanding. Continue with patient
+proposal responses, then revisit scheduling and operational monitoring.
 
 **Do not mark the Notifications / Background Jobs module complete yet.**
-The email provider, outbox, processing, retry, recovery and worker
-orchestration foundation are implemented and have a passing 29-test
-suite, but the protected endpoint, scheduler, operational monitoring and
-appointment-specific notification workflows remain outstanding.
+The email provider, outbox, processing, retry, recovery, worker
+orchestration and cron route are present; the foundational notification
+suite has a previously confirmed 29-test pass. Scheduling, operational
+monitoring and appointment-specific notification workflows remain
+outstanding.
 
 **Commit status:** No new notification-infrastructure commit hash or
 commit message was supplied in this handover. Record the actual
 Conventional Commit message/hash after the changes are committed; do not
 infer or invent one.
+
+------------------------------------------------------------------------
+
+## 16. 25 December 2026 Handover --- Appointment Proposal Creation
+
+### Completed
+
+-   Implemented the administrator appointment proposal creation action.
+-   Proposal creation creates a temporary slot reservation and a patient
+    response token.
+-   The raw response token is not stored as the database token value; its
+    hash is stored for subsequent verification.
+-   Proposal communication is created through the notification outbox.
+-   The proposal creation workflow rejects:
+    -   A second proposal for an appointment that already has a proposal.
+    -   A requested slot that is already reserved.
+    -   An appointment that is not in `UNDER_REVIEW`.
+    -   An appointment without a contact email.
+    -   An invalid proposed date.
+    -   An appointment that does not exist.
+    -   Unauthenticated requests.
+    -   Administrators without appointment update permission.
+-   Integration test file:
+    `tests/appointments/proposals/create-appointment-proposal.integration.test.ts`.
+-   Confirmed result: **9 tests passed; 0 failed**.
+-   `npx tsc --noEmit` passed.
+-   `npm run lint` passed.
+
+### Remaining proposal and patient-response work
+
+-   [ ] Verify the configured default 48-hour response window and
+    administrator expiry override.
+-   [ ] Implement patient acceptance and decline using the secure
+    response-token link.
+-   [ ] Validate token, expiry, proposal and appointment states before
+    processing a response.
+-   [ ] Recheck eligibility and slot availability at acceptance time.
+-   [ ] Handle temporary reservation expiry/release and late responses.
+-   [ ] Make acceptance/decline state changes atomic and concurrency-safe.
+-   [ ] Confirm the appointment and reservation on acceptance.
+-   [ ] Release the temporary reservation and return the appointment to
+    `UNDER_REVIEW` on decline.
+-   [ ] Consume/revoke response tokens after a response and prevent replay.
+-   [ ] Add integration tests for acceptance, decline, expiry, invalid or
+    reused tokens, reservation handling and concurrent responses.
+
+### Immediate next step
+
+Implement the patient proposal response workflow (acceptance and decline).
+Inspect the existing proposal schema, proposal-creation action, response
+token handling and patient-facing routes first. Reuse the current
+notification outbox and reservation models; do not introduce schema
+changes until the existing models have been assessed.
+
+The notification cron API route and its route tests are implemented
+and passing. What remains is configuring its scheduled invocation and
+operational monitoring; revisit those after the patient response
+workflow is implemented and tested.
