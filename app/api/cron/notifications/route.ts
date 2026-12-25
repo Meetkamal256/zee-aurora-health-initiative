@@ -2,9 +2,6 @@ import { timingSafeEqual } from "node:crypto";
 
 import { runNotificationWorker } from "@/lib/notifications/run-notification-worker";
 
-// Use the Node.js runtime for crypto and Prisma operations.
-export const runtime = "nodejs";
-
 // Allow enough time for the worker's two-minute processing budget
 // and additional database and response overhead.
 export const maxDuration = 180;
